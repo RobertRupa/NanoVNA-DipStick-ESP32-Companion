@@ -32,7 +32,17 @@ jobs:
           command: >-
             idf.py build
             && idf.py merge-bin -o dipstick-xiao-${{ matrix.target }}-factory.bin
+      - name: Keep manually built firmware on the runner
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          output_dir="$(realpath -m "$GITHUB_WORKSPACE/../../firmware-output/$GITHUB_RUN_ID")"
+          mkdir -p "$output_dir"
+          cp "build/dipstick-xiao-${TARGET}-factory.bin" "$output_dir/"
+          sha256sum "$output_dir/dipstick-xiao-${TARGET}-factory.bin"
       - name: Upload firmware image
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: dipstick-xiao-${{ matrix.target }}
