@@ -6,6 +6,12 @@ The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It
 
 Install or update the ESP32 firmware with the [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/). Compatibility, setup, wiring, security, build, and API documentation is in the [project GitHub Wiki](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki), including the [full project documentation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Project-Documentation). The firmware source is in the [project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
 
+## XIAO ESP32-C5 power and battery monitoring
+
+For live H4 battery-voltage readings, connect the NanoVNA-H4's switched battery-level `VCC` to the XIAO ESP32-C5 `BAT+` pad and connect `GND` to `GND`. On the H4 revision described in the [wiring guide](docs/github-wiki/H4-Connection-and-Wiring.md#power-options-and-c5-battery-monitoring), `VCC` follows the analyzer's battery through its power switch, so the XIAO powers on and off with the H4. The C5's battery-sense circuit can then report pack voltage in the WebGUI; charging state is not exposed to the ESP32. Verify the H4 and XIAO board revisions, polarity, and voltage before wiring. Do not apply 5 V to `BAT+` or connect multiple power sources together unless the board power paths are confirmed safe.
+
+`VUSB` is the XIAO's USB/5 V input and is a different supply path; connecting H4 battery-level `VCC` to `VUSB` does not make it a regulated 5 V source, so verify the input voltage is suitable for the exact XIAO revision. If a verified `VCC`-to-`VUSB` setup has brief voltage dips, a suitable capacitor close to the XIAO may help, but it cannot correct an out-of-range voltage or an undersized source. A regulated 5 V supply from the H4's U3 `+5 V` output may be an alternative after verifying the exact revision and available current. Seeed's [XIAO ESP32-C5 battery instructions](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/#battery-usage) describe the onboard voltage-sense circuit.
+
 ## Planned capabilities
 
 The following are planned and are not implemented in the current firmware:

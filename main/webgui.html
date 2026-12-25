@@ -397,6 +397,26 @@
         <h3>Flash partitions</h3>
         <div id="boardInfoPartitions" class="board-info-progress-list"></div>
       </details>
+      <details id="c5BatteryInfoPanel" class="card hidden" aria-labelledby="c5BatteryInfoTitle">
+        <summary id="c5BatteryInfoTitle">Battery and charging (XIAO ESP32-C5)</summary>
+        <p class="hint">Live battery voltage is sampled from the XIAO ESP32-C5 voltage-sense circuit. Voltage is not a calibrated state-of-charge percentage.</p>
+        <div class="actions">
+          <button id="batteryRefresh" class="action-button" type="button">Refresh battery status</button>
+        </div>
+        <p id="batteryStatus" class="hint" role="status" aria-live="polite">Open this section to read battery status.</p>
+        <div class="metrics">
+          <div class="metric"><span>Battery voltage</span><strong id="batteryVoltage">Unavailable</strong></div>
+          <div class="metric"><span>Battery connection</span><strong id="batteryPresence">Unavailable</strong></div>
+          <div class="metric"><span>Charging state</span><strong id="batteryCharging">Not exposed by hardware</strong></div>
+        </div>
+        <h3>User LED</h3>
+        <p class="hint">Control the onboard yellow user LED on GPIO27. It is active-low.</p>
+        <div class="actions">
+          <button id="userLedToggle" class="action-button" type="button" aria-pressed="false" disabled>Turn user LED on</button>
+        </div>
+        <p id="userLedStatus" class="hint" role="status" aria-live="polite">Open this section to read the user LED state.</p>
+        <p class="hint">ADC_CRL (GPIO26) is enabled only while voltage samples are taken and is switched off afterward to reduce power. The charger does not expose a status signal to the ESP32, so firmware cannot report the charging state; check the board's physical red C LED. A hardware revision routing the charger's status output to an ESP32 GPIO, or a digital battery fuel gauge, would be needed for charging telemetry. Use a qualified battery and follow the <a href="https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/#battery-usage" target="_blank" rel="noopener noreferrer">Seeed battery instructions</a>.</p>
+      </details>
     <details id="wifiPanel" class="card hidden" aria-labelledby="wifiTitle">
         <summary id="wifiTitle">Wi-Fi</summary>
         <div class="row">
@@ -491,6 +511,8 @@
     let advancedSmithChartPoints = null;
     let authToken = sessionStorage.getItem('dipstick-token') || '';
     let deviceStatus = null;
+    let userLedEnabled = false;
+    let userLedStateAvailable = false;
     let wifiConfigured = false;
     let wifiNetworks = [];
     let capabilities = null;
@@ -632,6 +654,7 @@
       if (!response.ok) throw new Error(`Status request failed (${response.status})`);
       const status = await response.json();
       deviceStatus = status;
+      byId('c5BatteryInfoPanel').classList.toggle('hidden', status.target !== 'esp32c5');
       if (status.credentials_default === true && status.default_username) {
         if (!sessionStorage.getItem('dipstick-username')) byId('username').value = status.default_username;
         byId('changeUsername').value = status.default_username;
@@ -650,6 +673,64 @@
       if (status.stm32_control_available === true) {
         byId('stm32ControlInfo').textContent = `STM32 control enabled · BOOT0 GPIO${status.stm32_boot0_gpio} · NRST driver GPIO${status.stm32_nrst_gpio}`;
       }
+    }
+
+    function renderUserLedState(enabled) {
+      userLedEnabled = enabled;
+      userLedStateAvailable = true;
+      byId('userLedToggle').disabled = false;
+      byId('userLedToggle').setAttribute('aria-pressed', String(enabled));
+      byId('userLedToggle').textContent = enabled ? 'Turn user LED off' : 'Turn user LED on';
+      byId('userLedStatus').textContent = `User LED is ${enabled ? 'on' : 'off'}.`;
+    }
+
+    async function loadUserLedStatus() {
+      byId('userLedToggle').disabled = true;
+      userLedStateAvailable = false;
+      byId('userLedStatus').textContent = 'Reading user LED state…';
+      try {
+        const led = await api('/api/v1/user-led');
+        if (typeof led.enabled !== 'boolean') throw new Error('Invalid LED status response.');
+        renderUserLedState(led.enabled);
+      } catch (error) {
+        byId('userLedStatus').textContent = `Could not read user LED state: ${error.message}`;
+      }
+    }
+
+    async function toggleUserLed() {
+      if (!userLedStateAvailable) return;
+      byId('userLedToggle').disabled = true;
+      byId('userLedStatus').textContent = 'Updating user LED…';
+      try {
+        const led = await api('/api/v1/user-led', 'POST', {enabled: !userLedEnabled});
+        if (typeof led.enabled !== 'boolean') throw new Error('Invalid LED status response.');
+        renderUserLedState(led.enabled);
+      } catch (error) {
+        userLedStateAvailable = false;
+        byId('userLedStatus').textContent = `Could not update user LED: ${error.message}`;
+      } finally {
+        byId('userLedToggle').disabled = !userLedStateAvailable;
+      }
+    }
+
+    async function loadBatteryStatus() {
+      byId('batteryStatus').textContent = 'Reading battery voltage…';
+      try {
+        const battery = await api('/api/v1/battery');
+        byId('batteryVoltage').textContent = battery.battery_present === true
+          ? `${(Number(battery.battery_voltage_mv) / 1000).toFixed(2)} V`
+          : 'Not detected';
+        byId('batteryPresence').textContent = battery.battery_present === true
+          ? 'Connected' : 'Not detected';
+        byId('batteryCharging').textContent = battery.charging_status_available === true
+          ? (battery.charging_status || 'Unknown') : 'Not exposed by hardware';
+        byId('batteryStatus').textContent = `Updated ${new Date().toLocaleTimeString()}.`;
+      } catch (error) {
+        byId('batteryVoltage').textContent = 'Unavailable';
+        byId('batteryPresence').textContent = 'Unavailable';
+        byId('batteryStatus').textContent = `Could not read battery status: ${error.message}`;
+      }
+      await loadUserLedStatus();
     }
 
     async function loadSerialSettings() {
@@ -2026,6 +2107,13 @@
       if (byId('boardInfoPanel').open && byId('boardInfoStatus').textContent.startsWith('Open this section'))
         withBusy(loadBoardInfo, 'board');
     });
+    byId('batteryRefresh').addEventListener('click', () => withBusy(loadBatteryStatus, 'device'));
+    byId('userLedToggle').addEventListener('click', toggleUserLed);
+    byId('c5BatteryInfoPanel').addEventListener('toggle', () => {
+      if (byId('c5BatteryInfoPanel').open && authToken &&
+          byId('batteryStatus').textContent.startsWith('Open this section'))
+        withBusy(loadBatteryStatus, 'device');
+    });
     byId('serialSettingsForm').addEventListener('submit', event => {
       event.preventDefault();
       withBusy(saveSerialSettings, 'serial');
@@ -2097,6 +2185,11 @@
     byId('stm32Bootloader').addEventListener('click', () => withBusy(() => stm32Action('bootloader')));
     byId('stm32Reset').addEventListener('click', () => withBusy(() => stm32Action('reset')));
     window.addEventListener('resize', redrawCharts);
+    window.setInterval(() => {
+      if (byId('c5BatteryInfoPanel').open && authToken &&
+          deviceStatus && deviceStatus.target === 'esp32c5')
+        loadBatteryStatus();
+    }, 30000);
     loadDeviceStatus().catch(() => byId('deviceStatus').textContent = 'Device status unavailable');
     if (authToken) withBusy(connect, 'auth');
   </script>

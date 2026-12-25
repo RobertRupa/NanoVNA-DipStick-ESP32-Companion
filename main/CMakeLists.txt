@@ -44,11 +44,11 @@ endif()
 include("${WIKI_GENERATED_DIR}/wiki_assets.cmake")
 
 idf_component_register(
-  SRCS "main.c" "auth.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "h4_status_protocol.c" "h4_status_reporter.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "web_server.c" "wiki_server.c" "wifi_config.c" "wifi_manager.c" "${WIKI_ASSET_SOURCE}"
+  SRCS "main.c" "auth.c" "battery_monitor.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "h4_status_protocol.c" "h4_status_reporter.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "web_server.c" "wiki_server.c" "wifi_config.c" "wifi_manager.c" "xiao_c5_user_led.c" "${WIKI_ASSET_SOURCE}"
   INCLUDE_DIRS "."
   EMBED_TXTFILES "${H4_THEME_WEBGUI}" ${WIKI_ASSET_EMBED_FILES}
   PRIV_REQUIRES espressif__cjson
-  REQUIRES app_update esp_app_format esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_event esp_http_server esp_hw_support esp_netif esp_system esp_timer esp_wifi lwip mdns mbedtls nvs_flash spi_flash
+  REQUIRES app_update esp_adc esp_app_format esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_event esp_http_server esp_hw_support esp_netif esp_system esp_timer esp_wifi lwip mdns mbedtls nvs_flash spi_flash
 )
 
 add_custom_target(sync_h4_themes

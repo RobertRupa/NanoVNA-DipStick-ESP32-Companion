@@ -73,6 +73,34 @@ This pinout documents the tested H4/XIAO setup, not a generic interface for
 other boards or revisions. It describes signal connections only; follow the
 tested assembly's existing power arrangement. Never apply 5 V to a GPIO.
 
+### Power options and C5 battery monitoring
+
+Power wiring is separate from the signal pinout above. On the H4 revision
+described here, `VCC` is the battery-level supply switched by the analyzer's
+power switch. To power a XIAO ESP32-C5 from that battery and make its battery
+telemetry read the H4 pack, connect H4 `VCC` to the XIAO `BAT+` pad and connect
+H4 `GND` to XIAO `GND`. The XIAO then follows the H4 power switch. The C5
+firmware enables the onboard 1:2 battery-sense divider with GPIO26 and samples
+it on GPIO6; the WebGUI can report voltage and battery presence. It cannot
+report whether the pack is charging because the charger status is not exposed
+to the ESP32. This telemetry applies to the C5 battery-sense path, not to the
+other XIAO variants.
+
+Confirm the H4 and XIAO board revisions, pad labels, polarity, and voltage
+before connecting anything; the H4 `VCC` path must actually be switched battery
+positive on your revision. `BAT+` is a battery input, not a 5 V input. Disconnect
+USB and other supplies while wiring, and do not tie `BAT+` to `VUSB` or another
+power rail unless the exact board's power-path documentation permits it.
+
+`VUSB` is the XIAO's USB/5 V input. Connecting H4 battery-level `VCC` to
+`VUSB` does not make it a regulated 5 V rail; verify that the input voltage is
+suitable for the exact XIAO revision. If a verified `VCC`-to-`VUSB` setup has
+brief voltage dips, a suitable bulk capacitor close to the XIAO may help, but
+it cannot correct an out-of-range voltage or an undersized source. A regulated
+5 V supply from the H4 `+5 V` output at U3 may be an alternative only after
+checking the exact H4 revision and confirming U3's current budget can support
+the ESP32's radio bursts. Check the rail under load before relying on it.
+
 For browser-based installation and illustrated wiring instructions, see the
 [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 

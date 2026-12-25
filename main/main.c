@@ -3,12 +3,14 @@
 #include "nvs_flash.h"
 
 #include "auth.h"
+#include "battery_monitor.h"
 #include "h4_status_reporter.h"
 #include "serial_console.h"
 #include "stm32_control.h"
 #include "uart_bridge.h"
 #include "wifi_manager.h"
 #include "web_server.h"
+#include "xiao_c5_user_led.h"
 
 static const char *TAG = "dipstick";
 
@@ -20,6 +22,16 @@ void app_main(void)
     err = nvs_flash_init();
   }
   ESP_ERROR_CHECK(err);
+
+#if CONFIG_IDF_TARGET_ESP32C5
+  err = xiao_c5_user_led_init();
+  if (err != ESP_OK)
+    ESP_LOGW(TAG, "XIAO C5 user LED unavailable: %s", esp_err_to_name(err));
+
+  err = battery_monitor_init();
+  if (err != ESP_OK)
+    ESP_LOGW(TAG, "Battery monitor unavailable: %s", esp_err_to_name(err));
+#endif
 
   ESP_ERROR_CHECK(dipstick_auth_init());
   ESP_ERROR_CHECK(serial_console_init());

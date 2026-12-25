@@ -9,6 +9,7 @@
 #include "cJSON.h"
 #include "dipstick_service.h"
 #include "auth.h"
+#include "battery_monitor.h"
 #include "captive_http_policy.h"
 #include "esp_app_desc.h"
 #include "esp_chip_info.h"
@@ -30,6 +31,7 @@
 #include "uart_bridge.h"
 #include "wifi_manager.h"
 #include "wiki_server.h"
+#include "xiao_c5_user_led.h"
 
 #define COMMAND_BODY_MAX 256
 #define COMMAND_RESPONSE_MAX 16384
@@ -212,6 +214,31 @@ static esp_err_t status_handler(httpd_req_t *request)
   free(json);
   return err;
 }
+
+#if CONFIG_IDF_TARGET_ESP32C5
+static esp_err_t battery_status_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  battery_status_t battery = {0};
+  esp_err_t err = battery_monitor_read(&battery);
+  if (err != ESP_OK)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"battery telemetry unavailable\"}");
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddNumberToObject(json, "battery_voltage_mv", battery.voltage_mv);
+  cJSON_AddBoolToObject(json, "battery_present", battery.battery_present);
+  cJSON_AddBoolToObject(json, "charging_status_available", false);
+  cJSON_AddStringToObject(json, "charging_status", "unavailable");
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return send_json(request, json);
+}
+#endif
 
 static const char *reset_reason_name(esp_reset_reason_t reason)
 {
@@ -657,6 +684,44 @@ static bool json_bool(const cJSON *object, const char *name, bool *value)
   *value = cJSON_IsTrue(item);
   return true;
 }
+
+#if CONFIG_IDF_TARGET_ESP32C5
+static esp_err_t user_led_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  bool enabled = false;
+  esp_err_t err;
+  if (request->method == HTTP_POST) {
+    cJSON *body = NULL;
+    if (receive_json(request, &body) != DIPSTICK_OK)
+      return send_error(request, "400 Bad Request",
+                        "{\"error\":\"invalid JSON body\"}");
+    if (!json_bool(body, "enabled", &enabled)) {
+      cJSON_Delete(body);
+      return send_error(request, "400 Bad Request",
+                        "{\"error\":\"enabled must be a boolean\"}");
+    }
+    cJSON_Delete(body);
+    err = xiao_c5_user_led_set(enabled);
+  } else {
+    err = xiao_c5_user_led_get(&enabled);
+  }
+  if (err != ESP_OK)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"user LED unavailable\"}");
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(json, "enabled", enabled);
+  cJSON_AddNumberToObject(json, "gpio", 27);
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return send_json(request, json);
+}
+#endif
 
 static esp_err_t stm32_control_action(httpd_req_t *request,
                                       bool enter_bootloader)
@@ -2127,6 +2192,11 @@ esp_err_t web_server_start(void)
   const httpd_uri_t routes[] = {
     {.uri = "/", .method = HTTP_GET, .handler = index_handler},
     {.uri = "/api/v1/status", .method = HTTP_GET, .handler = status_handler},
+#if CONFIG_IDF_TARGET_ESP32C5
+    {.uri = "/api/v1/battery", .method = HTTP_GET, .handler = battery_status_handler},
+    {.uri = "/api/v1/user-led", .method = HTTP_GET, .handler = user_led_handler},
+    {.uri = "/api/v1/user-led", .method = HTTP_POST, .handler = user_led_handler},
+#endif
     {.uri = "/api/v1/board-info", .method = HTTP_GET, .handler = board_info_handler},
     {.uri = "/api/v1/auth/login", .method = HTTP_OPTIONS, .handler = ota_cors_preflight_handler},
     {.uri = "/api/v1/auth/login", .method = HTTP_POST, .handler = auth_login_handler},
