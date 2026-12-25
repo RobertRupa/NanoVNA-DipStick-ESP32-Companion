@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   build:
     name: Build XIAO ${{ matrix.target }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, esp32-builder]
     strategy:
       fail-fast: false
       matrix:
@@ -25,13 +26,23 @@ jobs:
       - name: Build application and merged factory image
         uses: espressif/esp-idf-ci-action@v1
         with:
-          esp_idf_version: v6.1.0
+          esp_idf_version: v6.1.1
           target: ${{ matrix.target }}
           path: .
           command: >-
             idf.py build
-            && idf.py merge-bin -o build/dipstick-xiao-${{ matrix.target }}-factory.bin
+            && idf.py merge-bin -o dipstick-xiao-${{ matrix.target }}-factory.bin
+      - name: Keep manually built firmware on the runner
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          output_dir="$(realpath -m "$GITHUB_WORKSPACE/../../firmware-output/$GITHUB_RUN_ID")"
+          mkdir -p "$output_dir"
+          cp "build/dipstick-xiao-${TARGET}-factory.bin" "$output_dir/"
+          sha256sum "$output_dir/dipstick-xiao-${TARGET}-factory.bin"
       - name: Upload firmware image
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: dipstick-xiao-${{ matrix.target }}
@@ -41,6 +52,7 @@ jobs:
 
   publish:
     name: Publish release and web flasher
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
