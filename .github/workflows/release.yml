@@ -31,7 +31,7 @@ jobs:
           path: .
           command: >-
             idf.py build
-            && idf.py merge-bin -o build/dipstick-xiao-${{ matrix.target }}-factory.bin
+            && idf.py merge-bin -o dipstick-xiao-${{ matrix.target }}-factory.bin
       - name: Upload firmware image
         uses: actions/upload-artifact@v7
         with:
