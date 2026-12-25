@@ -6,6 +6,15 @@ To install a release without a local toolchain, open the
 [ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
 in Chrome or Edge and connect the XIAO board over USB.
 
+## Release builds
+
+Pushing a `v*` tag starts the GitHub Actions release workflow. It builds ESP-IDF
+6.1.0 factory images for XIAO ESP32-C3, C5, and C6, attaches the three
+`dipstick-xiao-esp32c*-factory.bin` files to the GitHub release, and deploys the
+web flasher to [GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
+The images are merged with the project's bootloader, partition table, and
+application; the installer selects the matching chip automatically.
+
 The ESP-IDF 6.1.0 application builds for ESP32-C3, ESP32-C5, and ESP32-C6. It
 runs a WPA2 setup/recovery access point and can connect as a saved router client
 with mDNS, alongside a small WebGUI, authenticated REST controls, OTA, and

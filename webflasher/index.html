@@ -14,7 +14,7 @@
       <p class="eyebrow">NanoVNA DipStick · ESP32-C3 / C5 / C6</p>
       <h1>Instalator firmware ESP32</h1>
       <p class="lead">Wgraj koprocesor Wi-Fi do płytki Seeed XIAO bez instalowania ESP-IDF. Instalator rozpoznaje układ i dobiera właściwy obraz.</p>
-      <p class="notice"><strong>Wymagania:</strong> komputer z aktualnym Chrome lub Edge, połączenie HTTPS i przewód USB obsługujący transmisję danych. Firefox nie obsługuje Web Serial.</p>
+      <p class="notice"><strong>Wymagania:</strong> komputer z aktualnym Chrome lub Edge, połączenie HTTPS i przewód USB obsługujący transmisję danych. Web Serial jest dostępny tylko w wybranych przeglądarkach.</p>
       <esp-web-install-button manifest="./manifest.json">
         <button slot="activate">Połącz i zainstaluj firmware</button>
         <span slot="unsupported">Ta przeglądarka nie obsługuje Web Serial. Otwórz tę stronę w Chrome lub Edge.</span>
@@ -33,7 +33,7 @@
         <li>Potwierdź kasowanie pamięci, jeśli przeglądarka o to zapyta. Usuwa ono poprzedni firmware i ustawienia zapisane w ESP32.</li>
         <li>Poczekaj na zakończenie zapisu, po czym odłącz XIAO od komputera. Firmware ESP32 nie aktualizuje STM32 ani firmware NanoVNA.</li>
       </ol>
-      <p>Installer pobiera obrazy z <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">wydań tego repozytorium</a>. Nie wybieraj obrazu ręcznie dla innego układu.</p>
+      <p>Instalator pobiera obrazy z <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">wydań tego repozytorium</a>. Nie wybieraj obrazu ręcznie dla innego układu.</p>
     </section>
 
     <section aria-labelledby="wiring-title">
@@ -79,7 +79,7 @@
 
     <section aria-labelledby="help-title">
       <h2 id="help-title">Pomoc i kod źródłowy</h2>
-      <p>Problemy z instalacją zgłaszaj w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/issues">Issues repozytorium ESP32</a>. Kod źródłowy, pliki wydań i instrukcja budowania są w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">NanoVNA-DipStick-ESP32-Companion</a>.</p>
+      <p>Problemy z instalacją zgłaszaj w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/issues">zgłoszeniach repozytorium ESP32</a>. Kod źródłowy, pliki wydań i instrukcja budowania są w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">NanoVNA-DipStick-ESP32-Companion</a>.</p>
     </section>
   </main>
   <footer class="wrap"><p>Instalujesz firmware na własne ryzyko. Używaj obrazu przeznaczonego dla swojego układu ESP32.</p></footer>
