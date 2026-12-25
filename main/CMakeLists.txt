@@ -16,7 +16,7 @@ if(NOT H4_THEME_SYNC_RESULT EQUAL 0)
 endif()
 
 idf_component_register(
-  SRCS "main.c" "auth.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "web_server.c" "wifi_config.c" "wifi_manager.c"
+  SRCS "main.c" "auth.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "h4_status_protocol.c" "h4_status_reporter.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "web_server.c" "wifi_config.c" "wifi_manager.c"
   INCLUDE_DIRS "."
   EMBED_TXTFILES "${H4_THEME_WEBGUI}"
   PRIV_REQUIRES espressif__cjson

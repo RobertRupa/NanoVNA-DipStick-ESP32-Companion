@@ -38,6 +38,10 @@ static bool bootloader_pending;
 static TaskHandle_t bootloader_owner;
 static uart_console_ring_buffer_t console_buffer;
 static portMUX_TYPE console_buffer_lock = portMUX_INITIALIZER_UNLOCKED;
+static bool serial_busy;
+static uart_bridge_source_t serial_source;
+static uart_bridge_activity_callback_t activity_callback;
+static void *activity_callback_context;
 
 static bool bootloader_is_pending(void)
 {
@@ -45,6 +49,24 @@ static bool bootloader_is_pending(void)
   bool pending = bootloader_pending;
   portEXIT_CRITICAL(&bridge_state_lock);
   return pending;
+}
+
+static void set_serial_activity(bool busy, uart_bridge_source_t source)
+{
+  uart_bridge_activity_callback_t callback = NULL;
+  void *context = NULL;
+  bool changed;
+  portENTER_CRITICAL(&bridge_state_lock);
+  changed = serial_busy != busy || (busy && serial_source != source);
+  serial_busy = busy;
+  serial_source = busy ? source : UART_BRIDGE_SOURCE_HTTP;
+  if (changed) {
+    callback = activity_callback;
+    context = activity_callback_context;
+  }
+  portEXIT_CRITICAL(&bridge_state_lock);
+  if (callback != NULL)
+    callback(context, busy, source);
 }
 
 static void console_buffer_append(const uint8_t *data, size_t length)
@@ -117,11 +139,17 @@ static void uart_worker_task(void *context)
     } else {
       if (bootloader_is_pending())
         request->result = ESP_ERR_INVALID_STATE;
-      else
+      else {
+        bool track_activity = request->source != UART_BRIDGE_SOURCE_STATUS;
+        if (track_activity)
+          set_serial_activity(true, request->source);
         request->result = uart_bridge_execute(request->command,
                                               request->response,
                                               request->response_size,
                                               request->timeout_ms);
+        if (track_activity)
+          set_serial_activity(false, UART_BRIDGE_SOURCE_HTTP);
+      }
       xSemaphoreGive(uart_access_lock);
     }
     xSemaphoreGive(request->completed);
@@ -330,9 +358,11 @@ esp_err_t uart_bridge_console_command(const char *command, char *response,
     return ESP_ERR_INVALID_ARG;
   response[0] = '\0';
   if (source != UART_BRIDGE_SOURCE_HTTP &&
-      source != UART_BRIDGE_SOURCE_USB && source != UART_BRIDGE_SOURCE_TCP)
+      source != UART_BRIDGE_SOURCE_USB && source != UART_BRIDGE_SOURCE_TCP &&
+      source != UART_BRIDGE_SOURCE_STATUS)
     return ESP_ERR_INVALID_ARG;
   if (source != UART_BRIDGE_SOURCE_HTTP &&
+      source != UART_BRIDGE_SOURCE_STATUS &&
       !dipstick_command_is_allowed(command))
     return ESP_ERR_INVALID_ARG;
 
@@ -355,6 +385,33 @@ esp_err_t uart_bridge_console_command(const char *command, char *response,
   esp_err_t result = request.result;
   vSemaphoreDelete(request.completed);
   return result;
+}
+
+esp_err_t uart_bridge_status_command(const char *command,
+                                     uint32_t timeout_ms)
+{
+  char response[256];
+  return uart_bridge_console_command(command, response, sizeof(response),
+                                     timeout_ms, UART_BRIDGE_SOURCE_STATUS);
+}
+
+void uart_bridge_get_activity(bool *busy, uart_bridge_source_t *source)
+{
+  portENTER_CRITICAL(&bridge_state_lock);
+  if (busy != NULL)
+    *busy = serial_busy;
+  if (source != NULL)
+    *source = serial_source;
+  portEXIT_CRITICAL(&bridge_state_lock);
+}
+
+void uart_bridge_set_activity_callback(
+    uart_bridge_activity_callback_t callback, void *context)
+{
+  portENTER_CRITICAL(&bridge_state_lock);
+  activity_callback = callback;
+  activity_callback_context = context;
+  portEXIT_CRITICAL(&bridge_state_lock);
 }
 
 esp_err_t uart_bridge_console_read(uint64_t after, uint8_t *buffer,

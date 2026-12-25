@@ -3,6 +3,7 @@
 #include "nvs_flash.h"
 
 #include "auth.h"
+#include "h4_status_reporter.h"
 #include "serial_console.h"
 #include "stm32_control.h"
 #include "uart_bridge.h"
@@ -31,4 +32,5 @@ void app_main(void)
   ESP_ERROR_CHECK(uart_bridge_init());
   ESP_ERROR_CHECK(serial_console_start());
   ESP_ERROR_CHECK(web_server_start());
+  ESP_ERROR_CHECK(h4_status_reporter_start());
 }

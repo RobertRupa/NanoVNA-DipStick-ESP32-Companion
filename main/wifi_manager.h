@@ -9,6 +9,7 @@
 #define WIFI_MANAGER_SSID_MAX_LENGTH 32
 #define WIFI_MANAGER_PASSWORD_MAX_LENGTH 63
 #define WIFI_MANAGER_IP_LENGTH 16
+#define WIFI_MANAGER_MODE_LENGTH 8
 #define WIFI_MANAGER_HOSTNAME "dipstick"
 #define WIFI_MANAGER_SCAN_MAX_RESULTS 20
 
@@ -24,6 +25,11 @@ typedef struct {
   bool configured;
   char ssid[WIFI_MANAGER_SSID_MAX_LENGTH + 1];
   char ip[WIFI_MANAGER_IP_LENGTH];
+  char mode[WIFI_MANAGER_MODE_LENGTH];
+  char connected_ssid[WIFI_MANAGER_SSID_MAX_LENGTH + 1];
+  char webgui_ip[WIFI_MANAGER_IP_LENGTH];
+  int8_t rssi;
+  bool station_connected;
 } wifi_manager_status_t;
 
 typedef struct {

@@ -397,6 +397,20 @@ These are upstream diagnostics; the project does not patch ESP-IDF or suppress t
 
 ## H4 UART connection
 
+After startup, the ESP32 sends one status command to H4 and sends another only
+when a reported value changes. Its format is
+`dtapi status connected <wifi-mode> <ssid-hex> <rssi-percent> <bt-status> <bt-state> <serial-state> <serial-source> <webgui-ip>`.
+SSID bytes are lowercase hexadecimal (or `-` when no station is connected);
+RSSI uses 20% buckets: below -90 dBm is 0%, -90/-80/-70/-60 dBm start the
+20/40/60/80% buckets, and -50 dBm or stronger is 100%. Serial is marked busy
+only while an H4 command is being processed; sources are `webgui`, `tcp`,
+`usb`, or `none` while idle. The current Companion does not initialize
+Bluetooth, so it reports `disabled not_initialized`.
+
+This repository implements only the ESP32 sender. The H4 firmware must also
+implement the `dtapi status` receiver to accept and display this command; the
+current H4 DTAPI command set does not include that receiver yet.
+
 Build the companion H4 image from the root of the
 [NanoVNA-DipStick repository](https://github.com/RobertRupa/NanoVNA-DipStick):
 
