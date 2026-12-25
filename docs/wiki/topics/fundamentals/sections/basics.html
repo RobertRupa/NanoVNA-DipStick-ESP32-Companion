@@ -1,0 +1,23 @@
+<section id="podstawy" aria-labelledby="podstawy-title">
+  <h2 id="podstawy-title">1. RF fundamentals</h2>
+  <div class="two-col">
+    <article class="card">
+      <h3>Frequency and wavelength</h3>
+      <p>The wavelength of an electromagnetic wave in a vacuum depends on the speed of light and its frequency. Since the speed of light in a vacuum is defined as c, the relation λ = c / f gives the useful approximation:<sup><a href="#src-nist" aria-label="Source: NIST on the speed of light">[13]</a></sup></p>
+      <span class="formula">λ₀ [m] ≈ 300 / f [MHz]</span>
+      <p>A wave travels more slowly inside a cable. Its electrical length therefore depends on the velocity factor (VF), cable construction, and frequency. Do not apply a free-space quarter-wavelength to a cable without accounting for its VF.<sup><a href="#src-times" aria-label="Source: Times Microwave cable datasheet">[6]</a></sup></p>
+    </article>
+    <article class="card">
+      <h3>Impedance and matching</h3>
+      <p>Characteristic impedance describes the voltage-to-current ratio of a traveling wave on a line. Many amateur-radio and measurement devices use a 50 Ω system; check the ratings of every component in the signal path. A 50 Ω characteristic impedance is not the same as the resistance measured with an ohmmeter across a disconnected antenna.<sup><a href="#src-times" aria-label="Source: Times Microwave cable datasheet">[6]</a></sup></p>
+      <p>When the load impedance differs from the line impedance, some energy is reflected. Matching reduces reflections over a specified range, but does not guarantee that an antenna radiates energy efficiently.</p>
+    </article>
+  </div>
+  <article class="card">
+    <h3>S11, return loss, SWR, and the Smith chart</h3>
+    <p><strong>S11</strong> is the complex reflection coefficient measured at the test port. Its magnitude describes how much is reflected, and its phase provides information about the impedance. Return loss is expressed in dB; a larger positive value means less reflection. SWR (often called VSWR) describes the standing wave on a line and is 1:1 for a perfect match.</p>
+    <span class="formula">Γ = S11 &nbsp; | &nbsp; RL [dB] = −20 log₁₀ |Γ| &nbsp; | &nbsp; SWR = (1 + |Γ|) / (1 − |Γ|)</span>
+    <p>The Smith chart plots impedance normalized to a reference impedance (usually 50 Ω). Its center represents a 50 + j0 Ω match; moving along a line changes the observed impedance because the line transforms it. This is why the calibration plane and test-cable length matter. These metrics describe matching at a particular point and frequency, not antenna efficiency or radiation pattern.<sup><a href="#src-rs" aria-label="Source: Rohde &amp; Schwarz">[2]</a></sup></p>
+    <p><strong>Resonance and minimum SWR are not the same thing.</strong> For antenna impedance Z = R + jX, input resonance occurs when the imaginary part X is zero. Matching a 50 Ω line also requires the real part R to be close to 50 Ω. For example, 75 + j0 Ω is purely resistive (resonant), but gives an SWR of 1.5:1 on a 50 Ω line. Minimum SWR may occur at a different frequency; measurements made through a cable also depend on its length and the reference plane.</p>
+  </article>
+</section>

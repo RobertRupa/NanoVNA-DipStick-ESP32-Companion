@@ -1,0 +1,30 @@
+<svg viewBox="0 0 820 280" role="img" aria-labelledby="measurement-title measurement-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="measurement-title">Measurement path and calibration plane</title>
+  <desc id="measurement-desc">NanoVNA CH0/S11 is connected by a test cable to the calibration plane, where OPEN, SHORT, and LOAD standards are connected in sequence, followed by the device under test.</desc>
+  <rect x="30" y="82" width="170" height="92" rx="12" fill="#e8eef4" stroke="#6e8295" stroke-width="2"/>
+  <text x="115" y="119" text-anchor="middle" class="label">NanoVNA-H4</text>
+  <text x="115" y="145" text-anchor="middle" class="small">CH0 / S11</text>
+  <line x1="200" y1="128" x2="500" y2="128" stroke="#168e82" stroke-width="5" stroke-linecap="round"/>
+  <line x1="500" y1="56" x2="500" y2="205" stroke="#b23838" stroke-width="3" stroke-dasharray="8 7"/>
+  <text x="500" y="35" text-anchor="middle" class="label">calibration plane</text>
+  <rect x="545" y="82" width="235" height="92" rx="12" fill="#e8eef4" stroke="#6e8295" stroke-width="2"/>
+  <text x="662" y="119" text-anchor="middle" class="label">DUT / antenna</text>
+  <text x="662" y="145" text-anchor="middle" class="small">connect after calibration</text>
+  <text x="340" y="105" text-anchor="middle" class="small">use the same cable and adapters for calibration</text>
+  <path d="M500 208 V230 H260" fill="none" stroke="#6e8295" stroke-width="2"/>
+  <rect x="225" y="230" width="90" height="32" rx="6" fill="#e8eef4" stroke="#6e8295" stroke-width="2"/>
+  <rect x="335" y="230" width="90" height="32" rx="6" fill="#e8eef4" stroke="#6e8295" stroke-width="2"/>
+  <rect x="445" y="230" width="90" height="32" rx="6" fill="#e8eef4" stroke="#6e8295" stroke-width="2"/>
+  <text x="270" y="252" text-anchor="middle" class="small">OPEN</text>
+  <text x="380" y="252" text-anchor="middle" class="small">SHORT</text>
+  <text x="490" y="252" text-anchor="middle" class="small">LOAD</text>
+  <style>
+    .label { fill: #172635; font: 16px system-ui, sans-serif; }
+    .small { fill: #405467; font: 13px system-ui, sans-serif; }
+    @media (prefers-color-scheme: dark) {
+      .label { fill: #edf4fa; }
+      .small { fill: #b6c6d4; }
+      rect { fill: #1e3041; }
+    }
+  </style>
+</svg>

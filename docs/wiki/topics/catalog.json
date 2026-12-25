@@ -1,0 +1,112 @@
+{
+  "topics": [
+    {
+      "id": "nanovna-dipstick",
+      "title": "NanoVNA DipStick firmware",
+      "sections": [
+        {
+          "id": "nanovna-dipstick",
+          "title": "Complete project guide",
+          "path": "topics/dipstick/sections/overview.html"
+        }
+      ]
+    },
+    {
+      "id": "companion",
+      "title": "ESP32 DipStick Companion",
+      "sections": [
+        {
+          "id": "dipstick-companion",
+          "title": "Companion features and operation",
+          "path": "topics/dipstick/sections/companion.html"
+        }
+      ]
+    },
+    {
+      "id": "fundamentals",
+      "title": "RF fundamentals",
+      "sections": [
+        {
+          "id": "podstawy",
+          "title": "RF fundamentals",
+          "path": "topics/fundamentals/sections/basics.html"
+        },
+        {
+          "id": "zrodla",
+          "title": "References and further reading",
+          "path": "topics/fundamentals/sections/sources.html"
+        }
+      ]
+    },
+    {
+      "id": "antennas",
+      "title": "Antennas",
+      "sections": [
+        {
+          "id": "dipol",
+          "title": "Half-wave dipole",
+          "path": "topics/antennas/sections/dipole.html"
+        },
+        {
+          "id": "pionowa",
+          "title": "Vertical antennas and installation location",
+          "path": "topics/antennas/sections/vertical.html"
+        }
+      ]
+    },
+    {
+      "id": "measurements",
+      "title": "NanoVNA-H4 measurements",
+      "sections": [
+        {
+          "id": "pomiar",
+          "title": "Measuring an antenna with the NanoVNA-H4",
+          "path": "topics/measurements/sections/nanovna.html"
+        },
+        {
+          "id": "straty-kabla",
+          "title": "Measuring coaxial cable loss",
+          "path": "topics/measurements/sections/coax-loss.html"
+        }
+      ]
+    },
+    {
+      "id": "cabling",
+      "title": "Cables and connectors",
+      "sections": [
+        {
+          "id": "kabel",
+          "title": "Coaxial cable and connectors",
+          "path": "topics/cabling/sections/coax.html"
+        }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Troubleshooting",
+      "sections": [
+        {
+          "id": "diagnostyka",
+          "title": "Troubleshooting: symptom → cause → test",
+          "path": "topics/diagnostics/sections/troubleshooting.html"
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety and regulations",
+      "sections": [
+        {
+          "id": "bezpieczenstwo",
+          "title": "Safety",
+          "path": "topics/safety/sections/safety.html"
+        },
+        {
+          "id": "przepisy",
+          "title": "Regulations and licensing",
+          "path": "topics/safety/sections/regulations.html"
+        }
+      ]
+    }
+  ]
+}

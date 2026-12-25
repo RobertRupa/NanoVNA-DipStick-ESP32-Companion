@@ -29,6 +29,7 @@
 #include "serial_console.h"
 #include "uart_bridge.h"
 #include "wifi_manager.h"
+#include "wiki_server.h"
 
 #define COMMAND_BODY_MAX 256
 #define COMMAND_RESPONSE_MAX 16384
@@ -2168,6 +2169,12 @@ esp_err_t web_server_start(void)
     {.uri = "/*", .method = HTTP_GET, .handler = captive_portal_handler},
     {.uri = "/*", .method = HTTP_HEAD, .handler = captive_portal_handler},
   };
+  err = wiki_server_register(server);
+  if (err != ESP_OK) {
+    httpd_stop(server);
+    server = NULL;
+    return err;
+  }
   for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
     err = httpd_register_uri_handler(server, &routes[i]);
     if (err != ESP_OK) {

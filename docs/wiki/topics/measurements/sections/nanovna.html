@@ -1,0 +1,16 @@
+<section id="pomiar" aria-labelledby="pomiar-title">
+  <h2 id="pomiar-title">4. Measuring an antenna with the NanoVNA-H4</h2>
+  <aside class="safety" role="note"><strong>Warning:</strong> a NanoVNA is a small-signal analyzer. Never connect its test port to a transmitting antenna, transmitter output, or active RF path. Disconnect the antenna from the radio before measuring and make sure no other equipment can energize it. The permitted input level depends on the exact model and accessories; check the manufacturer's manual.</aside>
+  <ol>
+    <li><strong>Prepare the final signal path.</strong> Decide whether you are measuring the antenna alone or the antenna and feed line together. Use the same cable and adapters that will be present during the measurement; check that connectors are clean and undamaged.</li>
+    <li><strong>Set the frequency range.</strong> Cover the band of interest with some margin. A range that is too wide may leave too few points in the area you need; increase sweep resolution if the device and software allow it.</li>
+    <li><strong>Perform a one-port calibration.</strong> At the CH0/S11 port, run OPEN, SHORT, and LOAD in the order shown by the menu or software. Connect the standards at the end of the measurement setup—where the antenna will be connected, which is the calibration plane. Do not change cables or adapters afterward. Transmission measurements (S21) require an additional THRU calibration and a procedure supported by the firmware in use.</li>
+    <li><strong>Verify calibration and connect the antenna.</strong> Recheck the standards if available and confirm that correction is active. Then connect the antenna after disconnecting it from the transmitter. Do not rotate or move it between measurements you intend to compare.</li>
+    <li><strong>Review several plots.</strong> S11/LogMag or SWR can help locate resonance; the Smith chart shows impedance behavior. Record the minimum frequency, SWR at the operating frequency, and bandwidth that meets your chosen criterion. The criterion depends on the installation and equipment; no single threshold guarantees reliable communication.</li>
+  </ol>
+  <p>The NanoVNA-H4 can display S11, S21, SWR, phase, and a Smith chart; available features and menu items depend on the hardware and firmware version.<sup><a href="#src-aursinc" aria-label="Source: NanoVNA-H4 manufacturer">[5]</a></sup> Recalibrate after changing the frequency range, cable, adapters, or measurement plane. Calibrating at the end of the test cable can reduce its effect on reflection measurements, but cable loss still matters in transmission measurements and requires the appropriate procedure.<sup><a href="#src-uf" aria-label="Source: NanoVNA measurement guide">[4]</a></sup></p>
+  <figure>
+    <img src="/wiki/assets/media/measurement-plane.svg" alt="NanoVNA CH0/S11 connected by a cable to the calibration plane; OPEN, SHORT, LOAD standards and the antenna under test connect at the cable end.">
+    <figcaption>Original diagram: connect calibration standards exactly where the device under test will be measured. Menus may differ; follow the manual for your NanoVNA.</figcaption>
+  </figure>
+</section>
