@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202a35;
+  background: #f3f6f9;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  line-height: 1.6;
+}
+
+a { color: #075f9b; }
+a:focus-visible, button:focus-visible { outline: 3px solid #f4a340; outline-offset: 3px; }
+
+.wrap {
+  width: min(100% - 2rem, 960px);
+  margin-inline: auto;
+}
+
+.hero {
+  padding: 3.5rem 0 3rem;
+  color: #fff;
+  background: linear-gradient(135deg, #162e49, #075f79);
+}
+
+.eyebrow { color: #a7e4dc; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1 { max-width: 15ch; margin: .25rem 0 1rem; font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; }
+.lead { max-width: 60ch; font-size: 1.2rem; }
+.notice { max-width: 70ch; padding: 1rem 1.2rem; border-left: 4px solid #f4a340; background: #fff1d7; color: #32240e; }
+esp-web-install-button { display: block; margin: 1.5rem 0 .5rem; --esp-tools-button-color: #f4a340; --esp-tools-button-text-color: #172433; --esp-tools-button-border-radius: 8px; }
+esp-web-install-button button { padding: .9rem 1.25rem; border: 0; border-radius: 8px; color: #172433; background: #f4a340; font: inherit; font-weight: 750; cursor: pointer; }
+.small { font-size: .92rem; color: #e2edf5; }
+
+main { padding-block: 1.5rem 3rem; }
+section { margin-block: 2.5rem; }
+h2 { color: #183c5b; line-height: 1.2; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: .75rem; border: 1px solid #ccd7e0; text-align: left; vertical-align: top; }
+th { background: #e5eef5; }
+.photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; margin-block: 1.5rem; }
+figure { margin: 0; padding: .6rem; border: 1px solid #ccd7e0; background: #fff; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { padding: .5rem .3rem .1rem; font-size: .9rem; }
+.warning { padding: 1rem 1.25rem; border-left: 5px solid #bf4a24; background: #fff0e9; }
+.warning h3 { margin-top: .2rem; color: #7d2c12; }
+.warning li { margin-block: .4rem; }
+footer { padding-block: 1rem 2rem; color: #526170; font-size: .9rem; }
+
+@media (max-width: 600px) {
+  .hero { padding-block: 2.5rem 2rem; }
+  th, td { min-width: 9rem; }
+}

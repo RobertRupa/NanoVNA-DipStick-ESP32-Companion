@@ -1,0 +1,1444 @@
+#include "web_server.h"
+
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "command_validation.h"
+#include "cJSON.h"
+#include "dipstick_service.h"
+#include "auth.h"
+#include "captive_http_policy.h"
+#include "esp_app_desc.h"
+#include "esp_http_server.h"
+#include "esp_log.h"
+#include "esp_ota_ops.h"
+#include "esp_system.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "stm32_control.h"
+#include "uart_bridge.h"
+#include "wifi_manager.h"
+
+#define COMMAND_BODY_MAX 256
+#define COMMAND_RESPONSE_MAX 16384
+#define AUTH_HEADER_MAX 64
+#define FEATURE_BODY_MAX 2048
+#define MULTI_SCAN_BANDS_MAX 10
+#define MULTI_SCAN_POINTS_MAX 51
+#define CAPABILITIES_TIMEOUT_MS 5000
+#define CAPABILITIES_TASK_STACK_SIZE 6144
+#define H4_REQUEST_TASK_STACK_SIZE 12288
+
+typedef enum {
+  CAPABILITIES_EMPTY,
+  CAPABILITIES_LOADING,
+  CAPABILITIES_READY,
+  CAPABILITIES_FAILED,
+} capabilities_state_t;
+
+static const char *TAG = "web_server";
+static httpd_handle_t server;
+static dipstick_capabilities_t startup_capabilities;
+static bool startup_capabilities_loaded;
+static SemaphoreHandle_t capabilities_lock;
+static SemaphoreHandle_t h4_operation_lock;
+static capabilities_state_t capabilities_state;
+static int capabilities_error;
+typedef esp_err_t (*h4_request_handler_t)(httpd_req_t *request);
+typedef struct {
+  httpd_req_t *request;
+  h4_request_handler_t handler;
+} h4_async_request_t;
+typedef struct {
+  h4_request_handler_t handler;
+} h4_async_route_t;
+extern const unsigned char webgui_html_start[] asm("_binary_webgui_html_start");
+
+static esp_err_t send_error(httpd_req_t *request, const char *status,
+                            const char *message)
+{
+  httpd_resp_set_status(request, status);
+  httpd_resp_set_type(request, "application/json");
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return httpd_resp_sendstr(request, message);
+}
+
+static bool request_authorized(httpd_req_t *request)
+{
+  size_t header_length = httpd_req_get_hdr_value_len(request, "Authorization");
+  if (header_length == 0 || header_length >= AUTH_HEADER_MAX)
+    return false;
+
+  char header[AUTH_HEADER_MAX];
+  if (httpd_req_get_hdr_value_str(request, "Authorization", header,
+                                  sizeof(header)) != ESP_OK)
+    return false;
+
+  static const char bearer[] = "Bearer ";
+  size_t token_length = DIPSTICK_AUTH_TOKEN_LENGTH;
+  if (header_length != sizeof(bearer) - 1 + token_length ||
+      memcmp(header, bearer, sizeof(bearer) - 1) != 0)
+    return false;
+
+  const char *provided_token = header + sizeof(bearer) - 1;
+  return dipstick_auth_token_valid(provided_token);
+}
+
+static bool require_authorization(httpd_req_t *request)
+{
+  if (request_authorized(request))
+    return true;
+  httpd_resp_set_hdr(request, "WWW-Authenticate", "Bearer");
+  send_error(request, "401 Unauthorized", "{\"error\":\"unauthorized\"}");
+  return false;
+}
+
+static esp_err_t index_handler(httpd_req_t *request)
+{
+  httpd_resp_set_type(request, "text/html; charset=utf-8");
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return httpd_resp_send(request, (const char *)webgui_html_start,
+                         HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t captive_portal_handler(httpd_req_t *request)
+{
+  if (!captive_http_should_redirect(wifi_manager_access_point_active(),
+                                    request->uri))
+    return httpd_resp_send_err(request, HTTPD_404_NOT_FOUND,
+                               "resource not found");
+
+  httpd_resp_set_status(request, "302 Found");
+  httpd_resp_set_hdr(request, "Location", "http://192.168.4.1/");
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  if (request->method == HTTP_HEAD)
+    return httpd_resp_send(request, NULL, 0);
+  httpd_resp_set_type(request, "text/plain; charset=utf-8");
+  return httpd_resp_sendstr(request, "Open http://192.168.4.1/ to sign in.");
+}
+
+static esp_err_t status_handler(httpd_req_t *request)
+{
+  const esp_app_desc_t *app = esp_app_get_description();
+  cJSON *status = cJSON_CreateObject();
+  if (status == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+
+  cJSON_AddStringToObject(status, "device", "NanoVNA-DipStick");
+  cJSON_AddStringToObject(status, "target", CONFIG_IDF_TARGET);
+  cJSON_AddStringToObject(status, "version", app->version);
+  cJSON_AddNumberToObject(status, "uart_baud", CONFIG_DIPSTICK_UART_BAUD);
+  cJSON_AddStringToObject(status, "uart", "configured");
+  cJSON_AddBoolToObject(status, "credentials_default",
+                        dipstick_auth_credentials_default());
+  if (dipstick_auth_credentials_default())
+    cJSON_AddStringToObject(status, "default_username", CONFIG_DIPSTICK_LOGIN);
+  cJSON_AddBoolToObject(status, "stm32_control_available",
+                        stm32_control_available());
+  cJSON_AddNumberToObject(status, "stm32_boot0_gpio",
+                          CONFIG_DIPSTICK_STM32_BOOT0_GPIO);
+  cJSON_AddNumberToObject(status, "stm32_nrst_gpio",
+                          CONFIG_DIPSTICK_STM32_NRST_GPIO);
+  char *json = cJSON_PrintUnformatted(status);
+  cJSON_Delete(status);
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  httpd_resp_set_type(request, "application/json");
+  esp_err_t err = httpd_resp_sendstr(request, json);
+  free(json);
+  return err;
+}
+
+static esp_err_t command_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+  if (request->content_len == 0 || request->content_len > COMMAND_BODY_MAX)
+    return send_error(request, "413 Payload Too Large", "{\"error\":\"invalid request size\"}");
+
+  char body[COMMAND_BODY_MAX + 1];
+  size_t received = 0;
+  while (received < request->content_len) {
+    int count = httpd_req_recv(request, body + received,
+                               request->content_len - received);
+    if (count <= 0)
+      return ESP_FAIL;
+    received += count;
+  }
+  body[received] = '\0';
+
+  cJSON *json = cJSON_ParseWithLength(body, received);
+  if (json == NULL)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON\"}");
+  cJSON *command_item = cJSON_GetObjectItemCaseSensitive(json, "command");
+  if (!cJSON_IsString(command_item) ||
+      !dipstick_command_is_allowed(command_item->valuestring)) {
+    cJSON_Delete(json);
+    return send_error(request, "400 Bad Request", "{\"error\":\"unsupported command\"}");
+  }
+
+  char *response = malloc(COMMAND_RESPONSE_MAX);
+  if (response == NULL) {
+    cJSON_Delete(json);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  esp_err_t err = uart_bridge_command(command_item->valuestring, response,
+                                      COMMAND_RESPONSE_MAX,
+                                      dipstick_command_timeout_ms(
+                                        command_item->valuestring,
+                                        CONFIG_DIPSTICK_COMMAND_TIMEOUT_MS));
+  if (err != ESP_OK) {
+    free(response);
+    cJSON_Delete(json);
+    if (err == ESP_ERR_TIMEOUT)
+      return send_error(request, "504 Gateway Timeout", "{\"error\":\"NanoVNA UART timeout\"}");
+    if (err == ESP_ERR_INVALID_SIZE)
+      return send_error(request, "502 Bad Gateway", "{\"error\":\"response too large\"}");
+    return send_error(request, "502 Bad Gateway", "{\"error\":\"NanoVNA UART error\"}");
+  }
+
+  cJSON *result = cJSON_CreateObject();
+  if (result == NULL) {
+    free(response);
+    cJSON_Delete(json);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  cJSON_AddStringToObject(result, "command", command_item->valuestring);
+  cJSON_AddStringToObject(result, "output", response);
+  free(response);
+  cJSON_Delete(json);
+  char *result_text = cJSON_PrintUnformatted(result);
+  cJSON_Delete(result);
+  if (result_text == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  httpd_resp_set_type(request, "application/json");
+  err = httpd_resp_sendstr(request, result_text);
+  free(result_text);
+  return err;
+}
+
+static int service_uart(void *context, const char *command, char *response,
+                        size_t response_size, uint32_t timeout_ms)
+{
+  (void)context;
+  esp_err_t err = uart_bridge_command(command, response, response_size, timeout_ms);
+  if (err == ESP_OK) return DIPSTICK_OK;
+  if (err == ESP_ERR_TIMEOUT) return DIPSTICK_ERR_TIMEOUT;
+  if (err == ESP_ERR_INVALID_SIZE) return DIPSTICK_ERR_OVERFLOW;
+  return DIPSTICK_ERR_TRANSPORT;
+}
+
+static void capabilities_refresh_task(void *context)
+{
+  (void)context;
+  dipstick_capabilities_t *capabilities = malloc(sizeof(*capabilities));
+  int result = DIPSTICK_ERR_OVERFLOW;
+  if (capabilities != NULL) {
+    if (h4_operation_lock != NULL &&
+        xSemaphoreTake(h4_operation_lock, portMAX_DELAY) == pdTRUE) {
+      result = dipstick_service_capabilities_timeout(capabilities,
+                                                      CAPABILITIES_TIMEOUT_MS);
+      xSemaphoreGive(h4_operation_lock);
+    } else {
+      result = DIPSTICK_ERR_TRANSPORT;
+    }
+  }
+
+  if (capabilities_lock != NULL &&
+      xSemaphoreTake(capabilities_lock, portMAX_DELAY) == pdTRUE) {
+    if (result == DIPSTICK_OK) {
+      startup_capabilities = *capabilities;
+      startup_capabilities_loaded = true;
+      capabilities_state = CAPABILITIES_READY;
+      capabilities_error = DIPSTICK_OK;
+      ESP_LOGI(TAG, "Loaded STM32 capabilities: %u bands, features 0x%lx",
+               (unsigned)capabilities->band_count,
+               (unsigned long)capabilities->features);
+    } else {
+      capabilities_state = CAPABILITIES_FAILED;
+      capabilities_error = result;
+      ESP_LOGW(TAG, "STM32 capability query failed (%d)", result);
+    }
+    xSemaphoreGive(capabilities_lock);
+  }
+  free(capabilities);
+  vTaskDelete(NULL);
+}
+
+static bool schedule_capabilities_refresh(bool force)
+{
+  if (capabilities_lock == NULL ||
+      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) != pdTRUE)
+    return false;
+
+  if (capabilities_state == CAPABILITIES_LOADING ||
+      (capabilities_state == CAPABILITIES_READY && !force)) {
+    xSemaphoreGive(capabilities_lock);
+    return true;
+  }
+
+  capabilities_state = CAPABILITIES_LOADING;
+  capabilities_error = DIPSTICK_OK;
+  BaseType_t created = xTaskCreate(capabilities_refresh_task,
+                                   "h4_capabilities",
+                                   CAPABILITIES_TASK_STACK_SIZE, NULL,
+                                   tskIDLE_PRIORITY + 1, NULL);
+  if (created != pdPASS) {
+    capabilities_state = CAPABILITIES_FAILED;
+    capabilities_error = DIPSTICK_ERR_OVERFLOW;
+    xSemaphoreGive(capabilities_lock);
+    return false;
+  }
+
+  xSemaphoreGive(capabilities_lock);
+  return true;
+}
+
+static const char *capabilities_error_message(int error)
+{
+  switch (error) {
+    case DIPSTICK_ERR_TIMEOUT:
+      return "NanoVNA STM32 did not respond to the UART capabilities request.";
+    case DIPSTICK_ERR_PROTOCOL:
+      return "NanoVNA STM32 returned an unsupported capabilities response.";
+    case DIPSTICK_ERR_OVERFLOW:
+      return "Not enough memory to read NanoVNA STM32 capabilities.";
+    default:
+      return "Could not communicate with NanoVNA STM32 over UART.";
+  }
+}
+
+static const char *capabilities_diagnostic(void)
+{
+  return "On the H4, select Settings > Serial > Serial (USB mode does not send the console to the ESP32); use 38400 baud. Also check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader), UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins match.";
+}
+
+static esp_err_t send_json(httpd_req_t *request, cJSON *json)
+{
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  char *text = cJSON_PrintUnformatted(json);
+  cJSON_Delete(json);
+  if (text == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  httpd_resp_set_type(request, "application/json");
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  esp_err_t err = httpd_resp_sendstr(request, text);
+  free(text);
+  return err;
+}
+
+static esp_err_t send_service_error(httpd_req_t *request, int error)
+{
+  switch (error) {
+    case DIPSTICK_ERR_INVALID:
+      return send_error(request, "400 Bad Request", "{\"error\":\"invalid DipStick request\"}");
+    case DIPSTICK_ERR_NOT_FOUND:
+      return send_error(request, "404 Not Found", "{\"error\":\"saved result not found\"}");
+    case DIPSTICK_ERR_NO_RESULT:
+      return send_error(request, "409 Conflict", "{\"error\":\"no current analysis to save\"}");
+    case DIPSTICK_ERR_TIMEOUT:
+      return send_error(request, "504 Gateway Timeout", "{\"error\":\"NanoVNA UART timeout\"}");
+    case DIPSTICK_ERR_OVERFLOW:
+      return send_error(request, "502 Bad Gateway", "{\"error\":\"NanoVNA response too large\"}");
+    default:
+      return send_error(request, "502 Bad Gateway", "{\"error\":\"NanoVNA UART or protocol error\"}");
+  }
+}
+
+static int receive_json(httpd_req_t *request, cJSON **json)
+{
+  if (request->content_len == 0 || request->content_len > FEATURE_BODY_MAX)
+    return DIPSTICK_ERR_INVALID;
+  char body[FEATURE_BODY_MAX + 1];
+  size_t received = 0;
+  while (received < request->content_len) {
+    int count = httpd_req_recv(request, body + received,
+                               request->content_len - received);
+    if (count <= 0)
+      return DIPSTICK_ERR_TRANSPORT;
+    received += (size_t)count;
+  }
+  body[received] = '\0';
+  *json = cJSON_ParseWithLength(body, received);
+  if (*json == NULL)
+    return DIPSTICK_ERR_INVALID;
+  if (!cJSON_IsObject(*json)) {
+    cJSON_Delete(*json);
+    *json = NULL;
+    return DIPSTICK_ERR_INVALID;
+  }
+  return DIPSTICK_OK;
+}
+
+static bool json_u32(const cJSON *item, uint32_t *value)
+{
+  if (!cJSON_IsNumber(item) || value == NULL)
+    return false;
+  double number = item->valuedouble;
+  if (!(number >= 0.0) || number > UINT32_MAX || number != (double)(uint64_t)number)
+    return false;
+  *value = (uint32_t)number;
+  return true;
+}
+
+static bool json_bool(const cJSON *object, const char *name, bool *value)
+{
+  cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
+  if (!cJSON_IsBool(item))
+    return false;
+  *value = cJSON_IsTrue(item);
+  return true;
+}
+
+static esp_err_t stm32_control_action(httpd_req_t *request,
+                                      bool enter_bootloader)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  bool confirmed = false;
+  if (!json_bool(body, "confirm", &confirmed) || !confirmed) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"confirm=true is required\"}");
+  }
+  cJSON_Delete(body);
+
+  esp_err_t err = enter_bootloader ? stm32_control_enter_bootloader()
+                                   : stm32_control_reset_to_application();
+  if (err == ESP_ERR_NOT_SUPPORTED)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"STM32 control GPIOs are not configured\"}");
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"STM32 reset control failed\"}");
+
+  cJSON *result = cJSON_CreateObject();
+  if (result == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(result, "ok", true);
+  cJSON_AddStringToObject(result, "boot_mode",
+                          enter_bootloader ? "system_memory" : "flash");
+  cJSON_AddBoolToObject(result, "firmware_transfer_supported", false);
+  return send_json(request, result);
+}
+
+static esp_err_t stm32_bootloader_handler(httpd_req_t *request)
+{
+  return stm32_control_action(request, true);
+}
+
+static esp_err_t stm32_reset_handler(httpd_req_t *request)
+{
+  return stm32_control_action(request, false);
+}
+
+static bool json_string(const cJSON *object, const char *name, const char **value)
+{
+  cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
+  if (!cJSON_IsString(item) || item->valuestring == NULL)
+    return false;
+  *value = item->valuestring;
+  return true;
+}
+
+static esp_err_t auth_login_handler(httpd_req_t *request)
+{
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+
+  const char *username, *password;
+  if (!json_string(body, "username", &username) ||
+      !json_string(body, "password", &password)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"username and password are required\"}");
+  }
+
+  char token[DIPSTICK_AUTH_TOKEN_LENGTH + 1];
+  bool authenticated = dipstick_auth_login(username, password, token,
+                                           sizeof(token));
+  cJSON_Delete(body);
+  if (!authenticated)
+    return send_error(request, "401 Unauthorized", "{\"error\":\"invalid login or password\"}");
+
+  cJSON *result = cJSON_CreateObject();
+  if (result == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddStringToObject(result, "token", token);
+  cJSON_AddBoolToObject(result, "credentials_default",
+                        dipstick_auth_credentials_default());
+  return send_json(request, result);
+}
+
+static esp_err_t auth_credentials_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+
+  const char *username, *password;
+  if (!json_string(body, "username", &username) ||
+      !json_string(body, "password", &password)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"username and password are required\"}");
+  }
+
+  char token[DIPSTICK_AUTH_TOKEN_LENGTH + 1];
+  esp_err_t err = dipstick_auth_change_credentials(username, password, token,
+                                                   sizeof(token));
+  cJSON_Delete(body);
+  if (err == ESP_ERR_INVALID_ARG)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"login must be 1-32 letters, digits, dot, underscore or hyphen; password must be 8-63 printable ASCII characters\"}");
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not save login credentials\"}");
+
+  cJSON *result = cJSON_CreateObject();
+  if (result == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddStringToObject(result, "token", token);
+  cJSON_AddBoolToObject(result, "credentials_default", false);
+  return send_json(request, result);
+}
+
+static const char *wifi_state_name(wifi_manager_state_t state)
+{
+  switch (state) {
+    case WIFI_MANAGER_STATE_CONNECTING: return "connecting";
+    case WIFI_MANAGER_STATE_CONNECTED: return "connected";
+    case WIFI_MANAGER_STATE_DISCONNECTED: return "disconnected";
+    case WIFI_MANAGER_STATE_AP:
+    default: return "ap";
+  }
+}
+
+static void add_wifi_status(cJSON *json, const wifi_manager_status_t *status)
+{
+  cJSON_AddStringToObject(json, "state", wifi_state_name(status->state));
+  cJSON_AddBoolToObject(json, "connected",
+                        status->state == WIFI_MANAGER_STATE_CONNECTED);
+  cJSON_AddBoolToObject(json, "configured", status->configured);
+  cJSON_AddStringToObject(json, "ssid", status->ssid);
+  cJSON_AddStringToObject(json, "ip", status->ip);
+  cJSON_AddStringToObject(json, "hostname", WIFI_MANAGER_HOSTNAME);
+}
+
+static esp_err_t wifi_status_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  wifi_manager_status_t status;
+  wifi_manager_get_status(&status);
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  add_wifi_status(json, &status);
+  return send_json(request, json);
+}
+
+static esp_err_t wifi_scan_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  wifi_manager_network_t networks[WIFI_MANAGER_SCAN_MAX_RESULTS];
+  size_t count = 0;
+  esp_err_t err = wifi_manager_scan(networks,
+                                    WIFI_MANAGER_SCAN_MAX_RESULTS, &count);
+  if (err == ESP_ERR_INVALID_STATE)
+    return send_error(request, "409 Conflict",
+                      "{\"error\":\"network scanning is available only while the setup access point is active\"}");
+  if (err == ESP_ERR_TIMEOUT)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"Wi-Fi is busy; try scanning again\"}");
+  if (err == ESP_ERR_NO_MEM)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"not enough memory to scan networks\"}");
+  if (err != ESP_OK)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"Wi-Fi network scan failed\"}");
+
+  cJSON *json = cJSON_CreateObject();
+  cJSON *network_list = cJSON_CreateArray();
+  if (json == NULL || network_list == NULL) {
+    cJSON_Delete(json);
+    cJSON_Delete(network_list);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+
+  for (size_t i = 0; i < count; i++) {
+    cJSON *network = cJSON_CreateObject();
+    if (network == NULL ||
+        cJSON_AddStringToObject(network, "ssid", networks[i].ssid) == NULL ||
+        cJSON_AddNumberToObject(network, "rssi", networks[i].rssi) == NULL ||
+        cJSON_AddStringToObject(network, "security", networks[i].security) == NULL ||
+        !cJSON_AddItemToArray(network_list, network)) {
+      cJSON_Delete(network);
+      cJSON_Delete(network_list);
+      cJSON_Delete(json);
+      return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                                 "out of memory");
+    }
+  }
+
+  cJSON_AddNumberToObject(json, "count", count);
+  if (!cJSON_AddItemToObject(json, "networks", network_list)) {
+    cJSON_Delete(network_list);
+    cJSON_Delete(json);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  return send_json(request, json);
+}
+
+static esp_err_t wifi_connect_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+
+  const char *ssid, *password;
+  if (!json_string(body, "ssid", &ssid) ||
+      !json_string(body, "password", &password)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"ssid and password are required\"}");
+  }
+
+  esp_err_t err = wifi_manager_connect(ssid, password);
+  cJSON_Delete(body);
+  if (err == ESP_ERR_INVALID_ARG)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"SSID or password is outside supported limits\"}");
+  if (err == ESP_ERR_TIMEOUT)
+    return send_error(request, "504 Gateway Timeout",
+                      "{\"error\":\"No DHCP address before timeout; check router signal, DHCP and network band compatibility\"}");
+  if (err == ESP_ERR_INVALID_STATE)
+    return send_error(request, "502 Bad Gateway",
+                      "{\"error\":\"Router rejected the connection; check the password, signal and Wi-Fi security compatibility\"}");
+  if (err != ESP_OK)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"Wi-Fi connection could not be completed\"}");
+
+  wifi_manager_status_t status;
+  wifi_manager_get_status(&status);
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  add_wifi_status(json, &status);
+  cJSON_AddStringToObject(json, "url", "http://dipstick.local/");
+  err = send_json(request, json);
+  if (err == ESP_OK)
+    wifi_manager_complete_connect_response();
+  return err;
+}
+
+static esp_err_t wifi_forget_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  bool confirm = false;
+  if (!json_bool(body, "confirm", &confirm) || !confirm) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"confirm=true is required\"}");
+  }
+  cJSON_Delete(body);
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+
+  esp_err_t err = wifi_manager_forget();
+  if (err != ESP_OK) {
+    cJSON_Delete(json);
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not forget Wi-Fi configuration\"}");
+  }
+  cJSON_AddBoolToObject(json, "ok", true);
+  cJSON_AddStringToObject(json, "next", "access_point");
+  err = send_json(request, json);
+  wifi_manager_complete_forget_response();
+  return err;
+}
+
+static bool add_swr(cJSON *object, const char *name, uint16_t swr100)
+{
+  if (swr100 == UINT16_MAX)
+    return cJSON_AddNullToObject(object, name) != NULL;
+  return cJSON_AddNumberToObject(object, name, swr100 / 100.0) != NULL;
+}
+
+static bool add_scaled(cJSON *object, const char *name, int32_t value, double scale)
+{
+  if (value == INT32_MIN + 1)
+    return cJSON_AddNullToObject(object, name) != NULL;
+  return cJSON_AddNumberToObject(object, name, value / scale) != NULL;
+}
+
+static bool add_integer(cJSON *object, const char *name, int32_t value)
+{
+  if (value == INT32_MIN + 1)
+    return cJSON_AddNullToObject(object, name) != NULL;
+  return cJSON_AddNumberToObject(object, name, value) != NULL;
+}
+
+static void add_calibration(cJSON *object, const dipstick_calibration_t *calibration)
+{
+  cJSON_AddNumberToObject(object, "flags", calibration->flags);
+  cJSON_AddNumberToObject(object, "range", calibration->range);
+  cJSON_AddNumberToObject(object, "step", calibration->step);
+  cJSON_AddNumberToObject(object, "warning", calibration->warning);
+  cJSON_AddBoolToObject(object, "complete", calibration->complete != 0);
+  cJSON_AddBoolToObject(object, "active", calibration->active != 0);
+  cJSON_AddNumberToObject(object, "start_hz", calibration->start_hz);
+  cJSON_AddNumberToObject(object, "stop_hz", calibration->stop_hz);
+}
+
+static bool add_scan(cJSON *object, const dipstick_scan_result_t *scan,
+                     bool include_points)
+{
+  if (cJSON_AddNumberToObject(object, "flags", scan->flags) == NULL ||
+      cJSON_AddNumberToObject(object, "calibration_slot", scan->calibration_slot) == NULL ||
+      cJSON_AddNumberToObject(object, "calibration_state", scan->calibration_state) == NULL ||
+      cJSON_AddNumberToObject(object, "start_hz", scan->start_hz) == NULL ||
+      cJSON_AddNumberToObject(object, "stop_hz", scan->stop_hz) == NULL)
+    return false;
+  cJSON *analysis = cJSON_CreateObject();
+  if (analysis == NULL) return false;
+  if (cJSON_AddNumberToObject(analysis, "flags", scan->analysis.flags) == NULL) goto analysis_error;
+  if (!add_swr(analysis, "swr", scan->analysis.swr100)) goto analysis_error;
+  if (cJSON_AddNumberToObject(analysis, "dip_hz", scan->analysis.dip_hz) == NULL ||
+      cJSON_AddNumberToObject(analysis, "bandwidth_2to1_low_hz", scan->analysis.bandwidth_low_hz) == NULL ||
+      cJSON_AddNumberToObject(analysis, "bandwidth_2to1_high_hz", scan->analysis.bandwidth_high_hz) == NULL)
+    goto analysis_error;
+  if (!add_scaled(analysis, "resistance_ohms", scan->analysis.resistance_tenths, 10.0) ||
+      !add_scaled(analysis, "reactance_ohms", scan->analysis.reactance_tenths, 10.0))
+    goto analysis_error;
+  if (!cJSON_AddItemToObject(object, "analysis", analysis)) goto analysis_error;
+  if (!include_points) return true;
+  cJSON *points = cJSON_CreateArray();
+  if (points == NULL) return false;
+  for (size_t i = 0; i < scan->point_count; i++) {
+    const dipstick_sample_t *sample = &scan->points[i];
+    cJSON *point = cJSON_CreateObject();
+    if (point == NULL) { cJSON_Delete(points); return false; }
+    if (cJSON_AddNumberToObject(point, "index", sample->index) == NULL ||
+        cJSON_AddNumberToObject(point, "frequency_hz", sample->frequency_hz) == NULL) {
+      cJSON_Delete(point); cJSON_Delete(points); return false;
+    }
+    if (!add_swr(point, "swr", sample->swr100) ||
+        !add_scaled(point, "gamma_re", sample->gamma_re_10000, 10000.0) ||
+        !add_scaled(point, "gamma_im", sample->gamma_im_10000, 10000.0) ||
+        !add_scaled(point, "resistance_ohms", sample->resistance_tenths, 10.0) ||
+        !add_scaled(point, "reactance_ohms", sample->reactance_tenths, 10.0)) {
+      cJSON_Delete(point); cJSON_Delete(points); return false;
+    }
+    if (!cJSON_AddItemToArray(points, point)) {
+      cJSON_Delete(point); cJSON_Delete(points); return false;
+    }
+  }
+  if (!cJSON_AddItemToObject(object, "points", points)) {
+    cJSON_Delete(points);
+    return false;
+  }
+  return true;
+
+analysis_error:
+  cJSON_Delete(analysis);
+  return false;
+}
+
+static esp_err_t capabilities_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+
+  char query[32], refresh_text[8];
+  bool force_refresh = httpd_req_get_url_query_str(request, query,
+                                                   sizeof(query)) == ESP_OK &&
+                       httpd_query_key_value(query, "refresh", refresh_text,
+                                             sizeof(refresh_text)) == ESP_OK &&
+                       strcmp(refresh_text, "1") == 0;
+  bool needs_refresh = false;
+  if (capabilities_lock != NULL &&
+      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
+    needs_refresh = capabilities_state == CAPABILITIES_EMPTY;
+    xSemaphoreGive(capabilities_lock);
+  }
+  if (needs_refresh || force_refresh)
+    schedule_capabilities_refresh(force_refresh);
+
+  capabilities_state_t state = CAPABILITIES_EMPTY;
+  int error = DIPSTICK_ERR_TRANSPORT;
+  bool loaded = false;
+  dipstick_capabilities_t *caps = malloc(sizeof(*caps));
+  if (caps == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  if (capabilities_lock != NULL &&
+      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
+    state = capabilities_state;
+    error = capabilities_error;
+    loaded = startup_capabilities_loaded;
+    if (state == CAPABILITIES_READY && loaded)
+      *caps = startup_capabilities;
+    xSemaphoreGive(capabilities_lock);
+  }
+  if (state != CAPABILITIES_READY || !loaded) {
+    cJSON *pending = cJSON_CreateObject();
+    free(caps);
+    if (pending == NULL)
+      return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                                 "out of memory");
+    if (state == CAPABILITIES_LOADING) {
+      cJSON_AddStringToObject(pending, "state", "loading");
+    } else {
+      cJSON_AddStringToObject(pending, "state", "unavailable");
+      cJSON_AddStringToObject(pending, "error", capabilities_error_message(error));
+      cJSON_AddStringToObject(pending, "diagnostic", capabilities_diagnostic());
+    }
+    return send_json(request, pending);
+  }
+
+  cJSON *json = cJSON_CreateObject();
+  cJSON *bands = cJSON_CreateArray(), *modes = cJSON_CreateArray(), *regions = cJSON_CreateArray();
+  cJSON *features = cJSON_CreateObject();
+  if (json == NULL || bands == NULL || modes == NULL || regions == NULL || features == NULL) {
+    cJSON_Delete(json); cJSON_Delete(bands); cJSON_Delete(modes); cJSON_Delete(regions);
+    cJSON_Delete(features); free(caps);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  }
+  cJSON_AddStringToObject(json, "state", "ready");
+  cJSON_AddStringToObject(json, "protocol", "DTAPI/1");
+  cJSON *selected = cJSON_CreateObject(), *calibration = cJSON_CreateObject();
+  if (selected == NULL || calibration == NULL) {
+    cJSON_Delete(selected); cJSON_Delete(calibration); cJSON_Delete(json);
+    cJSON_Delete(bands); cJSON_Delete(modes); cJSON_Delete(regions); cJSON_Delete(features); free(caps);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  }
+  cJSON_AddNumberToObject(selected, "band_id", caps->band_id);
+  cJSON_AddNumberToObject(selected, "region_id", caps->region_id);
+  cJSON_AddNumberToObject(selected, "mode_id", caps->mode_id);
+  cJSON_AddNumberToObject(selected, "target_hz", caps->target_hz);
+  cJSON_AddNumberToObject(calibration, "state", caps->calibration_state);
+  cJSON_AddNumberToObject(calibration, "flags", caps->calibration_flags);
+  cJSON_AddNumberToObject(calibration, "start_hz", caps->calibration_start_hz);
+  cJSON_AddNumberToObject(calibration, "stop_hz", caps->calibration_stop_hz);
+  cJSON_AddItemToObject(json, "selected", selected);
+  cJSON_AddItemToObject(json, "calibration", calibration);
+  for (size_t i = 0; i < caps->band_count; i++) {
+    const dipstick_band_t *band = &caps->bands[i];
+    cJSON *item = cJSON_CreateObject();
+    if (item == NULL) continue;
+    cJSON_AddNumberToObject(item, "id", band->id);
+    cJSON_AddStringToObject(item, "name", band->name);
+    cJSON_AddNumberToObject(item, "low_hz", band->low_hz);
+    cJSON_AddNumberToObject(item, "high_hz", band->high_hz);
+    cJSON_AddNumberToObject(item, "calibration_slot", band->calibration_slot);
+    cJSON_AddItemToArray(bands, item);
+  }
+  for (size_t i = 0; i < caps->mode_count; i++) {
+    cJSON *item = cJSON_CreateObject();
+    if (item == NULL) continue;
+    cJSON_AddNumberToObject(item, "id", caps->modes[i].id);
+    cJSON_AddStringToObject(item, "name", caps->modes[i].name);
+    cJSON_AddItemToArray(modes, item);
+  }
+  for (size_t i = 0; i < caps->region_count; i++) {
+    cJSON *item = cJSON_CreateObject();
+    if (item == NULL) continue;
+    cJSON_AddNumberToObject(item, "id", caps->regions[i].id);
+    cJSON_AddStringToObject(item, "name", caps->regions[i].name);
+    cJSON_AddItemToArray(regions, item);
+  }
+  cJSON_AddItemToObject(json, "bands", bands);
+  cJSON_AddItemToObject(json, "modes", modes);
+  cJSON_AddItemToObject(json, "regions", regions);
+  cJSON_AddBoolToObject(features, "scan", (caps->features & DIPSTICK_FEATURE_SCAN) != 0);
+  cJSON_AddBoolToObject(features, "tune", (caps->features & DIPSTICK_FEATURE_TUNE) != 0);
+  cJSON_AddBoolToObject(features, "calibration", (caps->features & DIPSTICK_FEATURE_CALIBRATION) != 0);
+  cJSON_AddBoolToObject(features, "cable", (caps->features & DIPSTICK_FEATURE_CABLE) != 0);
+  cJSON_AddBoolToObject(features, "coax", (caps->features & DIPSTICK_FEATURE_COAX) != 0);
+  cJSON_AddBoolToObject(features, "results", (caps->features & DIPSTICK_FEATURE_RESULTS) != 0);
+  cJSON_AddItemToObject(json, "features", features);
+  free(caps);
+  return send_json(request, json);
+}
+
+static esp_err_t scan_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  cJSON *body = NULL;
+  int result = receive_json(request, &body);
+  if (result != DIPSTICK_OK) return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  uint32_t region, mode, points = 201, value;
+  if (!json_u32(cJSON_GetObjectItemCaseSensitive(body, "region_id"), &region) || region < 1 || region > 3 ||
+      !json_u32(cJSON_GetObjectItemCaseSensitive(body, "mode_id"), &mode) || mode >= DIPSTICK_MAX_MODES) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid region or mode\"}");
+  }
+  cJSON *points_item = cJSON_GetObjectItemCaseSensitive(body, "points");
+  if (points_item != NULL && (!json_u32(points_item, &points) || points < 2 || points > DIPSTICK_MAX_SCAN_POINTS)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"points must be between 2 and 201\"}");
+  }
+  cJSON *bands = cJSON_GetObjectItemCaseSensitive(body, "band_ids");
+  if (bands != NULL && !cJSON_IsArray(bands)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"band_ids must be an array\"}");
+  }
+  bool multi = cJSON_IsArray(bands);
+  size_t band_count = multi ? (size_t)cJSON_GetArraySize(bands) : 1;
+  if (band_count == 0 || band_count > MULTI_SCAN_BANDS_MAX) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"multi-scan accepts 1 to 10 bands\"}");
+  }
+  if (multi && points > MULTI_SCAN_POINTS_MAX) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"multi-scan is limited to 51 points per band\"}");
+  }
+  uint32_t starts = 0, stops = 0;
+  cJSON *start_item = cJSON_GetObjectItemCaseSensitive(body, "start_hz");
+  cJSON *stop_item = cJSON_GetObjectItemCaseSensitive(body, "stop_hz");
+  bool have_start = start_item != NULL, have_stop = stop_item != NULL;
+  if ((have_start != have_stop) || (multi && have_start) ||
+      (have_start && (!json_u32(start_item, &starts) || !json_u32(stop_item, &stops)))) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid scan range\"}");
+  }
+
+  dipstick_scan_result_t *scan = malloc(sizeof(*scan));
+  cJSON *json = cJSON_CreateObject();
+  cJSON *scans = multi ? cJSON_CreateArray() : NULL;
+  if (scan == NULL || json == NULL || (multi && scans == NULL)) {
+    free(scan); cJSON_Delete(json); cJSON_Delete(scans); cJSON_Delete(body);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  }
+  bool seen[DIPSTICK_MAX_BANDS] = {false};
+  cJSON *single_result = NULL;
+  for (size_t i = 0; i < band_count; i++) {
+    cJSON *band_item = multi ? cJSON_GetArrayItem(bands, (int)i) :
+                       cJSON_GetObjectItemCaseSensitive(body, "band_id");
+    if (!json_u32(band_item, &value) || value >= DIPSTICK_MAX_BANDS || seen[value]) {
+      result = DIPSTICK_ERR_INVALID;
+      break;
+    }
+    seen[value] = true;
+    dipstick_scan_request_t scan_request = {
+      .band_id = (int8_t)value,
+      .region_id = (int8_t)region,
+      .mode_id = (int8_t)mode,
+      .have_range = have_start,
+      .start_hz = starts,
+      .stop_hz = stops,
+      .points = (uint16_t)points,
+    };
+    result = dipstick_service_scan(&scan_request, scan);
+    if (result != DIPSTICK_OK) break;
+    if (multi) {
+      cJSON *item = cJSON_CreateObject();
+      if (item == NULL) { result = DIPSTICK_ERR_OVERFLOW; break; }
+      if (cJSON_AddNumberToObject(item, "band_id", value) == NULL ||
+          !add_scan(item, scan, false) || !cJSON_AddItemToArray(scans, item)) {
+        cJSON_Delete(item);
+        result = DIPSTICK_ERR_OVERFLOW;
+        break;
+      }
+    } else {
+      single_result = cJSON_CreateObject();
+      if (single_result == NULL) { result = DIPSTICK_ERR_OVERFLOW; break; }
+      if (cJSON_AddNumberToObject(single_result, "band_id", value) == NULL ||
+          !add_scan(single_result, scan, true)) {
+        cJSON_Delete(single_result);
+        single_result = NULL;
+        result = DIPSTICK_ERR_OVERFLOW;
+        break;
+      }
+    }
+  }
+  free(scan);
+  cJSON_Delete(body);
+  if (result != DIPSTICK_OK) {
+    cJSON_Delete(json); cJSON_Delete(scans); cJSON_Delete(single_result);
+    return send_service_error(request, result);
+  }
+  if (multi) cJSON_AddItemToObject(json, "scans", scans);
+  else cJSON_AddItemToObject(json, "scan", single_result);
+  return send_json(request, json);
+}
+
+static esp_err_t tune_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  uint32_t frequency;
+  if (!json_u32(cJSON_GetObjectItemCaseSensitive(body, "frequency_hz"), &frequency)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"frequency_hz is required\"}");
+  }
+  cJSON_Delete(body);
+  dipstick_tune_result_t result;
+  int status = dipstick_service_tune(frequency, &result);
+  if (status != DIPSTICK_OK) return send_service_error(request, status);
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  cJSON_AddNumberToObject(json, "frequency_hz", result.frequency_hz);
+  cJSON_AddNumberToObject(json, "calibration_slot", result.calibration_slot);
+  cJSON_AddNumberToObject(json, "calibration_state", result.calibration_state);
+  add_swr(json, "swr", result.swr100);
+  add_scaled(json, "resistance_ohms", result.resistance_tenths, 10.0);
+  add_scaled(json, "reactance_ohms", result.reactance_tenths, 10.0);
+  return send_json(request, json);
+}
+
+static esp_err_t calibration_get_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  dipstick_calibration_t calibration;
+  int result = dipstick_service_calibration("status", 0, &calibration);
+  if (result != DIPSTICK_OK) return send_service_error(request, result);
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  add_calibration(json, &calibration);
+  return send_json(request, json);
+}
+
+static esp_err_t calibration_post_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  const char *action;
+  bool confirm;
+  uint32_t range = 0;
+  cJSON *range_item = cJSON_GetObjectItemCaseSensitive(body, "range");
+  if (!json_string(body, "action", &action) || strcmp(action, "status") == 0 ||
+      !json_bool(body, "confirm", &confirm) || !confirm ||
+      (strcmp(action, "begin") == 0 && !json_u32(range_item, &range))) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"action, confirmation, and calibration range are required\"}");
+  }
+  dipstick_calibration_t calibration;
+  int result = dipstick_service_calibration(action, (int)range, &calibration);
+  cJSON_Delete(body);
+  if (result != DIPSTICK_OK) return send_service_error(request, result);
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  add_calibration(json, &calibration);
+  return send_json(request, json);
+}
+
+static esp_err_t cable_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  if (request->content_len > 0) {
+    cJSON *body = NULL;
+    if (receive_json(request, &body) != DIPSTICK_OK)
+      return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+    cJSON_Delete(body);
+  }
+  dipstick_cable_result_t *result = malloc(sizeof(*result));
+  if (result == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  int status = dipstick_service_cable(result);
+  if (status != DIPSTICK_OK) { free(result); return send_service_error(request, status); }
+  cJSON *json = cJSON_CreateObject(), *points = cJSON_CreateArray();
+  if (json == NULL || points == NULL) {
+    free(result); cJSON_Delete(json); cJSON_Delete(points);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  }
+  cJSON_AddNumberToObject(json, "flags", result->flags);
+  add_integer(json, "delay_ps", result->delay_ps);
+  cJSON_AddNumberToObject(json, "low_hz", result->low_hz);
+  cJSON_AddNumberToObject(json, "high_hz", result->high_hz);
+  add_scaled(json, "loss_low_db", result->loss_low_hundredths, 100.0);
+  add_scaled(json, "loss_high_db", result->loss_high_hundredths, 100.0);
+  for (size_t i = 0; i < result->point_count; i++) {
+    cJSON *point = cJSON_CreateObject();
+    if (point == NULL) continue;
+    cJSON_AddNumberToObject(point, "frequency_hz", result->points[i].frequency_hz);
+    add_scaled(point, "loss_db", result->points[i].loss_hundredths, 100.0);
+    cJSON_AddItemToArray(points, point);
+  }
+  cJSON_AddItemToObject(json, "loss_points", points);
+  free(result);
+  return send_json(request, json);
+}
+
+static esp_err_t coax_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  const char *action;
+  if (!json_string(body, "action", &action)) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"action must be open or short\"}");
+  }
+  dipstick_coax_result_t result;
+  int status = dipstick_service_coax(action, &result);
+  cJSON_Delete(body);
+  if (status != DIPSTICK_OK) return send_service_error(request, status);
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  cJSON_AddNumberToObject(json, "status", result.status);
+  cJSON_AddNumberToObject(json, "flags", result.flags);
+  add_scaled(json, "z0_ohms", result.z0_hundredths, 100.0);
+  add_integer(json, "delay_ps", result.delay_ps);
+  cJSON_AddNumberToObject(json, "low_hz", result.low_hz);
+  cJSON_AddNumberToObject(json, "high_hz", result.high_hz);
+  add_scaled(json, "loss_low_db", result.loss_low_hundredths, 100.0);
+  add_scaled(json, "loss_high_db", result.loss_high_hundredths, 100.0);
+  return send_json(request, json);
+}
+
+static void add_saved_result(cJSON *object, const dipstick_saved_result_t *saved,
+                             bool include_curve)
+{
+  cJSON_AddNumberToObject(object, "index", saved->index);
+  cJSON_AddNumberToObject(object, "sequence", saved->sequence);
+  cJSON_AddNumberToObject(object, "band_id", saved->band_id);
+  add_swr(object, "swr", saved->swr100);
+  cJSON_AddNumberToObject(object, "dip_hz", saved->dip_hz);
+  cJSON_AddNumberToObject(object, "start_hz", saved->start_hz);
+  cJSON_AddNumberToObject(object, "stop_hz", saved->stop_hz);
+  if (include_curve) {
+    cJSON *curve = cJSON_CreateArray();
+    if (curve == NULL) return;
+    for (size_t i = 0; i < saved->curve_count; i++) {
+      cJSON *value = saved->curve[i] == UINT16_MAX ? cJSON_CreateNull() :
+                     cJSON_CreateNumber(saved->curve[i] / 100.0);
+      if (value == NULL || !cJSON_AddItemToArray(curve, value)) {
+        cJSON_Delete(value); cJSON_Delete(curve); return;
+      }
+    }
+    cJSON_AddItemToObject(object, "swr_curve", curve);
+  }
+}
+
+static bool query_u16(httpd_req_t *request, const char *key, uint16_t *value)
+{
+  char query[96], text[16];
+  if (httpd_req_get_url_query_str(request, query, sizeof(query)) != ESP_OK ||
+      httpd_query_key_value(query, key, text, sizeof(text)) != ESP_OK || *text == '\0')
+    return false;
+  uint32_t parsed = 0;
+  for (const char *p = text; *p; p++) {
+    if (*p < '0' || *p > '9') return false;
+    uint32_t digit = (uint32_t)(*p - '0');
+    if (parsed > (UINT16_MAX - digit) / 10) return false;
+    parsed = parsed * 10 + digit;
+  }
+  if (parsed == 0) return false;
+  *value = (uint16_t)parsed;
+  return true;
+}
+
+static esp_err_t results_get_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  char query[96], compare_text[16], with_text[16];
+  bool have_query = httpd_req_get_url_query_str(request, query, sizeof(query)) == ESP_OK;
+  bool compare = have_query && httpd_query_key_value(query, "compare", compare_text, sizeof(compare_text)) == ESP_OK;
+  dipstick_results_t *results = malloc(sizeof(*results));
+  if (results == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  int status;
+  if (compare) {
+    uint16_t first, second;
+    if (!query_u16(request, "compare", &first) ||
+        httpd_query_key_value(query, "with", with_text, sizeof(with_text)) != ESP_OK ||
+        !query_u16(request, "with", &second)) {
+      free(results);
+      return send_error(request, "400 Bad Request", "{\"error\":\"compare and with sequence IDs are required\"}");
+    }
+    status = dipstick_service_results("compare", first, second, results);
+  } else {
+    uint16_t sequence;
+    if (have_query && httpd_query_key_value(query, "seq", compare_text, sizeof(compare_text)) == ESP_OK) {
+      if (!query_u16(request, "seq", &sequence)) {
+        free(results);
+        return send_error(request, "400 Bad Request", "{\"error\":\"invalid result sequence\"}");
+      }
+      status = dipstick_service_results("get", sequence, 0, results);
+    } else {
+      status = dipstick_service_results("list", 0, 0, results);
+    }
+  }
+  if (status != DIPSTICK_OK) { free(results); return send_service_error(request, status); }
+  cJSON *json = cJSON_CreateObject(), *items = cJSON_CreateArray();
+  if (json == NULL || items == NULL) {
+    free(results); cJSON_Delete(json); cJSON_Delete(items);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  }
+  for (size_t i = 0; i < results->count; i++) {
+    cJSON *item = cJSON_CreateObject();
+    if (item == NULL) continue;
+    add_saved_result(item, &results->items[i], results->items[i].curve_loaded);
+    cJSON_AddItemToArray(items, item);
+  }
+  cJSON_AddItemToObject(json, "results", items);
+  free(results);
+  return send_json(request, json);
+}
+
+static esp_err_t results_post_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  const char *action;
+  bool confirm;
+  if (!json_string(body, "action", &action) || strcmp(action, "save") != 0 ||
+      !json_bool(body, "confirm", &confirm) || !confirm) {
+    cJSON_Delete(body);
+    return send_error(request, "400 Bad Request", "{\"error\":\"confirmed save action required\"}");
+  }
+  dipstick_results_t *results = malloc(sizeof(*results));
+  cJSON_Delete(body);
+  if (results == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  int status = dipstick_service_results("save", 0, 0, results);
+  if (status != DIPSTICK_OK) { free(results); return send_service_error(request, status); }
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) { free(results); return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory"); }
+  cJSON_AddNumberToObject(json, "index", results->affected_index);
+  cJSON_AddNumberToObject(json, "sequence", results->affected_sequence);
+  free(results);
+  return send_json(request, json);
+}
+
+static esp_err_t results_delete_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) return ESP_OK;
+  char query[96], confirm_text[8];
+  uint16_t sequence;
+  if (!query_u16(request, "seq", &sequence) ||
+      httpd_req_get_url_query_str(request, query, sizeof(query)) != ESP_OK ||
+      httpd_query_key_value(query, "confirm", confirm_text, sizeof(confirm_text)) != ESP_OK ||
+      strcmp(confirm_text, "true") != 0)
+    return send_error(request, "400 Bad Request", "{\"error\":\"sequence and confirm=true are required\"}");
+  dipstick_results_t *results = malloc(sizeof(*results));
+  if (results == NULL) return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
+  int status = dipstick_service_results("delete", sequence, 0, results);
+  if (status != DIPSTICK_OK) { free(results); return send_service_error(request, status); }
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) { free(results); return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory"); }
+  cJSON_AddNumberToObject(json, "deleted_sequence", results->affected_sequence);
+  free(results);
+  return send_json(request, json);
+}
+
+static esp_err_t ota_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+  const esp_partition_t *partition = esp_ota_get_next_update_partition(NULL);
+  if (partition == NULL || request->content_len == 0 ||
+      request->content_len > partition->size)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid firmware size\"}");
+
+  esp_ota_handle_t ota_handle;
+  esp_err_t err = esp_ota_begin(partition, request->content_len, &ota_handle);
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error", "{\"error\":\"OTA begin failed\"}");
+
+  char buffer[1024];
+  size_t remaining = request->content_len;
+  while (remaining > 0) {
+    size_t chunk_size = remaining < sizeof(buffer) ? remaining : sizeof(buffer);
+    int count = httpd_req_recv(request, buffer, chunk_size);
+    if (count <= 0) {
+      esp_ota_abort(ota_handle);
+      return ESP_FAIL;
+    }
+    err = esp_ota_write(ota_handle, buffer, count);
+    if (err != ESP_OK) {
+      esp_ota_abort(ota_handle);
+      return send_error(request, "500 Internal Server Error", "{\"error\":\"OTA write failed\"}");
+    }
+    remaining -= count;
+  }
+
+  err = esp_ota_end(ota_handle);
+  if (err != ESP_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid firmware image\"}");
+  err = esp_ota_set_boot_partition(partition);
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error", "{\"error\":\"OTA activation failed\"}");
+
+  httpd_resp_set_type(request, "application/json");
+  httpd_resp_sendstr(request, "{\"ok\":true,\"restarting\":true}");
+  vTaskDelay(pdMS_TO_TICKS(500));
+  esp_restart();
+  return ESP_OK;
+}
+
+static void h4_async_request_task(void *context)
+{
+  h4_async_request_t *work = context;
+  work->handler(work->request);
+  xSemaphoreGive(h4_operation_lock);
+  httpd_req_async_handler_complete(work->request);
+  free(work);
+  vTaskDelete(NULL);
+}
+
+static esp_err_t async_h4_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+  const h4_async_route_t *route = request->user_ctx;
+  if (route == NULL || route->handler == NULL)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"invalid H4 route\"}");
+  if (xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"another NanoVNA operation is in progress\"}");
+
+  h4_async_request_t *work = malloc(sizeof(*work));
+  if (work == NULL) {
+    xSemaphoreGive(h4_operation_lock);
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"not enough memory for H4 request\"}");
+  }
+
+  esp_err_t err = httpd_req_async_handler_begin(request, &work->request);
+  if (err != ESP_OK) {
+    free(work);
+    xSemaphoreGive(h4_operation_lock);
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"could not queue H4 request\"}");
+  }
+  work->handler = route->handler;
+
+  if (xTaskCreate(h4_async_request_task, "h4_http_request",
+                  H4_REQUEST_TASK_STACK_SIZE, work,
+                  tskIDLE_PRIORITY + 1, NULL) != pdPASS) {
+    send_error(work->request, "503 Service Unavailable",
+               "{\"error\":\"could not start H4 request\"}");
+    httpd_req_async_handler_complete(work->request);
+    free(work);
+    xSemaphoreGive(h4_operation_lock);
+  }
+  return ESP_OK;
+}
+
+esp_err_t web_server_start(void)
+{
+  dipstick_service_init(service_uart, NULL, CONFIG_DIPSTICK_COMMAND_TIMEOUT_MS);
+  capabilities_lock = xSemaphoreCreateMutex();
+  h4_operation_lock = xSemaphoreCreateBinary();
+  if (capabilities_lock == NULL || h4_operation_lock == NULL)
+    return ESP_ERR_NO_MEM;
+  xSemaphoreGive(h4_operation_lock);
+  capabilities_state = CAPABILITIES_EMPTY;
+  startup_capabilities_loaded = false;
+  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+  config.stack_size = 8192;
+  config.max_uri_handlers = 24;
+  config.uri_match_fn = httpd_uri_match_wildcard;
+  config.recv_wait_timeout = 180;
+  config.send_wait_timeout = 180;
+  esp_err_t err = httpd_start(&server, &config);
+  if (err != ESP_OK)
+    return err;
+
+  static h4_async_route_t async_command_route = {.handler = command_handler};
+  static h4_async_route_t async_scan_route = {.handler = scan_handler};
+  static h4_async_route_t async_tune_route = {.handler = tune_handler};
+  static h4_async_route_t async_calibration_get_route = {
+    .handler = calibration_get_handler
+  };
+  static h4_async_route_t async_calibration_post_route = {
+    .handler = calibration_post_handler
+  };
+  static h4_async_route_t async_cable_route = {.handler = cable_handler};
+  static h4_async_route_t async_coax_route = {.handler = coax_handler};
+  static h4_async_route_t async_results_get_route = {
+    .handler = results_get_handler
+  };
+  static h4_async_route_t async_results_post_route = {
+    .handler = results_post_handler
+  };
+  static h4_async_route_t async_results_delete_route = {
+    .handler = results_delete_handler
+  };
+  const httpd_uri_t routes[] = {
+    {.uri = "/", .method = HTTP_GET, .handler = index_handler},
+    {.uri = "/api/v1/status", .method = HTTP_GET, .handler = status_handler},
+    {.uri = "/api/v1/auth/login", .method = HTTP_POST, .handler = auth_login_handler},
+    {.uri = "/api/v1/auth/credentials", .method = HTTP_POST, .handler = auth_credentials_handler},
+    {.uri = "/api/v1/wifi/status", .method = HTTP_GET, .handler = wifi_status_handler},
+    {.uri = "/api/v1/wifi/scan", .method = HTTP_GET, .handler = wifi_scan_handler},
+    {.uri = "/api/v1/wifi/connect", .method = HTTP_POST, .handler = wifi_connect_handler},
+    {.uri = "/api/v1/wifi/forget", .method = HTTP_POST, .handler = wifi_forget_handler},
+    {.uri = "/api/v1/capabilities", .method = HTTP_GET, .handler = capabilities_handler},
+    {.uri = "/api/v1/scan", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_scan_route},
+    {.uri = "/api/v1/tune", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_tune_route},
+    {.uri = "/api/v1/calibration", .method = HTTP_GET, .handler = async_h4_handler,
+     .user_ctx = &async_calibration_get_route},
+    {.uri = "/api/v1/calibration", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_calibration_post_route},
+    {.uri = "/api/v1/cable", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_cable_route},
+    {.uri = "/api/v1/coax", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_coax_route},
+    {.uri = "/api/v1/results", .method = HTTP_GET, .handler = async_h4_handler,
+     .user_ctx = &async_results_get_route},
+    {.uri = "/api/v1/results", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_results_post_route},
+    {.uri = "/api/v1/results", .method = HTTP_DELETE, .handler = async_h4_handler,
+     .user_ctx = &async_results_delete_route},
+    {.uri = "/api/v1/command", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_command_route},
+    {.uri = "/api/v1/stm32/bootloader", .method = HTTP_POST, .handler = stm32_bootloader_handler},
+    {.uri = "/api/v1/stm32/reset", .method = HTTP_POST, .handler = stm32_reset_handler},
+    {.uri = "/api/v1/ota", .method = HTTP_POST, .handler = ota_handler},
+    {.uri = "/*", .method = HTTP_GET, .handler = captive_portal_handler},
+    {.uri = "/*", .method = HTTP_HEAD, .handler = captive_portal_handler},
+  };
+  for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
+    err = httpd_register_uri_handler(server, &routes[i]);
+    if (err != ESP_OK) {
+      httpd_stop(server);
+      server = NULL;
+      return err;
+    }
+  }
+  ESP_LOGI(TAG, "WebGUI and REST API ready");
+  return ESP_OK;
+}

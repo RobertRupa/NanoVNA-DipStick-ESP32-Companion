@@ -1,0 +1,80 @@
+name: Build and publish ESP32 firmware
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esp32-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build XIAO ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32c3, esp32c5, esp32c6]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build application and merged factory image
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1.0
+          target: ${{ matrix.target }}
+          path: .
+          command: >-
+            idf.py build
+            && idf.py merge-bin -o build/dipstick-xiao-${{ matrix.target }}-factory.bin
+      - name: Upload firmware image
+        uses: actions/upload-artifact@v7
+        with:
+          name: dipstick-xiao-${{ matrix.target }}
+          path: build/dipstick-xiao-${{ matrix.target }}-factory.bin
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release and web flasher
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy-pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download all board images
+        uses: actions/download-artifact@v7
+        with:
+          pattern: dipstick-xiao-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish tag release with firmware images
+        uses: softprops/action-gh-release@v2
+        with:
+          name: NanoVNA DipStick ESP32 ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release-assets/*.bin
+      - name: Set the web flasher release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: >-
+          python3 -c 'import json, os; path="webflasher/manifest.json"; data=json.load(open(path, encoding="utf-8")); data["version"]=os.environ["RELEASE_TAG"]; open(path,"w",encoding="utf-8").write(json.dumps(data, indent=2)+"\n")'
+      - uses: actions/configure-pages@v5
+      - name: Upload web flasher site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: webflasher
+      - name: Deploy web flasher to GitHub Pages
+        id: deploy-pages
+        uses: actions/deploy-pages@v4

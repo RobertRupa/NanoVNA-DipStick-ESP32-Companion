@@ -1,0 +1,155 @@
+#include "command_validation.h"
+
+#include <errno.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define COMMAND_LINE_MAX 64
+#define SCAN_POINTS_MAX 201
+#define FREQUENCY_MAX 3000000000UL
+#define DIAGNOSTIC_COMMAND_TIMEOUT_MS 5000U
+
+static bool is_diagnostic_command(const char *command)
+{
+  return strcmp(command, "help") == 0 || strcmp(command, "info") == 0 ||
+         strcmp(command, "version") == 0 ||
+         strcmp(command, "frequencies") == 0 ||
+         strcmp(command, "dtapi caps") == 0;
+}
+
+uint32_t dipstick_command_timeout_ms(const char *command,
+                                     uint32_t configured_timeout_ms)
+{
+  if (command == NULL || configured_timeout_ms == 0 ||
+      !is_diagnostic_command(command) ||
+      configured_timeout_ms <= DIAGNOSTIC_COMMAND_TIMEOUT_MS)
+    return configured_timeout_ms;
+  return DIAGNOSTIC_COMMAND_TIMEOUT_MS;
+}
+
+static bool parse_uint(const char *value, unsigned long *result)
+{
+  if (*value == '\0')
+    return false;
+  for (const char *p = value; *p; p++)
+    if (*p < '0' || *p > '9')
+      return false;
+
+  errno = 0;
+  unsigned long parsed = strtoul(value, NULL, 10);
+  if (errno == ERANGE)
+    return false;
+  *result = parsed;
+  return true;
+}
+
+bool dipstick_command_is_allowed(const char *command)
+{
+  if (command == NULL)
+    return false;
+
+  size_t length = strlen(command);
+  if (length == 0 || length >= COMMAND_LINE_MAX)
+    return false;
+
+  char line[COMMAND_LINE_MAX];
+  memcpy(line, command, length + 1);
+  for (size_t i = 0; i < length; i++) {
+    char ch = line[i];
+    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+          (ch >= '0' && ch <= '9') || ch == ' '))
+      return false;
+  }
+
+  char *args[5];
+  size_t count = 0;
+  char *p = line;
+  while (*p) {
+    while (*p == ' ')
+      p++;
+    if (*p == '\0')
+      break;
+    if (count == sizeof(args) / sizeof(args[0]))
+      return false;
+    args[count++] = p;
+    while (*p && *p != ' ')
+      p++;
+    if (*p)
+      *p++ = '\0';
+  }
+
+  if (count == 0)
+    return false;
+
+  if (strcmp(args[0], "help") == 0 || strcmp(args[0], "info") == 0 ||
+      strcmp(args[0], "version") == 0 || strcmp(args[0], "frequencies") == 0 ||
+      strcmp(args[0], "pause") == 0 || strcmp(args[0], "resume") == 0)
+    return count == 1;
+
+  if (strcmp(args[0], "freq") == 0) {
+    unsigned long frequency;
+    return count == 2 && parse_uint(args[1], &frequency) &&
+           frequency >= 50000 && frequency <= FREQUENCY_MAX;
+  }
+
+  if (strcmp(args[0], "data") == 0) {
+    unsigned long array;
+    return count == 1 || (count == 2 && parse_uint(args[1], &array) && array <= 1);
+  }
+
+  if (strcmp(args[0], "scan") == 0) {
+    unsigned long start, stop, points, mask;
+    return count == 5 && parse_uint(args[1], &start) &&
+           parse_uint(args[2], &stop) && parse_uint(args[3], &points) &&
+           parse_uint(args[4], &mask) && start >= 50000 && stop > start &&
+           stop <= FREQUENCY_MAX && points >= 2 && points <= SCAN_POINTS_MAX &&
+           mask == 7;
+  }
+
+  if (strcmp(args[0], "dtapi") == 0) {
+    if (count == 2 && strcmp(args[1], "caps") == 0)
+      return true;
+    if (count == 5 && strcmp(args[1], "scan") == 0) {
+      unsigned long start, stop, points;
+      return parse_uint(args[2], &start) && parse_uint(args[3], &stop) &&
+             parse_uint(args[4], &points) && start >= 50000 && stop > start &&
+             stop <= FREQUENCY_MAX && points >= 2 && points <= SCAN_POINTS_MAX;
+    }
+    if (count == 3 && strcmp(args[1], "tune") == 0) {
+      unsigned long frequency;
+      return parse_uint(args[2], &frequency) && frequency >= 50000 &&
+             frequency <= FREQUENCY_MAX;
+    }
+    if (count == 5 && strcmp(args[1], "select") == 0) {
+      unsigned long band, region, mode;
+      return parse_uint(args[2], &band) && band < 32 &&
+             parse_uint(args[3], &region) && region >= 1 && region <= 3 &&
+             parse_uint(args[4], &mode) && mode < 8;
+    }
+    if (count == 2 && strcmp(args[1], "cable") == 0)
+      return true;
+    if (count == 3 && strcmp(args[1], "coax") == 0 &&
+        (strcmp(args[2], "open") == 0 || strcmp(args[2], "short") == 0))
+      return true;
+    if (count == 3 && strcmp(args[1], "cal") == 0 &&
+        (strcmp(args[2], "status") == 0 || strcmp(args[2], "abort") == 0 ||
+         strcmp(args[2], "open") == 0 || strcmp(args[2], "short") == 0 ||
+         strcmp(args[2], "load") == 0))
+      return true;
+    if (count == 4 && strcmp(args[1], "cal") == 0 && strcmp(args[2], "begin") == 0) {
+      unsigned long range;
+      return parse_uint(args[3], &range) && range < 4;
+    }
+    if (count == 3 && strcmp(args[1], "results") == 0 &&
+        (strcmp(args[2], "list") == 0 || strcmp(args[2], "save") == 0))
+      return true;
+    if (count == 4 && strcmp(args[1], "results") == 0 &&
+        (strcmp(args[2], "get") == 0 || strcmp(args[2], "delete") == 0)) {
+      unsigned long sequence;
+      return parse_uint(args[3], &sequence) && sequence > 0 && sequence <= UINT16_MAX;
+    }
+  }
+
+  return false;
+}

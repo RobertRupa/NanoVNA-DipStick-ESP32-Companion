@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NanoVNA DipStick</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; }
+    body { max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem 2rem; background: var(--bg); color: var(--text); }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin-bottom: .35rem; color: var(--strong); }
+    h2 { font-size: 1.25rem; margin-top: 0; }
+    h3 { font-size: 1rem; }
+    button, input, select { font: inherit; }
+    button, input, select { color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; }
+    button { cursor: pointer; }
+    button.action-button { border-color: var(--accent); color: var(--accent-text); }
+    button:disabled { cursor: wait; opacity: .6; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    input[type="number"] { width: 100%; box-sizing: border-box; }
+    select { max-width: 100%; }
+    label { display: block; font-size: .9rem; font-weight: 600; margin: .65rem 0 .25rem; }
+    .top, .row, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+    .top { align-items: center; justify-content: space-between; }
+    .theme-control { min-width: 9rem; }
+    .theme-control label { margin-top: 0; }
+    .auth { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+    .auth input { width: min(24rem, 65vw); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; margin: 1rem 0; }
+    .field { flex: 1 1 11rem; min-width: 0; }
+    .wide { flex: 2 1 18rem; }
+    .muted, .hint { color: var(--muted); font-size: .9rem; }
+    .hint { margin: .3rem 0 .7rem; }
+    .notice { min-height: 1.5rem; padding: .4rem 0; }
+    .notice.error { color: var(--warn); }
+    .notice.good { color: var(--good); }
+    dialog { color: var(--text); background: var(--panel); max-width: min(32rem, calc(100vw - 3rem)); border: 1px solid var(--border); border-radius: .7rem; }
+    dialog::backdrop { background: #0008; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin: .75rem 0; }
+    .metric { background: var(--panel); border: 1px solid var(--border); border-radius: .45rem; padding: .55rem; }
+    .metric span { display: block; color: var(--muted); font-size: .8rem; }
+    .metric strong { display: block; margin-top: .2rem; color: var(--strong); font-size: 1.05rem; overflow-wrap: anywhere; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; }
+    canvas { display: block; width: 100%; height: 230px; border: 1px solid var(--border); border-radius: .4rem; }
+    #smithChart { height: 320px; }
+    .multi { min-height: 9rem; width: 100%; }
+    .results-list { width: 100%; border-collapse: collapse; }
+    .results-list th, .results-list td { border-bottom: 1px solid var(--rule); padding: .45rem; text-align: left; }
+    .results-list td:last-child { white-space: nowrap; }
+    pre { background: var(--panel); color: var(--para); min-height: 5rem; max-height: 22rem; overflow: auto; padding: 1rem; white-space: pre-wrap; border-radius: .4rem; }
+    details summary { cursor: pointer; font-weight: 600; }
+    .hidden { display: none !important; }
+    @media (max-width: 600px) {
+      body { margin-top: .5rem; }
+      .top { align-items: start; }
+      .auth { width: 100%; }
+      .auth input { flex: 1; width: auto; }
+      .results-list th:nth-child(3), .results-list td:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>NanoVNA DipStick</h1>
+      <p id="deviceStatus" class="muted hidden">Checking device status…</p>
+    </div>
+    <div id="themeControl" class="theme-control hidden">
+      <label for="themeSelect">WebGUI theme</label>
+      <select id="themeSelect" aria-label="WebGUI color theme">
+        <option value="DT">DT</option>
+        <option value="NIGHT">NIGHT</option>
+        <option value="DAY">DAY</option>
+        <option value="PHOSPHOR">PHOSPHOR</option>
+        <option value="CB SAFE">CB SAFE</option>
+      </select>
+    </div>
+    <form id="connectForm" class="auth">
+      <div>
+        <label for="username">Login</label>
+        <input id="username" autocomplete="username" value="dipstick" maxlength="32" required>
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" maxlength="63" required>
+      </div>
+      <button class="action-button" type="submit">Log in / refresh</button>
+    </form>
+  </header>
+  <dialog id="credentialPrompt" aria-labelledby="credentialPromptTitle">
+    <form id="credentialForm">
+      <h2 id="credentialPromptTitle">Change default login?</h2>
+      <p class="hint">The WebGUI still uses its configured default credentials. You can change them now or continue with the defaults. This does not change the Wi-Fi access-point password.</p>
+      <label for="changeUsername">New login</label>
+      <input id="changeUsername" autocomplete="username" value="dipstick" maxlength="32" pattern="[A-Za-z0-9._-]+" required>
+      <label for="changePassword">New password</label>
+      <input id="changePassword" type="password" autocomplete="new-password" minlength="8" maxlength="63" required>
+      <div class="actions">
+        <button class="action-button" type="submit">Save new login</button>
+        <button id="skipCredentialPrompt" type="button">Continue with defaults</button>
+      </div>
+    </form>
+  </dialog>
+  <p id="notice" class="notice" role="status" aria-live="polite">Log in to access the WebGUI.</p>
+  <p id="wifiLoginHint" class="hint">Sign in to unlock device controls and Wi-Fi settings.</p>
+
+  <main id="appContent" class="hidden">
+    <section id="wifiPanel" class="card hidden" aria-labelledby="wifiTitle">
+      <h2 id="wifiTitle">Wi-Fi</h2>
+      <div class="row">
+        <div class="field wide">
+          <label for="wifiNetworkSelect">Nearby networks</label>
+          <select id="wifiNetworkSelect" style="width:100%;box-sizing:border-box">
+            <option value="">Scan to find networks</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button id="wifiScan" class="action-button" type="button">Search for networks</button>
+        </div>
+      </div>
+      <p id="wifiScanStatus" class="hint" role="status" aria-live="polite">Select “Search for networks” to see nearby Wi-Fi.</p>
+      <div class="row">
+        <div class="field wide">
+          <label for="wifiSsid">Router SSID</label>
+          <input id="wifiSsid" type="text" autocomplete="off" maxlength="32" style="width:100%;box-sizing:border-box">
+        </div>
+        <div class="field wide">
+          <label for="wifiRouterPassword">Router password</label>
+          <input id="wifiRouterPassword" type="password" autocomplete="new-password" maxlength="63" style="width:100%;box-sizing:border-box">
+        </div>
+      </div>
+      <div class="actions">
+        <button id="wifiConnect" class="action-button">Connect to Wi-Fi</button>
+        <button id="wifiRefresh" class="action-button">Refresh Wi-Fi status</button>
+        <button id="wifiForget" class="action-button">Forget network and return to setup AP</button>
+      </div>
+      <p id="wifiStatus" class="hint" role="status" aria-live="polite">Wi-Fi status is not loaded.</p>
+      <p id="wifiIpLine" class="hint hidden">DHCP address: <a id="wifiIpLink"></a></p>
+      <p id="wifiNextSteps" class="hint hidden">The setup AP will turn off shortly. Connect this device to the wifi network, then open <a href="http://dipstick.local/" target="_blank" rel="noopener">http://dipstick.local/</a>. If local-name discovery is unavailable, use the DHCP address above.</p>
+      <p id="wifiRecovery" class="hint hidden">The saved router network was forgotten. Reconnect to the DipStick setup access point and open <a href="http://192.168.4.1/">http://192.168.4.1/</a>.</p>
+    </section>
+
+    <details id="h4Controls" class="card">
+      <summary>NanoVNA-H4 controls</summary>
+      <section id="featureStatusPanel" class="card" aria-labelledby="featureStatusTitle">
+        <h2 id="featureStatusTitle">H4 capabilities</h2>
+        <p id="featureStatus" class="hint" role="status" aria-live="polite">Waiting for the STM32 capability list…</p>
+        <p id="featureDiagnostic" class="hint hidden"></p>
+        <p class="hint">Test the H4 serial link independently of its feature list using a read-only version request.</p>
+        <button id="serialTest" class="action-button" type="button">Test H4 serial link</button>
+        <pre id="serialTestOutput" class="hidden" aria-live="polite"></pre>
+        <button id="capabilityRetry" class="action-button hidden" type="button">Retry STM32 connection</button>
+      </section>
+      <section class="card" aria-labelledby="stm32FlashTitle">
+        <h2 id="stm32FlashTitle">STM32 firmware update</h2>
+        <p class="hint">Flashing STM32 firmware from the ESP32 is not implemented yet.</p>
+        <div class="actions">
+          <input id="stm32FirmwareFile" type="file" accept=".bin" disabled>
+          <button id="stm32FlashButton" class="action-button" type="button" disabled>Flash STM32 firmware</button>
+        </div>
+      </section>
+      <div id="featurePanels" class="hidden"></div>
+      <section id="stm32Control" class="card hidden" aria-labelledby="stm32ControlTitle">
+        <h2 id="stm32ControlTitle">STM32 controls</h2>
+        <p id="stm32ControlInfo" class="hint">STM32 reset lines are not configured.</p>
+        <p class="hint">These controls select the STM32 boot mode only; they do not transfer firmware. Use a separate programmer to update the H4.</p>
+        <div class="actions">
+          <button id="stm32Bootloader" class="action-button">Reset into STM32 bootloader</button>
+          <button id="stm32Reset" class="action-button">Restart STM32 (H4 application)</button>
+        </div>
+      </section>
+    </details>
+
+    <template id="capability-scan">
+      <section class="card" aria-labelledby="bandTitle">
+        <h2 id="bandTitle">Band, region and mode</h2>
+        <div class="row">
+          <div class="field wide"><label for="bandSelect">Band profile</label><select id="bandSelect"></select></div>
+          <div class="field"><label for="regionSelect">ITU region</label><select id="regionSelect"></select></div>
+          <div class="field"><label for="modeSelect">Operating mode</label><select id="modeSelect"></select></div>
+          <div class="field"><label for="points">Sweep points (2–201)</label><input id="points" type="number" min="2" max="201" value="201"></div>
+        </div>
+        <p id="bandHint" class="hint">Profiles and limits load from the H4.</p>
+        <div class="row">
+          <div class="field"><label for="scanStart">Start frequency, Hz (optional)</label><input id="scanStart" type="number" min="50000" placeholder="Profile minimum"></div>
+          <div class="field"><label for="scanStop">Stop frequency, Hz (optional)</label><input id="scanStop" type="number" min="50000" placeholder="Profile maximum"></div>
+          <div class="actions"><button id="scanButton" class="action-button">Scan selected band</button></div>
+        </div>
+        <hr>
+        <div class="row">
+          <div class="field wide">
+            <label for="multiBands">Multi-scan bands (select up to 10)</label>
+            <select id="multiBands" class="multi" multiple size="6"></select>
+          </div>
+          <div class="field">
+            <p class="hint">Multi-scan runs at most 51 points per band. Hold Ctrl/⌘ to select several profiles.</p>
+            <button id="multiScanButton" class="action-button">Run multi-scan</button>
+          </div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="scanTitle">
+        <h2 id="scanTitle">Antenna Check and measurement charts</h2>
+        <p id="scanEmpty" class="muted">Run a scan to see SWR, dip, 2:1 bandwidth, R/X and chart traces.</p>
+        <div id="scanResults" class="hidden" aria-live="polite"></div>
+        <div class="charts">
+          <div><h3>SWR</h3><canvas id="swrChart" aria-label="SWR versus frequency chart"></canvas></div>
+          <div><h3>Smith (S11)</h3><canvas id="smithChart" aria-label="Smith chart of S11 reflection coefficient"></canvas></div>
+          <div><h3>Resistance and reactance</h3><canvas id="rxChart" aria-label="Resistance and reactance versus frequency"></canvas></div>
+        </div>
+      </section>
+    </template>
+
+    <template id="capability-tune">
+      <section class="card" aria-labelledby="tuneTitle">
+        <h2 id="tuneTitle">Tune</h2>
+        <label for="tuneFrequency">Target frequency, Hz</label>
+        <input id="tuneFrequency" type="number" min="50000" max="3000000000" value="14200000">
+        <button id="tuneButton" class="action-button">Measure target</button>
+        <div id="tuneResult" class="metrics" aria-live="polite"></div>
+      </section>
+    </template>
+
+    <template id="capability-calibration">
+      <section class="card" aria-labelledby="calTitle">
+        <h2 id="calTitle">Calibration wizard</h2>
+        <p id="calState" class="hint">Load device status to see calibration state.</p>
+        <label for="calRange">Calibration range</label>
+        <select id="calRange">
+          <option value="0">HF ALL (1.5–31 MHz)</option>
+          <option value="1">VHF/UHF (45–475 MHz)</option>
+          <option value="2">LoRa/33cm (800–1000 MHz)</option>
+          <option value="3">This band only</option>
+        </select>
+        <div class="actions">
+          <button id="calBegin" class="action-button">Begin calibration</button>
+          <button id="calStep" class="action-button" disabled>Collect next standard</button>
+          <button id="calAbort" class="action-button" disabled>Abort</button>
+          <button id="calRefresh" class="action-button">Refresh status</button>
+        </div>
+        <p class="hint">Use the H4 calibration standards on PORT 1: OPEN, then SHORT, then LOAD. Each operation asks for confirmation.</p>
+      </section>
+    </template>
+
+    <template id="capability-cable">
+      <section class="card" aria-labelledby="cableTitle">
+        <h2 id="cableTitle">Cable Check</h2>
+        <p class="hint">Connect the coax to PORT 1 with its far end open. Loss points are returned for every supported band.</p>
+        <button id="cableButton" class="action-button">Measure cable</button>
+        <div id="cableResult" class="metrics" aria-live="polite"></div>
+      </section>
+    </template>
+
+    <template id="capability-coax">
+      <section class="card" aria-labelledby="coaxTitle">
+        <h2 id="coaxTitle">Coax Test</h2>
+        <p class="hint">Measure the same cable with the far end open, then shorted, to estimate Z₀.</p>
+        <div class="actions">
+          <button id="coaxOpen" class="action-button">Measure OPEN end</button>
+          <button id="coaxShort" class="action-button">Measure SHORT end</button>
+        </div>
+        <div id="coaxResult" class="metrics" aria-live="polite"></div>
+      </section>
+    </template>
+
+    <template id="capability-results">
+      <section class="card" aria-labelledby="savedTitle">
+        <h2 id="savedTitle">Saved Results</h2>
+        <div class="actions">
+          <button id="saveResult" class="action-button">Save current analysis</button>
+          <button id="refreshResults" class="action-button">Refresh list</button>
+          <button id="compareResults" class="action-button">Compare selected two</button>
+        </div>
+        <p class="hint">Saving and deleting require confirmation. Choose two rows to overlay saved SWR curves.</p>
+        <div class="row"><table class="results-list"><thead><tr><th>Compare</th><th>Sequence</th><th>Band</th><th>Best SWR</th><th>Dip</th><th>Actions</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+        <div id="savedDetails" aria-live="polite"></div>
+      </section>
+    </template>
+
+    <details class="card">
+      <summary>Advanced: raw H4 command</summary>
+      <p class="hint">This restricted shell interface is for diagnostics. Feature controls above use typed API requests.</p>
+      <label for="command">Allow-listed H4 command</label>
+      <input id="command" type="text" value="version" maxlength="63" style="width:100%;box-sizing:border-box">
+      <div class="actions"><button id="runCommand" class="action-button">Run command</button><button id="versionCommand">Version</button><button id="frequencyCommand">Frequencies</button></div>
+      <pre id="commandOutput" aria-live="polite"></pre>
+    </details>
+
+    <details class="card">
+      <summary>ESP32 firmware OTA</summary>
+      <p class="hint">Uploads update the ESP32 coprocessor only; this does not update NanoVNA-H4 firmware.</p>
+      <label for="firmware">ESP32 firmware image (.bin)</label>
+      <input id="firmware" type="file" accept=".bin,application/octet-stream">
+      <button id="uploadFirmware" class="action-button">Upload and restart</button>
+    </details>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const themes = [
+      {name: 'DT', scheme: 'dark', colors: {bg: [0, 0, 0], panel: [26, 26, 26], text: [232, 232, 232], strong: [255, 255, 255], muted: [140, 140, 140], para: [207, 207, 207], border: [90, 90, 90], rule: [38, 38, 38], accent: [255, 208, 0], 'accent-text': [255, 208, 0], 'on-accent': [0, 0, 0], good: [46, 224, 127], warn: [255, 158, 27], trace: [255, 208, 0], 'band-fill': [23, 21, 10], 'two-line': [47, 122, 85]}},
+      {name: 'NIGHT', scheme: 'dark', colors: {bg: [0, 0, 0], panel: [22, 4, 4], text: [200, 70, 58], strong: [255, 90, 74], muted: [122, 42, 34], para: [166, 58, 48], border: [74, 20, 16], rule: [34, 8, 6], accent: [200, 40, 28], 'accent-text': [255, 106, 85], 'on-accent': [0, 0, 0], good: [255, 138, 112], warn: [255, 106, 85], trace: [255, 90, 74], 'band-fill': [20, 3, 2], 'two-line': [90, 26, 20]}},
+      {name: 'DAY', scheme: 'light', colors: {bg: [255, 255, 255], panel: [241, 238, 228], text: [26, 26, 26], strong: [0, 0, 0], muted: [94, 94, 94], para: [42, 42, 42], border: [138, 138, 138], rule: [214, 210, 198], accent: [20, 70, 184], 'accent-text': [20, 70, 184], 'on-accent': [255, 255, 255], good: [11, 122, 59], warn: [184, 80, 0], trace: [20, 70, 184], 'band-fill': [227, 234, 248], 'two-line': [74, 154, 108]}},
+      {name: 'PHOSPHOR', scheme: 'dark', colors: {bg: [2, 10, 4], panel: [10, 31, 15], text: [108, 240, 140], strong: [184, 255, 200], muted: [47, 122, 69], para: [88, 200, 116], border: [31, 90, 48], rule: [14, 42, 22], accent: [51, 255, 102], 'accent-text': [51, 255, 102], 'on-accent': [2, 16, 6], good: [184, 255, 200], warn: [51, 255, 102], trace: [51, 255, 102], 'band-fill': [6, 24, 11], 'two-line': [31, 90, 48]}},
+      {name: 'CB SAFE', scheme: 'dark', colors: {bg: [0, 0, 0], panel: [20, 26, 36], text: [232, 232, 232], strong: [255, 255, 255], muted: [140, 148, 158], para: [207, 211, 216], border: [86, 96, 108], rule: [35, 42, 51], accent: [255, 158, 27], 'accent-text': [255, 179, 71], 'on-accent': [0, 0, 0], good: [77, 163, 255], warn: [255, 158, 27], trace: [255, 158, 27], 'band-fill': [26, 20, 10], 'two-line': [44, 92, 140]}}
+    ];
+    const themeByName = new Map(themes.map(theme => [theme.name, theme]));
+    const lineChartConfigurations = new Map();
+    let smithChartPoints = null;
+    let authToken = sessionStorage.getItem('dipstick-token') || '';
+    let deviceStatus = null;
+    let wifiConfigured = false;
+    let wifiNetworks = [];
+    let capabilities = null;
+    let currentScan = null;
+    let calibration = null;
+    let calibrationActive = false;
+    const DEFAULT_API_TIMEOUT_MS = 15000;
+    const CAPABILITY_REQUEST_TIMEOUT_MS = 3000;
+    const H4_REQUEST_TIMEOUT_MS = 190000;
+    const WIFI_SCAN_TIMEOUT_MS = 30000;
+    const WIFI_CONNECT_TIMEOUT_MS = 45000;
+    const busyGroups = new Set();
+    const busyGroupSelectors = {
+      auth: '#connectForm button, #credentialForm button, #skipCredentialPrompt',
+      wifi: '#wifiPanel .action-button',
+      device: '#capabilityRetry, #featurePanels .action-button, #stm32Control .action-button, details .action-button'
+    };
+    const selectedSaved = new Set();
+    const bandNames = new Map();
+    function applyTheme(name) {
+      const theme = themeByName.get(name) || themes[0];
+      const root = document.documentElement;
+      for (const [color, rgb] of Object.entries(theme.colors)) {
+        root.style.setProperty(`--${color}`, `rgb(${rgb.join(', ')})`);
+      }
+      root.style.colorScheme = theme.scheme;
+      $('themeSelect').value = theme.name;
+      localStorage.setItem('dipstick-theme', theme.name);
+      redrawCharts();
+    }
+    applyTheme(localStorage.getItem('dipstick-theme') || themes[0].name);
+    $('username').value = sessionStorage.getItem('dipstick-username') || 'dipstick';
+    function notice(message, kind = '') {
+      const element = $('notice');
+      element.textContent = message;
+      element.className = `notice ${kind}`;
+    }
+
+    function setAuthenticatedContent(visible) {
+      $('connectForm').classList.toggle('hidden', visible);
+      $('appContent').classList.toggle('hidden', !visible);
+      $('deviceStatus').classList.toggle('hidden', !visible);
+      $('themeControl').classList.toggle('hidden', !visible);
+      $('wifiLoginHint').classList.toggle('hidden', visible);
+    }
+
+    async function withBusy(operation, group = 'device') {
+      if (busyGroups.has(group)) return;
+      busyGroups.add(group);
+      document.querySelectorAll(busyGroupSelectors[group]).forEach(button => button.disabled = true);
+      document.body.setAttribute('aria-busy', 'true');
+      try {
+        await operation();
+      } catch (error) {
+        notice(error instanceof Error ? error.message : String(error), 'error');
+      } finally {
+        busyGroups.delete(group);
+        document.querySelectorAll(busyGroupSelectors[group]).forEach(button => button.disabled = false);
+        if (busyGroups.size === 0) document.body.removeAttribute('aria-busy');
+        renderCalibration();
+        $('wifiForget').disabled = !wifiConfigured || busyGroups.has('wifi');
+      }
+    }
+
+    async function fetchWithTimeout(path, options = {}, timeoutMs = DEFAULT_API_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(path, {...options, signal: controller.signal});
+      } catch (error) {
+        if (error && error.name === 'AbortError')
+          throw new Error(`Request timed out after ${Math.ceil(timeoutMs / 1000)} seconds.`);
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function api(path, method = 'GET', body, timeoutMs = DEFAULT_API_TIMEOUT_MS) {
+      if (!authToken) throw new Error('Log in before using DipStick controls.');
+      const headers = {'Authorization': `Bearer ${authToken}`};
+      const options = {method, headers};
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      const response = await fetchWithTimeout(path, options, timeoutMs);
+      const text = await response.text();
+      let payload;
+      try { payload = JSON.parse(text); }
+      catch (_) { payload = {error: text}; }
+      if (!response.ok) {
+        if (response.status === 401) {
+          authToken = '';
+          sessionStorage.removeItem('dipstick-token');
+          setAuthenticatedContent(false);
+        }
+        const message = payload && payload.error ? payload.error : `Request failed (${response.status})`;
+        throw new Error(message);
+      }
+      return payload;
+    }
+
+    function h4Api(path, method = 'GET', body, timeoutMs = H4_REQUEST_TIMEOUT_MS) {
+      return api(path, method, body, timeoutMs);
+    }
+
+    async function loadDeviceStatus() {
+      const response = await fetchWithTimeout('/api/v1/status');
+      if (!response.ok) throw new Error(`Status request failed (${response.status})`);
+      const status = await response.json();
+      deviceStatus = status;
+      if (status.credentials_default === true && status.default_username) {
+        if (!sessionStorage.getItem('dipstick-username')) $('username').value = status.default_username;
+        $('changeUsername').value = status.default_username;
+      }
+      $('deviceStatus').textContent = `${status.device} · ${status.target} · ${status.version} · UART ${status.uart_baud} baud`;
+      $('stm32Control').classList.toggle('hidden', status.stm32_control_available !== true);
+      if (status.stm32_control_available === true) {
+        $('stm32ControlInfo').textContent = `STM32 control enabled · BOOT0 GPIO${status.stm32_boot0_gpio} · NRST driver GPIO${status.stm32_nrst_gpio}`;
+      }
+    }
+
+    function fillSelect(select, items, selectedId, placeholder) {
+      select.replaceChildren();
+      if (placeholder) select.add(new Option(placeholder, ''));
+      for (const item of items) {
+        const option = new Option(item.name, String(item.id));
+        select.add(option);
+        if (item.id === selectedId) option.selected = true;
+      }
+    }
+
+    const capabilityPanelFeatures = ['scan', 'tune', 'calibration', 'cable', 'coax', 'results'];
+    const capabilityDiagnostic = 'Check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader); verify UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins and baud rate match.';
+
+    function renderCapabilityPanels(source) {
+      const container = $('featurePanels');
+      const features = source && source.features;
+      container.replaceChildren();
+      container.classList.add('hidden');
+      if (!features || typeof features !== 'object') return 0;
+
+      let grid = null;
+      let count = 0;
+      for (const feature of capabilityPanelFeatures) {
+        if (features[feature] !== true) continue;
+        const template = $(`capability-${feature}`);
+        if (!template) continue;
+        const panel = template.content.cloneNode(true);
+        if (feature === 'scan') {
+          container.append(panel);
+        } else {
+          if (!grid) {
+            grid = document.createElement('div');
+            grid.className = 'grid';
+          }
+          grid.append(panel);
+        }
+        count++;
+      }
+      if (grid) container.append(grid);
+      if (count > 0) container.classList.remove('hidden');
+      return count;
+    }
+
+    function showCapabilitiesError(error, diagnostic) {
+      renderCapabilityPanels(null);
+      $('featureStatus').textContent = error || 'Could not load NanoVNA-H4 capabilities.';
+      $('featureDiagnostic').textContent = diagnostic || capabilityDiagnostic;
+      $('featureDiagnostic').classList.remove('hidden');
+      $('capabilityRetry').classList.remove('hidden');
+      notice('STM32 features are unavailable.', 'error');
+    }
+
+    async function loadCapabilities(forceRefresh = false) {
+      capabilities = null;
+      renderCapabilityPanels(null);
+      $('featureStatus').textContent = 'Loading available functions from the NanoVNA-H4…';
+      $('featureDiagnostic').classList.add('hidden');
+      $('capabilityRetry').classList.add('hidden');
+      const started = Date.now();
+      try {
+        let result = await api(`/api/v1/capabilities${forceRefresh ? '?refresh=1' : ''}`,
+                               'GET', undefined, CAPABILITY_REQUEST_TIMEOUT_MS);
+        while (result.state === 'loading' && Date.now() - started < 10000) {
+          await new Promise(resolve => setTimeout(resolve, 300));
+          result = await api('/api/v1/capabilities', 'GET', undefined,
+                             CAPABILITY_REQUEST_TIMEOUT_MS);
+        }
+        if (result.state !== 'ready') {
+          showCapabilitiesError(result.error || 'Timed out waiting for the STM32 capability list.', result.diagnostic);
+          return;
+        }
+
+        capabilities = result;
+        const panelCount = renderCapabilityPanels(capabilities);
+        if (capabilities.features.scan === true) {
+          bandNames.clear();
+          for (const band of capabilities.bands) bandNames.set(band.id, band.name);
+          fillSelect($('bandSelect'), capabilities.bands, capabilities.selected.band_id, 'Select a band');
+          fillSelect($('multiBands'), capabilities.bands, -1, null);
+          fillSelect($('regionSelect'), capabilities.regions, capabilities.selected.region_id, null);
+          fillSelect($('modeSelect'), capabilities.modes, capabilities.selected.mode_id, null);
+          updateBandHint();
+        }
+        if (capabilities.features.calibration === true) {
+          const thisBand = $('calRange').querySelector('option[value="3"]');
+          thisBand.disabled = capabilities.selected.band_id < 0;
+          refreshCalibration().catch(error => {
+            $('featureStatus').textContent = `Features loaded; calibration status unavailable: ${error.message}`;
+          });
+        }
+        if (capabilities.features.results === true) {
+          refreshSavedResults().catch(error => {
+            $('featureStatus').textContent = `Features loaded; saved results unavailable: ${error.message}`;
+          });
+        }
+        $('featureStatus').textContent = panelCount
+          ? `Loaded ${panelCount} function panel(s) advertised by the STM32.`
+          : 'STM32 responded, but did not advertise any supported WebGUI functions.';
+        notice(`Connected to NanoVNA-H4; ${panelCount} advertised feature panel(s) loaded.`, 'good');
+      } catch (error) {
+        showCapabilitiesError(error.message);
+      }
+    }
+
+    async function connect() {
+      notice('Checking the device and Wi-Fi…');
+      await loadDeviceStatus().catch(error => {
+        deviceStatus = null;
+        $('deviceStatus').textContent = `Device status unavailable: ${error.message}`;
+      });
+      if (promptDefaultCredentials()) return;
+      await refreshWifiStatus().catch(error => {
+        $('wifiStatus').textContent = `Could not load Wi-Fi status: ${error.message}`;
+      });
+      if (!authToken) return;
+      setAuthenticatedContent(true);
+      $('wifiPanel').classList.remove('hidden');
+      notice('Signed in. Wi-Fi setup is ready; checking NanoVNA-H4 features in the background…', 'good');
+      loadCapabilities();
+    }
+
+    function renderWifiStatus(status) {
+      const state = status.state || 'unknown';
+      wifiConfigured = status.configured === true;
+      if (state === 'connected') {
+        $('wifiStatus').textContent = `Connected to ${status.ssid || 'router'} · hostname dipstick.local`;
+      } else if (state === 'connecting') {
+        $('wifiStatus').textContent = 'Connecting to the router…';
+      } else if (state === 'disconnected') {
+        $('wifiStatus').textContent = status.configured
+          ? `Router connection unavailable; recovery access point is active. Saved network: ${status.ssid || 'unknown'}.`
+          : 'Router is not connected; the setup access point is active.';
+      } else {
+        $('wifiStatus').textContent = status.configured
+          ? `Setup access point is active. Saved network: ${status.ssid || 'unknown'}.`
+          : 'Setup access point is active; no router network is saved.';
+      }
+      $('wifiIpLine').classList.toggle('hidden', !status.ip);
+      if (status.ip) {
+        $('wifiIpLink').href = `http://${status.ip}/`;
+        $('wifiIpLink').textContent = `http://${status.ip}/`;
+      }
+      $('wifiNextSteps').classList.toggle('hidden', state !== 'connected');
+      $('wifiRecovery').classList.add('hidden');
+      $('wifiForget').disabled = !wifiConfigured || busyGroups.has('wifi');
+    }
+
+    async function refreshWifiStatus() {
+      renderWifiStatus(await api('/api/v1/wifi/status', 'GET', undefined,
+                                 DEFAULT_API_TIMEOUT_MS));
+    }
+
+    async function scanWifiNetworks() {
+      const select = $('wifiNetworkSelect');
+      wifiNetworks = [];
+      select.replaceChildren(new Option('Scanning for networks…', ''));
+      $('wifiScanStatus').textContent = 'Scanning nearby Wi-Fi networks…';
+      try {
+        const result = await api('/api/v1/wifi/scan', 'GET', undefined,
+                                 WIFI_SCAN_TIMEOUT_MS);
+        wifiNetworks = Array.isArray(result.networks) ? result.networks : [];
+        select.replaceChildren(new Option(
+          wifiNetworks.length ? 'Choose a nearby network' : 'No networks found', ''));
+        wifiNetworks.forEach((network, index) => {
+          const option = new Option(
+            `${network.ssid} · ${network.rssi} dBm · ${network.security}`,
+            String(index));
+          select.add(option);
+        });
+        $('wifiScanStatus').textContent = wifiNetworks.length
+          ? `Found ${wifiNetworks.length} network(s). Select one, then enter its password. Hidden networks can be entered manually.`
+          : 'No visible networks found. Check the router or enter a hidden network manually.';
+      } catch (error) {
+        wifiNetworks = [];
+        select.replaceChildren(new Option('Network scan failed', ''));
+        $('wifiScanStatus').textContent = `Scan failed: ${error.message}`;
+        throw error;
+      }
+    }
+
+    function selectWifiNetwork() {
+      const selectedValue = $('wifiNetworkSelect').value;
+      if (selectedValue === '') return;
+      const index = Number(selectedValue);
+      const network = wifiNetworks[index];
+      if (!Number.isInteger(index) || !network) return;
+      $('wifiSsid').value = network.ssid;
+      $('wifiRouterPassword').focus();
+    }
+
+    async function connectWifi() {
+      const ssid = $('wifiSsid').value;
+      const password = $('wifiRouterPassword').value;
+      if (ssid.length === 0) throw new Error('Enter the router SSID.');
+      $('wifiRouterPassword').value = '';
+      $('wifiStatus').textContent = 'Connecting to the router… The setup access point remains available during this attempt.';
+      notice('Connecting to router Wi-Fi…');
+      let status;
+      try {
+        status = await api('/api/v1/wifi/connect', 'POST', {ssid, password},
+                           WIFI_CONNECT_TIMEOUT_MS);
+      } catch (error) {
+        await refreshWifiStatus().catch(() => {});
+        throw error;
+      }
+      renderWifiStatus(status);
+      notice(`Connected to ${status.ssid || 'router'}; switch this device to the same Wi-Fi network.`, 'good');
+    }
+
+    async function forgetWifi() {
+      if (!window.confirm('Forget the saved router network and return to the DipStick setup access point?')) return;
+      await api('/api/v1/wifi/forget', 'POST', {confirm: true},
+                DEFAULT_API_TIMEOUT_MS);
+      $('wifiRouterPassword').value = '';
+      $('wifiNetworkSelect').value = '';
+      wifiConfigured = false;
+      $('wifiStatus').textContent = 'Router credentials removed. The setup access point will be available shortly at 192.168.4.1.';
+      $('wifiIpLine').classList.add('hidden');
+      $('wifiNextSteps').classList.add('hidden');
+      $('wifiRecovery').classList.remove('hidden');
+      $('wifiForget').disabled = true;
+      notice('Wi-Fi settings forgotten; reconnect to the setup access point at 192.168.4.1.', 'good');
+    }
+
+    function promptDefaultCredentials() {
+      if (deviceStatus && deviceStatus.credentials_default === true &&
+          sessionStorage.getItem('dipstick-default-prompt-dismissed') !== '1') {
+        $('credentialPrompt').showModal();
+        return true;
+      }
+      return false;
+    }
+
+    async function login() {
+      const response = await fetchWithTimeout('/api/v1/auth/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username: $('username').value, password: $('password').value})
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `Login failed (${response.status})`);
+      authToken = payload.token;
+      sessionStorage.setItem('dipstick-token', authToken);
+      sessionStorage.setItem('dipstick-username', $('username').value);
+      await connect();
+      $('password').value = '';
+    }
+
+    async function changeCredentials() {
+      const username = $('changeUsername').value;
+      const password = $('changePassword').value;
+      const result = await api('/api/v1/auth/credentials', 'POST', {username, password},
+                               60000);
+      authToken = result.token;
+      sessionStorage.setItem('dipstick-token', authToken);
+      sessionStorage.setItem('dipstick-username', username);
+      sessionStorage.setItem('dipstick-default-prompt-dismissed', '1');
+      $('username').value = username;
+      $('password').value = '';
+      $('changePassword').value = '';
+      $('credentialPrompt').close();
+      await connect();
+      notice('WebGUI login changed and saved. The Wi-Fi access-point password was not changed.', 'good');
+    }
+
+    function updateBandHint() {
+      const selectedBand = $('bandSelect').value;
+      const id = selectedBand === '' ? -1 : Number(selectedBand);
+      const band = capabilities && capabilities.bands.find(item => item.id === id);
+      if (!band) {
+        $('bandHint').textContent = 'Choose a profile. Leaving both frequency limits blank uses the full band range.';
+        return;
+      }
+      $('scanStart').placeholder = String(band.low_hz);
+      $('scanStop').placeholder = String(band.high_hz);
+      $('scanStart').max = band.high_hz;
+      $('scanStop').max = band.high_hz;
+      $('bandHint').textContent = `${band.name}: ${(band.low_hz / 1e6).toFixed(3)}–${(band.high_hz / 1e6).toFixed(3)} MHz · calibration slot ${band.calibration_slot}`;
+    }
+
+    function metric(container, label, value) {
+      const item = document.createElement('div');
+      item.className = 'metric';
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      const result = document.createElement('strong');
+      result.textContent = value;
+      item.append(caption, result);
+      container.append(item);
+    }
+
+    function formatMHz(value) {
+      return Number.isFinite(value) && value > 0 ? `${(value / 1e6).toFixed(value >= 1e8 ? 2 : 3)} MHz` : '—';
+    }
+
+    function formatSWR(value) {
+      return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : '—';
+    }
+
+    function renderScan(scan, name) {
+      currentScan = scan;
+      $('scanEmpty').classList.add('hidden');
+      const results = $('scanResults');
+      results.replaceChildren();
+      const heading = document.createElement('h3');
+      heading.textContent = `${name} · ${formatMHz(scan.start_hz)}–${formatMHz(scan.stop_hz)}`;
+      results.append(heading);
+      const metrics = document.createElement('div');
+      metrics.className = 'metrics';
+      metric(metrics, 'Best SWR', formatSWR(scan.analysis.swr));
+      metric(metrics, 'Dip', formatMHz(scan.analysis.dip_hz));
+      metric(metrics, '2:1 low', formatMHz(scan.analysis.bandwidth_2to1_low_hz));
+      metric(metrics, '2:1 high', formatMHz(scan.analysis.bandwidth_2to1_high_hz));
+      metric(metrics, 'R at dip', scan.analysis.resistance_ohms == null ? '—' : `${scan.analysis.resistance_ohms.toFixed(1)} Ω`);
+      metric(metrics, 'X at dip', scan.analysis.reactance_ohms == null ? '—' : `${scan.analysis.reactance_ohms.toFixed(1)} Ω`);
+      metric(metrics, 'Calibration', scan.calibration_state === 0 ? 'None' : scan.calibration_state === 2 ? 'Starter' : 'Applied');
+      metric(metrics, 'Sweep points', String(scan.points.length));
+      results.append(metrics);
+      results.classList.remove('hidden');
+      drawScanCharts(scan);
+    }
+
+    function canvasContext(canvas) {
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(280, canvas.clientWidth);
+      const height = Math.max(180, canvas.clientHeight);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      return {ctx, width, height};
+    }
+
+    function drawLineChart(canvasId, series, xMin, xMax, yMin, yMax, xLabel, yLabel) {
+      const config = {canvasId, series, xMin, xMax, yMin, yMax, xLabel, yLabel};
+      lineChartConfigurations.set(canvasId, config);
+      renderLineChart(config);
+    }
+
+    function renderLineChart(config) {
+      const {canvasId, series, xMin, xMax, yMin, yMax, xLabel, yLabel} = config;
+      const {ctx, width, height} = canvasContext($(canvasId));
+      const colors = getComputedStyle(document.documentElement);
+      const left = 48, right = 12, top = 14, bottom = 32;
+      const plotW = width - left - right, plotH = height - top - bottom;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.strokeStyle = colors.getPropertyValue('--rule').trim();
+      ctx.fillStyle = colors.getPropertyValue('--muted').trim();
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = top + plotH * i / 4;
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(width - right, y); ctx.stroke();
+        ctx.fillText((yMax - (yMax - yMin) * i / 4).toFixed(1), 2, y + 4);
+      }
+      ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left, top + plotH); ctx.lineTo(width - right, top + plotH); ctx.stroke();
+      ctx.fillStyle = colors.getPropertyValue('--muted').trim();
+      ctx.fillText(xLabel, width - right - 58, height - 5);
+      ctx.save(); ctx.translate(12, top + plotH / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yLabel, 0, 0); ctx.restore();
+      const seriesColors = ['--trace', '--warn', '--good'].map(color => colors.getPropertyValue(color).trim());
+      series.forEach((line, lineIndex) => {
+        let started = false;
+        ctx.strokeStyle = seriesColors[lineIndex % seriesColors.length];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const point of line.points) {
+          if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || point.x < xMin || point.x > xMax) {
+            started = false; continue;
+          }
+          const x = left + (point.x - xMin) / (xMax - xMin || 1) * plotW;
+          const y = top + (yMax - point.y) / (yMax - yMin || 1) * plotH;
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = seriesColors[lineIndex % seriesColors.length];
+        ctx.fillText(line.name, left + lineIndex * 100, top + 12);
+      });
+    }
+
+    function drawSmith(points) {
+      smithChartPoints = points;
+      const {ctx, width, height} = canvasContext($('smithChart'));
+      const radius = Math.min(width - 30, height - 30) / 2;
+      const cx = width / 2, cy = height / 2;
+      const colors = getComputedStyle(document.documentElement);
+      ctx.strokeStyle = colors.getPropertyValue('--rule').trim(); ctx.lineWidth = 1;
+      for (const fraction of [1, .75, .5, .25]) {
+        ctx.beginPath(); ctx.arc(cx, cy, radius * fraction, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(cx - radius, cy); ctx.lineTo(cx + radius, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - radius); ctx.lineTo(cx, cy + radius); ctx.stroke();
+      ctx.strokeStyle = colors.getPropertyValue('--trace').trim(); ctx.lineWidth = 2; ctx.beginPath();
+      let started = false;
+      for (const point of points) {
+        if (!Number.isFinite(point.gamma_re) || !Number.isFinite(point.gamma_im)) { started = false; continue; }
+        const x = cx + point.gamma_re * radius;
+        const y = cy - point.gamma_im * radius;
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = colors.getPropertyValue('--trace').trim();
+      for (const point of points) {
+        if (!Number.isFinite(point.gamma_re) || !Number.isFinite(point.gamma_im)) continue;
+        ctx.beginPath(); ctx.arc(cx + point.gamma_re * radius, cy - point.gamma_im * radius, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function redrawCharts() {
+      for (const config of lineChartConfigurations.values()) renderLineChart(config);
+      if (smithChartPoints) drawSmith(smithChartPoints);
+    }
+
+    function drawScanCharts(scan) {
+      const points = scan.points || [];
+      const xMin = scan.start_hz, xMax = scan.stop_hz;
+      const swrMax = Math.min(20, Math.max(3, ...points.map(point => point.swr).filter(Number.isFinite)));
+      drawLineChart('swrChart', [{name: 'SWR', points: points.map(point => ({x: point.frequency_hz, y: point.swr}))}], xMin, xMax, 1, swrMax, 'Frequency (Hz)', 'SWR');
+      drawSmith(points);
+      const rxMax = Math.max(50, ...points.flatMap(point => [Math.abs(point.resistance_ohms || 0), Math.abs(point.reactance_ohms || 0)]).filter(Number.isFinite));
+      drawLineChart('rxChart', [
+        {name: 'R (Ω)', points: points.map(point => ({x: point.frequency_hz, y: point.resistance_ohms}))},
+        {name: 'X (Ω)', points: points.map(point => ({x: point.frequency_hz, y: point.reactance_ohms}))}
+      ], xMin, xMax, -rxMax, rxMax, 'Frequency (Hz)', 'Ohms');
+    }
+
+    async function scanSelected(multi = false) {
+      const bandValue = $('bandSelect').value;
+      const regionValue = $('regionSelect').value;
+      const modeValue = $('modeSelect').value;
+      const bandId = bandValue === '' ? -1 : Number(bandValue);
+      const regionId = regionValue === '' ? -1 : Number(regionValue);
+      const modeId = modeValue === '' ? -1 : Number(modeValue);
+      const points = Number($('points').value);
+      const startValue = $('scanStart').value.trim(), stopValue = $('scanStop').value.trim();
+      if (!multi && (!Number.isInteger(bandId) || bandId < 0 || bandId >= 32)) throw new Error('Choose a band profile first.');
+      if (!Number.isInteger(regionId) || regionId < 1 || regionId > 3 || !Number.isInteger(modeId) || modeId < 0 || modeId >= 8) throw new Error('Choose a region and mode.');
+      if (!Number.isInteger(points) || points < 2 || points > 201) throw new Error('Sweep points must be between 2 and 201.');
+      const request = {region_id: regionId, mode_id: modeId, points};
+      if (multi) {
+        request.band_ids = Array.from($('multiBands').selectedOptions, option => Number(option.value));
+        if (request.band_ids.length === 0 || request.band_ids.length > 10) throw new Error('Select between 1 and 10 bands.');
+        if (points > 51) throw new Error('Multi-scan is limited to 51 points per band.');
+        if (startValue || stopValue) throw new Error('Frequency limits apply to single-band scans only.');
+      } else {
+        request.band_id = bandId;
+        if (Boolean(startValue) !== Boolean(stopValue)) throw new Error('Enter both start and stop frequencies, or leave both blank.');
+        if (startValue) {
+          request.start_hz = Number(startValue);
+          request.stop_hz = Number(stopValue);
+          if (!Number.isSafeInteger(request.start_hz) || !Number.isSafeInteger(request.stop_hz)) throw new Error('Frequencies must be integer Hz values.');
+        }
+      }
+      notice(multi ? 'Running multi-scan…' : 'Scanning selected band…');
+      const requestTimeout = multi
+        ? H4_REQUEST_TIMEOUT_MS * request.band_ids.length
+        : H4_REQUEST_TIMEOUT_MS;
+      const data = await h4Api('/api/v1/scan', 'POST', request, requestTimeout);
+      if (multi) {
+        const target = $('scanResults');
+        target.replaceChildren();
+        for (const scan of data.scans) {
+          const heading = document.createElement('h3');
+          heading.textContent = `${bandNames.get(scan.band_id) || `Band ${scan.band_id}`} · SWR ${formatSWR(scan.analysis.swr)} · dip ${formatMHz(scan.analysis.dip_hz)}`;
+          target.append(heading);
+        }
+        target.classList.remove('hidden'); $('scanEmpty').classList.add('hidden');
+        currentScan = null;
+        lineChartConfigurations.clear();
+        smithChartPoints = null;
+        for (const id of ['swrChart', 'smithChart', 'rxChart']) canvasContext($(id));
+        notice(`Multi-scan complete: ${data.scans.length} bands.`, 'good');
+      } else {
+        const scan = data.scan;
+        renderScan(scan, bandNames.get(scan.band_id) || `Band ${scan.band_id}`);
+        notice('Scan complete.', 'good');
+      }
+      await connectRefreshState();
+    }
+
+    async function connectRefreshState() {
+      capabilities = await api('/api/v1/capabilities', 'GET', undefined,
+                               CAPABILITY_REQUEST_TIMEOUT_MS);
+      const selectedBand = $('calRange').querySelector('option[value="3"]');
+      selectedBand.disabled = capabilities.selected.band_id < 0;
+      await refreshCalibration();
+    }
+
+    async function tune() {
+      const rawFrequency = $('tuneFrequency').value.trim();
+      const frequency = Number(rawFrequency);
+      if (!rawFrequency || !Number.isSafeInteger(frequency) || frequency < 50000 || frequency > 3000000000) throw new Error('Enter a frequency between 50,000 and 3,000,000,000 Hz.');
+      const result = await h4Api('/api/v1/tune', 'POST', {frequency_hz: frequency});
+      const target = $('tuneResult'); target.replaceChildren();
+      metric(target, 'SWR', formatSWR(result.swr));
+      metric(target, 'Resistance', result.resistance_ohms == null ? '—' : `${result.resistance_ohms.toFixed(1)} Ω`);
+      metric(target, 'Reactance', result.reactance_ohms == null ? '—' : `${result.reactance_ohms.toFixed(1)} Ω`);
+      metric(target, 'Calibration', result.calibration_state === 0 ? 'None' : result.calibration_state === 2 ? 'Starter' : 'Applied');
+      notice(`Tune measurement complete at ${formatMHz(result.frequency_hz)}.`, 'good');
+    }
+
+    function renderCalibration() {
+      if (!calibration) return;
+      const stepName = ['OPEN', 'SHORT', 'LOAD'][calibration.step] || 'Complete';
+      const stateName = calibration.complete ? 'complete' : calibrationActive ? `ready for ${stepName}` : 'not started in this browser session';
+      $('calState').textContent = `Range ${calibration.range} · ${stateName} · ${formatMHz(calibration.start_hz)}–${formatMHz(calibration.stop_hz)} · flags 0x${calibration.flags.toString(16)}`;
+      $('calStep').textContent = calibration.complete ? 'Calibration complete' : `Collect ${stepName}`;
+      $('calStep').disabled = !calibrationActive || calibration.complete || calibration.step > 2 || busyGroups.has('device');
+      $('calAbort').disabled = !calibrationActive || busyGroups.has('device');
+    }
+
+    async function refreshCalibration() {
+      calibration = await h4Api('/api/v1/calibration');
+      if (calibration.complete) calibrationActive = false;
+      else calibrationActive = calibration.active;
+      renderCalibration();
+    }
+
+    async function calibrationAction(action, range) {
+      const labels = {begin: 'begin a new calibration', open: 'measure the OPEN standard', short: 'measure the SHORT standard', load: 'measure the LOAD standard', abort: 'abort calibration'};
+      if (!window.confirm(`Confirm: ${labels[action]}? Connect the correct standard to PORT 1 before continuing.`)) return;
+      const body = {action, confirm: true};
+      if (action === 'begin') body.range = range;
+      calibration = await h4Api('/api/v1/calibration', 'POST', body);
+      calibrationActive = calibration.active && !calibration.complete;
+      renderCalibration();
+      notice(`Calibration ${action} completed.`, 'good');
+    }
+
+    async function measureCable() {
+      const result = await h4Api('/api/v1/cable', 'POST');
+      const target = $('cableResult'); target.replaceChildren();
+      metric(target, 'Flags', `0x${result.flags.toString(16)}`);
+      metric(target, 'Delay', `${(result.delay_ps / 1000).toFixed(2)} ns`);
+      metric(target, 'Low-band loss', result.loss_low_db == null ? '—' : `${result.loss_low_db.toFixed(2)} dB`);
+      metric(target, 'High-band loss', result.loss_high_db == null ? '—' : `${result.loss_high_db.toFixed(2)} dB`);
+      const list = document.createElement('p');
+      list.textContent = result.loss_points.map(point => `${formatMHz(point.frequency_hz)}: ${point.loss_db == null ? '—' : `${point.loss_db.toFixed(2)} dB`}`).join(' · ');
+      target.append(list);
+      notice('Cable Check complete.', 'good');
+    }
+
+    async function coax(action) {
+      const result = await h4Api('/api/v1/coax', 'POST', {action});
+      const target = $('coaxResult'); target.replaceChildren();
+      metric(target, 'Z₀', result.z0_ohms == null ? '—' : `${result.z0_ohms.toFixed(2)} Ω`);
+      metric(target, 'Delay', `${(result.delay_ps / 1000).toFixed(2)} ns`);
+      metric(target, 'Frequency range', `${formatMHz(result.low_hz)}–${formatMHz(result.high_hz)}`);
+      metric(target, 'Flags', `0x${result.flags.toString(16)}`);
+      notice(`Coax ${action.toUpperCase()} measurement complete.`, 'good');
+    }
+
+    async function refreshSavedResults() {
+      const data = await h4Api('/api/v1/results');
+      const body = $('resultsBody'); body.replaceChildren();
+      for (const item of data.results) {
+        const row = document.createElement('tr');
+        const selectCell = document.createElement('td');
+        const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = selectedSaved.has(item.sequence);
+        checkbox.setAttribute('aria-label', `Select saved result ${item.sequence} for comparison`);
+        checkbox.addEventListener('change', () => checkbox.checked ? selectedSaved.add(item.sequence) : selectedSaved.delete(item.sequence));
+        selectCell.append(checkbox);
+        const seq = document.createElement('td'); seq.textContent = String(item.sequence);
+        const band = document.createElement('td'); band.textContent = bandNames.get(item.band_id) || `Band ${item.band_id}`;
+        const swr = document.createElement('td'); swr.textContent = formatSWR(item.swr);
+        const dip = document.createElement('td'); dip.textContent = formatMHz(item.dip_hz);
+        const actions = document.createElement('td');
+        const view = document.createElement('button'); view.type = 'button'; view.className = 'action-button'; view.textContent = 'View'; view.addEventListener('click', () => withBusy(() => showSaved(item.sequence)));
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'action-button'; remove.textContent = 'Delete'; remove.addEventListener('click', () => withBusy(() => deleteSaved(item.sequence)));
+        actions.append(view, remove); row.append(selectCell, seq, band, swr, dip, actions); body.append(row);
+      }
+      if (!data.results.length) {
+        const row = document.createElement('tr'), cell = document.createElement('td');
+        cell.colSpan = 6; cell.textContent = 'No saved results on the H4.'; row.append(cell); body.append(row);
+      }
+    }
+
+    function renderSaved(records, title) {
+      lineChartConfigurations.delete('savedChart');
+      const target = $('savedDetails'); target.replaceChildren();
+      const heading = document.createElement('h3'); heading.textContent = title; target.append(heading);
+      const metrics = document.createElement('div'); metrics.className = 'metrics'; target.append(metrics);
+      for (const record of records) {
+        metric(metrics, `Sequence ${record.sequence}`, `${bandNames.get(record.band_id) || `Band ${record.band_id}`} · SWR ${formatSWR(record.swr)} · dip ${formatMHz(record.dip_hz)}`);
+      }
+      const lines = records.filter(record => Array.isArray(record.swr_curve)).map(record => ({
+        name: `#${record.sequence}`,
+        points: record.swr_curve.map((swr, index) => ({
+          x: record.start_hz + index * (record.stop_hz - record.start_hz) / Math.max(1, record.swr_curve.length - 1), y: swr
+        }))
+      }));
+      if (lines.length) {
+        const canvas = document.createElement('canvas'); canvas.id = 'savedChart'; canvas.setAttribute('aria-label', 'Saved SWR curves comparison'); target.append(canvas);
+        const low = Math.min(...records.map(record => record.start_hz));
+        const high = Math.max(...records.map(record => record.stop_hz));
+        const max = Math.min(20, Math.max(3, ...lines.flatMap(line => line.points.map(point => point.y).filter(Number.isFinite))));
+        drawLineChart('savedChart', lines, low, high, 1, max, 'Frequency (Hz)', 'SWR');
+      }
+    }
+
+    async function showSaved(sequence) {
+      const data = await h4Api(`/api/v1/results?seq=${encodeURIComponent(sequence)}`);
+      renderSaved(data.results, `Saved result ${sequence}`);
+      notice(`Loaded saved result ${sequence}.`, 'good');
+    }
+
+    async function deleteSaved(sequence) {
+      if (!window.confirm(`Delete saved result ${sequence} from H4 flash? This cannot be undone.`)) return;
+      await h4Api(`/api/v1/results?seq=${encodeURIComponent(sequence)}&confirm=true`, 'DELETE');
+      selectedSaved.delete(sequence);
+      await refreshSavedResults();
+      lineChartConfigurations.delete('savedChart');
+      $('savedDetails').replaceChildren();
+      notice(`Deleted saved result ${sequence}.`, 'good');
+    }
+
+    async function saveCurrent() {
+      if (!window.confirm('Save the current valid Antenna Check analysis in H4 flash?')) return;
+      const result = await h4Api('/api/v1/results', 'POST', {action: 'save', confirm: true});
+      await refreshSavedResults();
+      notice(`Saved result ${result.sequence}.`, 'good');
+    }
+
+    async function compareSaved() {
+      const sequences = Array.from(selectedSaved);
+      if (sequences.length !== 2) throw new Error('Select exactly two saved results to compare.');
+      const data = await h4Api(`/api/v1/results?compare=${sequences[0]}&with=${sequences[1]}`);
+      renderSaved(data.results, `Comparison: ${sequences[0]} and ${sequences[1]}`);
+      notice('Saved curves loaded for comparison.', 'good');
+    }
+
+    async function runCommand(command) {
+      const value = command === undefined ? $('command').value.trim() : command;
+      if (!value) throw new Error('Enter an allow-listed H4 command.');
+      const result = await h4Api('/api/v1/command', 'POST', {command: value});
+      $('commandOutput').textContent = result.output;
+      notice(`Command completed: ${result.command}`, 'good');
+    }
+
+    async function testSerialLink() {
+      const output = $('serialTestOutput');
+      output.classList.remove('hidden');
+      output.textContent = 'Sending read-only version request over the H4 UART…';
+      try {
+        const result = await h4Api('/api/v1/command', 'POST', {command: 'version'}, 10000);
+        output.textContent = result.output.trim() || 'H4 replied, but returned no version text.';
+        notice('H4 serial link responded.', 'good');
+      } catch (error) {
+        output.textContent = `H4 serial test failed: ${error.message}`;
+        throw error;
+      }
+    }
+
+    async function uploadFirmware() {
+      const file = $('firmware').files[0];
+      if (!file) throw new Error('Select an ESP32 .bin firmware image first.');
+      if (!file.name.toLowerCase().endsWith('.bin')) throw new Error('OTA accepts a .bin firmware image.');
+      if (!window.confirm(`Upload ${file.name} to the ESP32 and restart it?`)) return;
+      const response = await fetchWithTimeout('/api/v1/ota', {
+        method: 'POST',
+        headers: {'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/octet-stream'},
+        body: file
+      }, 120000);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `OTA failed (${response.status})`);
+      notice('Firmware uploaded. The ESP32 is restarting; reconnect to the access point shortly.', 'good');
+    }
+
+    async function stm32Action(mode) {
+      const bootloader = mode === 'bootloader';
+      const action = bootloader ? 'reset the H4 into the STM32 system-memory bootloader' : 'reset the H4 into its application';
+      if (!window.confirm(`Confirm: ${action}? This will interrupt H4 measurements.`)) return;
+      await api(`/api/v1/stm32/${mode}`, 'POST', {confirm: true});
+      notice(bootloader
+        ? 'H4 entered STM32 system-memory boot mode. This endpoint does not transfer firmware.'
+        : 'H4 application reset requested.', 'good');
+    }
+
+    $('connectForm').addEventListener('submit', event => { event.preventDefault(); withBusy(login, 'auth'); });
+    $('themeSelect').addEventListener('change', event => applyTheme(event.target.value));
+    $('wifiScan').addEventListener('click', () => withBusy(scanWifiNetworks, 'wifi'));
+    $('wifiNetworkSelect').addEventListener('change', selectWifiNetwork);
+    $('wifiConnect').addEventListener('click', () => withBusy(connectWifi, 'wifi'));
+    $('wifiRefresh').addEventListener('click', () => withBusy(refreshWifiStatus, 'wifi'));
+    $('wifiForget').addEventListener('click', () => withBusy(forgetWifi, 'wifi'));
+    $('credentialForm').addEventListener('submit', event => { event.preventDefault(); withBusy(changeCredentials, 'auth'); });
+    $('skipCredentialPrompt').addEventListener('click', () => {
+      sessionStorage.setItem('dipstick-default-prompt-dismissed', '1');
+      $('credentialPrompt').close();
+      withBusy(connect, 'auth');
+    });
+    $('credentialPrompt').addEventListener('cancel', () => {
+      sessionStorage.setItem('dipstick-default-prompt-dismissed', '1');
+      withBusy(connect, 'auth');
+    });
+    $('serialTest').addEventListener('click', () => withBusy(testSerialLink, 'device'));
+    $('capabilityRetry').addEventListener('click', () => withBusy(() => loadCapabilities(true), 'device'));
+    $('featurePanels').addEventListener('change', event => {
+      if (event.target.id === 'bandSelect') updateBandHint();
+    });
+    const featureActions = {
+      scanButton: () => withBusy(() => scanSelected(false)),
+      multiScanButton: () => withBusy(() => scanSelected(true)),
+      tuneButton: () => withBusy(tune),
+      calBegin: () => withBusy(() => calibrationAction('begin', Number($('calRange').value))),
+      calStep: () => withBusy(() => calibrationAction(['open', 'short', 'load'][calibration ? calibration.step : 0])),
+      calAbort: () => withBusy(() => calibrationAction('abort')),
+      calRefresh: () => withBusy(refreshCalibration),
+      cableButton: () => withBusy(measureCable),
+      coaxOpen: () => withBusy(() => coax('open')),
+      coaxShort: () => withBusy(() => coax('short')),
+      saveResult: () => withBusy(saveCurrent),
+      refreshResults: () => withBusy(refreshSavedResults),
+      compareResults: () => withBusy(compareSaved)
+    };
+    $('featurePanels').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (button && featureActions[button.id]) {
+        event.preventDefault();
+        featureActions[button.id]();
+      }
+    });
+    $('runCommand').addEventListener('click', () => withBusy(() => runCommand()));
+    $('versionCommand').addEventListener('click', () => withBusy(() => runCommand('version')));
+    $('frequencyCommand').addEventListener('click', () => withBusy(() => runCommand('frequencies')));
+    $('uploadFirmware').addEventListener('click', () => withBusy(uploadFirmware));
+    $('stm32Bootloader').addEventListener('click', () => withBusy(() => stm32Action('bootloader')));
+    $('stm32Reset').addEventListener('click', () => withBusy(() => stm32Action('reset')));
+    window.addEventListener('resize', redrawCharts);
+    loadDeviceStatus().catch(() => $('deviceStatus').textContent = 'Device status unavailable');
+    if (authToken) withBusy(connect, 'auth');
+  </script>
+</body>
+</html>

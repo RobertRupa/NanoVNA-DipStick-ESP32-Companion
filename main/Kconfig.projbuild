@@ -1,0 +1,76 @@
+menu "DipStick ESP32 coprocessor"
+
+config DIPSTICK_AP_SSID
+    string "Wi-Fi access point name"
+    default "NanoVNA-DipStick"
+
+config DIPSTICK_AP_PASSWORD
+    string "Wi-Fi access point password"
+    default "dipstick"
+    help
+        WPA2 password. Must be 8 to 63 characters; the access point will not
+        start when this value is invalid. The default is dipstick; change it
+        separately from the WebGUI login to secure the Wi-Fi network.
+
+config DIPSTICK_LOGIN
+    string "WebGUI login"
+    default "dipstick"
+    help
+        Default WebGUI login. It can be changed after login and is stored in
+        NVS.
+
+config DIPSTICK_PASSWORD
+    string "WebGUI password"
+    default "dipstick"
+    help
+        Default WebGUI password. Use 8 to 63 printable ASCII characters.
+        The WebGUI can optionally prompt to change the default after login.
+
+config DIPSTICK_UART_BAUD
+    int "NanoVNA-H4 UART baud rate"
+    range 9600 3000000
+    default 38400
+
+config DIPSTICK_UART_TX_GPIO
+    int "ESP32 UART TX GPIO"
+    default 5 if IDF_TARGET_ESP32C3
+    default 10 if IDF_TARGET_ESP32C5
+    default 18 if IDF_TARGET_ESP32C6
+    default 4
+
+config DIPSTICK_UART_RX_GPIO
+    int "ESP32 UART RX GPIO"
+    default 4 if IDF_TARGET_ESP32C3
+    default 9 if IDF_TARGET_ESP32C5
+    default 20 if IDF_TARGET_ESP32C6
+    default 5
+
+config DIPSTICK_STM32_BOOT0_GPIO
+    int "STM32 BOOT0 control GPIO (-1 disables control)"
+    range -1 28
+    default 3 if IDF_TARGET_ESP32C3
+    default 23 if IDF_TARGET_ESP32C5
+    default 22 if IDF_TARGET_ESP32C6
+    default -1
+    help
+        XIAO ESP32-C3 D1 is GPIO3, C5 D4 is GPIO23, and C6 D4 is GPIO22.
+        Connect to STM32 BOOT0 through a suitable transistor driver and add
+        a pull-down at STM32 BOOT0.
+
+config DIPSTICK_STM32_NRST_GPIO
+    int "STM32 NRST transistor control GPIO (-1 disables control)"
+    range -1 28
+    default 10 if IDF_TARGET_ESP32C3
+    default 24 if IDF_TARGET_ESP32C5
+    default 23 if IDF_TARGET_ESP32C6
+    default -1
+    help
+        XIAO ESP32-C3 D10 is GPIO10, C5 D5 is GPIO24, and C6 D5 is GPIO23.
+        Drive an NPN transistor that pulls STM32 NRST low.
+
+config DIPSTICK_COMMAND_TIMEOUT_MS
+    int "Maximum wait for a NanoVNA command (ms)"
+    range 1000 180000
+    default 60000
+
+endmenu

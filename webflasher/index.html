@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Zainstaluj firmware ESP32 NanoVNA DipStick z przeglądarki i sprawdź połączenie XIAO z NanoVNA-H4.">
+  <title>NanoVNA DipStick — instalator ESP32</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">NanoVNA DipStick · ESP32-C3 / C5 / C6</p>
+      <h1>Instalator firmware ESP32</h1>
+      <p class="lead">Wgraj koprocesor Wi-Fi do płytki Seeed XIAO bez instalowania ESP-IDF. Instalator rozpoznaje układ i dobiera właściwy obraz.</p>
+      <p class="notice"><strong>Wymagania:</strong> komputer z aktualnym Chrome lub Edge, połączenie HTTPS i przewód USB obsługujący transmisję danych. Firefox nie obsługuje Web Serial.</p>
+      <esp-web-install-button manifest="./manifest.json">
+        <button slot="activate">Połącz i zainstaluj firmware</button>
+        <span slot="unsupported">Ta przeglądarka nie obsługuje Web Serial. Otwórz tę stronę w Chrome lub Edge.</span>
+        <span slot="not-allowed">Instalator wymaga bezpiecznego połączenia HTTPS.</span>
+      </esp-web-install-button>
+      <p class="small">Wybierz port płytki XIAO, a następnie potwierdź instalację. Nie odłączaj USB podczas zapisu.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="before-title">
+      <h2 id="before-title">Zanim zaczniesz</h2>
+      <ol>
+        <li>Odłącz XIAO od NanoVNA-H4 i podłącz je bezpośrednio do komputera przewodem USB z danymi.</li>
+        <li>Kliknij przycisk instalacji i wskaż port szeregowy XIAO. Jeśli portu nie ma, sprawdź przewód, sterownik USB i przycisk BOOT/RESET płytki.</li>
+        <li>Potwierdź kasowanie pamięci, jeśli przeglądarka o to zapyta. Usuwa ono poprzedni firmware i ustawienia zapisane w ESP32.</li>
+        <li>Poczekaj na zakończenie zapisu, po czym odłącz XIAO od komputera. Firmware ESP32 nie aktualizuje STM32 ani firmware NanoVNA.</li>
+      </ol>
+      <p>Installer pobiera obrazy z <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">wydań tego repozytorium</a>. Nie wybieraj obrazu ręcznie dla innego układu.</p>
+    </section>
+
+    <section aria-labelledby="wiring-title">
+      <h2 id="wiring-title">Połączenie XIAO z NanoVNA-H4</h2>
+      <p>Po zaprogramowaniu podłącz UART krzyżowo i połącz masy. Używaj wyłącznie sygnałów logicznych 3,3 V — nie podawaj 5 V na GPIO.</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Sygnał NanoVNA-H4 / STM32F303</th><th>XIAO ESP32-C3</th><th>XIAO ESP32-C5</th><th>XIAO ESP32-C6</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>USART1 TX · PA9</td><td>D2 / GPIO4 · RX</td><td>D9 / GPIO9 · RX</td><td>D9 / GPIO20 · RX</td></tr>
+            <tr><td>USART1 RX · PA10</td><td>D3 / GPIO5 · TX</td><td>D10 / GPIO10 · TX</td><td>D10 / GPIO18 · TX</td></tr>
+            <tr><td>GND</td><td>GND</td><td>GND</td><td>GND</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>TX i RX są skrzyżowane: PA9 (TX H4) łączy się z RX XIAO, a PA10 (RX H4) z TX XIAO. Na H4 wybierz <strong>Settings → Serial → Serial</strong> (38400 baud).</p>
+
+      <div class="photos">
+        <figure>
+          <img src="assets/nanovna-xiao-wiring-front.png" alt="Widok NanoVNA-H4 z modułem XIAO ESP32 i przewodami łączącymi płytki" loading="lazy" width="1281" height="961">
+          <figcaption>Prototyp połączenia — widok płytki i przewodów.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/nanovna-xiao-wiring-back.png" alt="Drugi widok prototypowego połączenia modułu XIAO z płytką NanoVNA-H4" loading="lazy" width="1281" height="961">
+          <figcaption>Ten sam prototyp — odwrotna orientacja. Kolory przewodów są poglądowe; kieruj się tabelą pinów.</figcaption>
+        </figure>
+      </div>
+
+      <aside class="warning">
+        <h3>BOOT0, NRST i zasilanie</h3>
+        <p>Nie łącz GPIO ESP32 bezpośrednio z BOOT0, NRST ani EN. Opcjonalne sterowanie wymaga stopni tranzystorowych i rezystorów jak poniżej; przy błędnym podłączeniu można uszkodzić płytkę.</p>
+        <ul>
+          <li><strong>BOOT0 STM32:</strong> XIAO C3 D1/GPIO3, C5 D4/GPIO23, C6 D4/GPIO22 — przez 1 kΩ; dodaj 10 kΩ z BOOT0 do GND.</li>
+          <li><strong>NRST STM32:</strong> XIAO C3 D10/GPIO10, C5 D5/GPIO24, C6 D5/GPIO23 — baza NPN przez 4,7 kΩ, kolektor do NRST, emiter do GND.</li>
+          <li><strong>EN XIAO:</strong> PA4 H4 do osobnego NPN przez 4,7 kΩ na bazę, kolektor do EN, emiter do GND. PA4 jest użyteczne tylko wtedy, gdy jest odizolowane od VBUS na danej rewizji H4.</li>
+          <li>Dodaj 100 kΩ baza–emiter do każdego NPN. Zachowaj podciąganie NRST. Nie łącz ze sobą szyn zasilania płytek; zasilaj je zgodnie z ich dokumentacją.</li>
+        </ul>
+        <p>Szczegółowe pinouty i uwagi dla rewizji płytek są w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/README.md#proposed-wiring-nanovna-h4-and-xiao-esp32-c3c5c6">dokumentacji firmware</a>. Webflasher programuje wyłącznie ESP32; nie wysyła firmware do STM32.</p>
+      </aside>
+    </section>
+
+    <section aria-labelledby="help-title">
+      <h2 id="help-title">Pomoc i kod źródłowy</h2>
+      <p>Problemy z instalacją zgłaszaj w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/issues">Issues repozytorium ESP32</a>. Kod źródłowy, pliki wydań i instrukcja budowania są w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">NanoVNA-DipStick-ESP32-Companion</a>.</p>
+    </section>
+  </main>
+  <footer class="wrap"><p>Instalujesz firmware na własne ryzyko. Używaj obrazu przeznaczonego dla swojego układu ESP32.</p></footer>
+</body>
+</html>
