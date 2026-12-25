@@ -39,6 +39,11 @@ static bool access_point_active;
 static uint8_t station_retry_count;
 static portMUX_TYPE status_lock = portMUX_INITIALIZER_UNLOCKED;
 
+typedef struct {
+  char ssid[WIFI_MANAGER_SSID_MAX_LENGTH + 1];
+  char password[WIFI_MANAGER_PASSWORD_MAX_LENGTH + 1];
+} saved_wifi_credentials_t;
+
 static void set_access_point_active(bool active)
 {
   portENTER_CRITICAL(&status_lock);
@@ -408,6 +413,32 @@ static bool load_saved_configuration(char *ssid, size_t ssid_size,
   return found;
 }
 
+static void saved_wifi_connect_task(void *arg)
+{
+  saved_wifi_credentials_t *credentials = arg;
+  esp_err_t err = ESP_OK;
+  if (xSemaphoreTake(operation_mutex, portMAX_DELAY) == pdTRUE) {
+    err = connect_station(credentials->ssid, credentials->password);
+    if (err == ESP_OK) {
+      err = esp_wifi_set_mode(WIFI_MODE_STA);
+      if (err == ESP_OK) {
+        set_access_point_active(false);
+        captive_portal_stop();
+        ESP_LOGI(TAG, "Reconnected to saved Wi-Fi network");
+      } else {
+        restore_access_point();
+      }
+    }
+    xSemaphoreGive(operation_mutex);
+  }
+  if (err != ESP_OK)
+    ESP_LOGW(TAG, "Could not reconnect; recovery access point remains available");
+
+  memset(credentials, 0, sizeof(*credentials));
+  free(credentials);
+  vTaskDelete(NULL);
+}
+
 esp_err_t wifi_manager_init(void)
 {
   esp_err_t err = esp_netif_init();
@@ -462,21 +493,19 @@ esp_err_t wifi_manager_init(void)
   strlcpy(configured_ssid, ssid, sizeof(configured_ssid));
   portEXIT_CRITICAL(&status_lock);
 
-  xSemaphoreTake(operation_mutex, portMAX_DELAY);
-  err = connect_station(ssid, password);
-  if (err == ESP_OK) {
-    err = esp_wifi_set_mode(WIFI_MODE_STA);
-    if (err == ESP_OK) {
-      set_access_point_active(false);
-      captive_portal_stop();
-      ESP_LOGI(TAG, "Reconnected to saved Wi-Fi network");
-    } else {
-      restore_access_point();
-    }
+  saved_wifi_credentials_t *credentials = calloc(1, sizeof(*credentials));
+  if (credentials == NULL) {
+    ESP_LOGW(TAG, "Could not allocate saved Wi-Fi configuration; recovery access point remains available");
+    return ESP_OK;
   }
-  xSemaphoreGive(operation_mutex);
-  if (err != ESP_OK)
-    ESP_LOGW(TAG, "Could not reconnect; recovery access point remains available");
+  strlcpy(credentials->ssid, ssid, sizeof(credentials->ssid));
+  strlcpy(credentials->password, password, sizeof(credentials->password));
+  if (xTaskCreate(saved_wifi_connect_task, "wifi_saved_connect", 4096,
+                  credentials, tskIDLE_PRIORITY + 1, NULL) != pdPASS) {
+    memset(credentials, 0, sizeof(*credentials));
+    free(credentials);
+    ESP_LOGW(TAG, "Could not schedule saved Wi-Fi connection; recovery access point remains available");
+  }
   return ESP_OK;
 }
 
