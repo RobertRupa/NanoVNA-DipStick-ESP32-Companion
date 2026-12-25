@@ -18,6 +18,7 @@
 #define UART_PROMPT "ch> "
 
 static const char *TAG = "uart_bridge";
+static uint32_t configured_baud;
 
 typedef struct {
   const char *command;
@@ -96,6 +97,7 @@ static void uart_worker_task(void *context)
 
 esp_err_t uart_bridge_init(void)
 {
+  configured_baud = CONFIG_DIPSTICK_UART_BAUD;
   const uart_config_t config = {
     .baud_rate = CONFIG_DIPSTICK_UART_BAUD,
     .data_bits = UART_DATA_8_BITS,
@@ -129,6 +131,87 @@ esp_err_t uart_bridge_init(void)
     return ESP_ERR_NO_MEM;
   }
   ESP_LOGI(TAG, "UART worker started on CPU core %d", (int)core_id);
+  return ESP_OK;
+}
+
+uint32_t uart_bridge_baud(void)
+{
+  return configured_baud;
+}
+
+esp_err_t uart_bridge_set_baud(uint32_t baud)
+{
+  esp_err_t err = uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
+  if (err == ESP_OK)
+    err = uart_set_baudrate(VNA_UART_PORT, baud);
+  if (err != ESP_OK)
+    return err;
+  uart_flush_input(VNA_UART_PORT);
+  configured_baud = baud;
+  return ESP_OK;
+}
+
+esp_err_t uart_bridge_bootloader_begin(void)
+{
+  uart_flush_input(VNA_UART_PORT);
+  esp_err_t err = uart_set_baudrate(VNA_UART_PORT, 115200);
+  if (err == ESP_OK)
+    err = uart_set_parity(VNA_UART_PORT, UART_PARITY_EVEN);
+  if (err != ESP_OK) {
+    uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
+    uart_set_baudrate(VNA_UART_PORT, configured_baud);
+    uart_flush_input(VNA_UART_PORT);
+  }
+  return err;
+}
+
+esp_err_t uart_bridge_bootloader_end(uint32_t baud)
+{
+  esp_err_t baud_err = uart_set_baudrate(VNA_UART_PORT, baud);
+  esp_err_t parity_err = uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
+  uart_flush_input(VNA_UART_PORT);
+  if (baud_err != ESP_OK)
+    return baud_err;
+  if (parity_err != ESP_OK)
+    return parity_err;
+  configured_baud = baud;
+  return ESP_OK;
+}
+
+esp_err_t uart_bridge_raw_write(const uint8_t *data, size_t length,
+                                uint32_t timeout_ms)
+{
+  if (data == NULL || length == 0 || timeout_ms == 0)
+    return ESP_ERR_INVALID_ARG;
+  int written = uart_write_bytes(VNA_UART_PORT, data, length);
+  if (written != (int)length)
+    return ESP_FAIL;
+  return uart_wait_tx_done(VNA_UART_PORT, pdMS_TO_TICKS(timeout_ms));
+}
+
+esp_err_t uart_bridge_raw_read(uint8_t *data, size_t length,
+                               uint32_t timeout_ms)
+{
+  if (data == NULL || length == 0 || timeout_ms == 0)
+    return ESP_ERR_INVALID_ARG;
+
+  size_t received = 0;
+  int64_t deadline = esp_timer_get_time() + (int64_t)timeout_ms * 1000;
+  while (received < length) {
+    int64_t remaining_us = deadline - esp_timer_get_time();
+    if (remaining_us <= 0) {
+      ESP_LOGW(TAG, "UART read timed out after %u of %u bytes",
+               (unsigned)received, (unsigned)length);
+      return ESP_ERR_TIMEOUT;
+    }
+    uint32_t remaining_ms = (uint32_t)((remaining_us + 999) / 1000);
+    int count = uart_read_bytes(VNA_UART_PORT, data + received,
+                                length - received,
+                                pdMS_TO_TICKS(remaining_ms));
+    if (count < 0)
+      return ESP_FAIL;
+    received += (size_t)count;
+  }
   return ESP_OK;
 }
 

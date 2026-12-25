@@ -17,6 +17,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "stm32_bootloader.h"
 #include "stm32_control.h"
 #include "uart_bridge.h"
 #include "wifi_manager.h"
@@ -30,6 +31,12 @@
 #define CAPABILITIES_TIMEOUT_MS 5000
 #define CAPABILITIES_TASK_STACK_SIZE 6144
 #define H4_REQUEST_TASK_STACK_SIZE 12288
+#define STM32_UPDATE_TASK_STACK_SIZE 12288
+#define STM32_UPLOAD_FIXED_HEADER_SIZE 8U
+#define STM32_UPLOAD_SEGMENT_ENTRY_SIZE 8U
+#define STM32_UPLOAD_MAX_BODY_SIZE \
+  (STM32_BOOTLOADER_MAX_IMAGE_SIZE + STM32_UPLOAD_FIXED_HEADER_SIZE + \
+   STM32_BOOTLOADER_MAX_SEGMENTS * STM32_UPLOAD_SEGMENT_ENTRY_SIZE)
 
 typedef enum {
   CAPABILITIES_EMPTY,
@@ -54,6 +61,13 @@ typedef struct {
 typedef struct {
   h4_request_handler_t handler;
 } h4_async_route_t;
+typedef struct {
+  httpd_req_t *request;
+  size_t image_size;
+  size_t remaining;
+  size_t segment_count;
+  stm32_image_segment_t segments[STM32_BOOTLOADER_MAX_SEGMENTS];
+} stm32_update_request_t;
 extern const unsigned char webgui_html_start[] asm("_binary_webgui_html_start");
 
 static esp_err_t send_error(httpd_req_t *request, const char *status,
@@ -63,6 +77,14 @@ static esp_err_t send_error(httpd_req_t *request, const char *status,
   httpd_resp_set_type(request, "application/json");
   httpd_resp_set_hdr(request, "Cache-Control", "no-store");
   return httpd_resp_sendstr(request, message);
+}
+
+static esp_err_t send_stm32_request_error(httpd_req_t *request,
+                                          const char *status,
+                                          const char *message)
+{
+  httpd_resp_set_hdr(request, "Connection", "close");
+  return send_error(request, status, message);
 }
 
 static bool request_authorized(httpd_req_t *request)
@@ -130,7 +152,7 @@ static esp_err_t status_handler(httpd_req_t *request)
   cJSON_AddStringToObject(status, "device", "NanoVNA-DipStick");
   cJSON_AddStringToObject(status, "target", CONFIG_IDF_TARGET);
   cJSON_AddStringToObject(status, "version", app->version);
-  cJSON_AddNumberToObject(status, "uart_baud", CONFIG_DIPSTICK_UART_BAUD);
+  cJSON_AddNumberToObject(status, "uart_baud", uart_bridge_baud());
   cJSON_AddStringToObject(status, "uart", "configured");
   cJSON_AddBoolToObject(status, "credentials_default",
                         dipstick_auth_credentials_default());
@@ -317,7 +339,7 @@ static const char *capabilities_error_message(int error)
 
 static const char *capabilities_diagnostic(void)
 {
-  return "On the H4, select Settings > Serial > Serial (USB mode does not send the console to the ESP32); use 38400 baud. Also check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader), UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins match.";
+  return "On the H4, select Settings > Serial > Serial (USB mode does not send the console to the ESP32); use 115200 baud. Also check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader), UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins match.";
 }
 
 static esp_err_t send_json(httpd_req_t *request, cJSON *json)
@@ -414,8 +436,13 @@ static esp_err_t stm32_control_action(httpd_req_t *request,
   }
   cJSON_Delete(body);
 
+  if (h4_operation_lock == NULL ||
+      xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"another NanoVNA operation is in progress\"}");
   esp_err_t err = enter_bootloader ? stm32_control_enter_bootloader()
                                    : stm32_control_reset_to_application();
+  xSemaphoreGive(h4_operation_lock);
   if (err == ESP_ERR_NOT_SUPPORTED)
     return send_error(request, "503 Service Unavailable",
                       "{\"error\":\"STM32 control GPIOs are not configured\"}");
@@ -430,7 +457,8 @@ static esp_err_t stm32_control_action(httpd_req_t *request,
   cJSON_AddBoolToObject(result, "ok", true);
   cJSON_AddStringToObject(result, "boot_mode",
                           enter_bootloader ? "system_memory" : "flash");
-  cJSON_AddBoolToObject(result, "firmware_transfer_supported", false);
+  cJSON_AddBoolToObject(result, "firmware_transfer_supported",
+                        stm32_control_available());
   return send_json(request, result);
 }
 
@@ -442,6 +470,301 @@ static esp_err_t stm32_bootloader_handler(httpd_req_t *request)
 static esp_err_t stm32_reset_handler(httpd_req_t *request)
 {
   return stm32_control_action(request, false);
+}
+
+static bool supported_uart_baud(uint32_t baud)
+{
+  static const uint32_t rates[] = {9600, 19200, 38400, 57600, 115200};
+  for (size_t i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
+    if (rates[i] == baud)
+      return true;
+  }
+  return false;
+}
+
+static esp_err_t uart_baud_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
+  uint32_t baud;
+  bool valid = json_u32(cJSON_GetObjectItemCaseSensitive(body, "baud"), &baud);
+  cJSON_Delete(body);
+  if (!valid || !supported_uart_baud(baud))
+    return send_error(request, "400 Bad Request", "{\"error\":\"unsupported UART baud rate\"}");
+  if (h4_operation_lock == NULL ||
+      xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"another NanoVNA operation is in progress\"}");
+
+  esp_err_t err = uart_bridge_set_baud(baud);
+  xSemaphoreGive(h4_operation_lock);
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not change UART baud rate\"}");
+
+  cJSON *result = cJSON_CreateObject();
+  if (result == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(result, "ok", true);
+  cJSON_AddNumberToObject(result, "uart_baud", uart_bridge_baud());
+  return send_json(request, result);
+}
+
+static esp_err_t receive_stm32_image(void *context, uint8_t *buffer,
+                                     size_t length)
+{
+  stm32_update_request_t *work = context;
+  if (work == NULL || buffer == NULL || length > work->remaining)
+    return ESP_ERR_INVALID_SIZE;
+
+  size_t received = 0;
+  while (received < length) {
+    int count = httpd_req_recv(work->request, (char *)buffer + received,
+                               length - received);
+    if (count <= 0)
+      return ESP_FAIL;
+    received += (size_t)count;
+    work->remaining -= (size_t)count;
+  }
+  return ESP_OK;
+}
+
+static bool drain_stm32_image(stm32_update_request_t *work)
+{
+  uint8_t buffer[512];
+  while (work->remaining > 0) {
+    size_t chunk = work->remaining < sizeof(buffer)
+                     ? work->remaining : sizeof(buffer);
+    int count = httpd_req_recv(work->request, (char *)buffer, chunk);
+    if (count <= 0)
+      return false;
+    work->remaining -= (size_t)count;
+  }
+  return true;
+}
+
+static esp_err_t receive_stm32_request_bytes(httpd_req_t *request,
+                                             uint8_t *buffer, size_t length)
+{
+  size_t received = 0;
+  while (received < length) {
+    int count = httpd_req_recv(request, (char *)buffer + received,
+                               length - received);
+    if (count <= 0)
+      return ESP_FAIL;
+    received += (size_t)count;
+  }
+  return ESP_OK;
+}
+
+static uint32_t read_stm32_le32(const uint8_t *bytes)
+{
+  return (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 |
+         (uint32_t)bytes[2] << 16 | (uint32_t)bytes[3] << 24;
+}
+
+static esp_err_t read_stm32_segment_header(httpd_req_t *request,
+                                           stm32_update_request_t *work)
+{
+  uint8_t header[STM32_UPLOAD_FIXED_HEADER_SIZE];
+  esp_err_t err = receive_stm32_request_bytes(request, header, sizeof(header));
+  if (err != ESP_OK)
+    return err;
+  if (memcmp(header, "H4FW", 4) != 0 || header[4] != 1 ||
+      header[5] == 0 || header[5] > STM32_BOOTLOADER_MAX_SEGMENTS ||
+      header[6] != 0 || header[7] != 0)
+    return ESP_ERR_INVALID_SIZE;
+
+  work->segment_count = header[5];
+  uint8_t entries[STM32_BOOTLOADER_MAX_SEGMENTS *
+                  STM32_UPLOAD_SEGMENT_ENTRY_SIZE];
+  size_t entries_size = work->segment_count *
+                        STM32_UPLOAD_SEGMENT_ENTRY_SIZE;
+  err = receive_stm32_request_bytes(request, entries, entries_size);
+  if (err != ESP_OK)
+    return err;
+
+  for (size_t i = 0; i < work->segment_count; i++) {
+    const uint8_t *entry = entries + i * STM32_UPLOAD_SEGMENT_ENTRY_SIZE;
+    work->segments[i].address = read_stm32_le32(entry);
+    work->segments[i].size = read_stm32_le32(entry + 4);
+    if (work->segments[i].size == 0 ||
+        work->segments[i].size > STM32_BOOTLOADER_MAX_IMAGE_SIZE -
+                                   work->image_size)
+      return ESP_ERR_INVALID_SIZE;
+    work->image_size += work->segments[i].size;
+  }
+
+  size_t header_size = sizeof(header) + entries_size;
+  if (work->image_size < 8 ||
+      request->content_len != header_size + work->image_size)
+    return ESP_ERR_INVALID_SIZE;
+  work->remaining = work->image_size;
+  return ESP_OK;
+}
+
+static esp_err_t send_stm32_update_error(httpd_req_t *request, esp_err_t error)
+{
+  if (error == ESP_ERR_INVALID_SIZE)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"invalid STM32 firmware image or size\"}");
+  if (error == ESP_ERR_NOT_SUPPORTED)
+    return send_error(request, "422 Unprocessable Entity",
+                      "{\"error\":\"unsupported STM32 device or bootloader\"}");
+  if (error == ESP_ERR_TIMEOUT)
+    return send_error(request, "504 Gateway Timeout",
+                      "{\"error\":\"STM32 bootloader UART timeout\"}");
+  return send_error(request, "502 Bad Gateway",
+                    "{\"error\":\"STM32 firmware transfer or verification failed\"}");
+}
+
+static void stm32_update_task(void *context)
+{
+  stm32_update_request_t *work = context;
+  uint32_t baud = uart_bridge_baud();
+  bool erase_started = false;
+  ESP_LOGI(TAG, "Starting STM32 firmware update: %u bytes in %u segment(s)",
+           (unsigned)work->image_size, (unsigned)work->segment_count);
+  esp_err_t err = stm32_control_enter_bootloader();
+  if (err == ESP_OK)
+    err = uart_bridge_bootloader_begin();
+  if (err == ESP_OK)
+    err = stm32_bootloader_program(work->segments, work->segment_count,
+                                   receive_stm32_image, work, &erase_started);
+  if (err == ESP_OK && work->remaining != 0)
+    err = ESP_FAIL;
+
+  if (err == ESP_OK || !erase_started) {
+    esp_err_t reset_err = stm32_control_reset_to_application();
+    if (err == ESP_OK && reset_err != ESP_OK)
+      err = reset_err;
+  }
+  esp_err_t restore_err = uart_bridge_bootloader_end(baud);
+  if (err == ESP_OK && restore_err != ESP_OK)
+    err = restore_err;
+
+  if (err == ESP_OK) {
+    ESP_LOGI(TAG, "STM32 firmware update completed and verified (%u bytes)",
+             (unsigned)work->image_size);
+  } else {
+    ESP_LOGE(TAG, "STM32 firmware update failed: %s", esp_err_to_name(err));
+  }
+
+  bool body_drained = drain_stm32_image(work);
+  if (!body_drained)
+    httpd_resp_set_hdr(work->request, "Connection", "close");
+
+  if (err == ESP_OK) {
+    cJSON *result = cJSON_CreateObject();
+    if (result != NULL) {
+      cJSON_AddBoolToObject(result, "ok", true);
+      cJSON_AddBoolToObject(result, "verified", true);
+      cJSON_AddNumberToObject(result, "bytes", (double)work->image_size);
+      send_json(work->request, result);
+    } else {
+      httpd_resp_send_err(work->request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                          "out of memory");
+    }
+  } else {
+    send_stm32_update_error(work->request, err);
+  }
+
+  xSemaphoreGive(h4_operation_lock);
+  httpd_req_async_handler_complete(work->request);
+  free(work);
+  vTaskDelete(NULL);
+}
+
+static esp_err_t stm32_firmware_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request)) {
+    ESP_LOGW(TAG, "STM32 firmware update request rejected: unauthorized");
+    return ESP_OK;
+  }
+  if (!stm32_control_available())
+    return send_stm32_request_error(request, "503 Service Unavailable",
+                                    "{\"error\":\"STM32 BOOT0 and NRST controls are not configured\"}");
+  char confirmation[8];
+  if (httpd_req_get_hdr_value_str(request, "X-Confirm-STM32-Update",
+                                  confirmation, sizeof(confirmation)) != ESP_OK ||
+      strcmp(confirmation, "true") != 0)
+    return send_stm32_request_error(request, "400 Bad Request",
+                                    "{\"error\":\"X-Confirm-STM32-Update: true is required\"}");
+
+  size_t format_length = httpd_req_get_hdr_value_len(
+    request, "X-STM32-Image-Format");
+  bool sparse_image = false;
+  if (format_length > 0) {
+    char format[16];
+    if (format_length >= sizeof(format) ||
+        httpd_req_get_hdr_value_str(request, "X-STM32-Image-Format", format,
+                                    sizeof(format)) != ESP_OK ||
+        strcmp(format, "sparse-v1") != 0)
+      return send_stm32_request_error(request, "400 Bad Request",
+                                      "{\"error\":\"unsupported STM32 image format\"}");
+    sparse_image = true;
+  }
+  if (request->content_len > (sparse_image ? STM32_UPLOAD_MAX_BODY_SIZE
+                                           : STM32_BOOTLOADER_MAX_IMAGE_SIZE))
+    return send_stm32_request_error(request, "413 Payload Too Large",
+                                    "{\"error\":\"STM32 firmware exceeds the 248 KiB payload limit\"}");
+  if (request->content_len < (sparse_image
+                                ? STM32_UPLOAD_FIXED_HEADER_SIZE +
+                                    STM32_UPLOAD_SEGMENT_ENTRY_SIZE + 8
+                                : 8))
+    return send_stm32_request_error(request, "400 Bad Request",
+                                    "{\"error\":\"STM32 firmware image is too small\"}");
+  if (h4_operation_lock == NULL ||
+      xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
+    return send_stm32_request_error(request, "503 Service Unavailable",
+                                    "{\"error\":\"another NanoVNA operation is in progress\"}");
+
+  stm32_update_request_t *work = calloc(1, sizeof(*work));
+  if (work == NULL) {
+    xSemaphoreGive(h4_operation_lock);
+    return send_stm32_request_error(request, "503 Service Unavailable",
+                                    "{\"error\":\"not enough memory for STM32 update\"}");
+  }
+  esp_err_t err;
+  if (sparse_image) {
+    err = read_stm32_segment_header(request, work);
+  } else {
+    work->image_size = request->content_len;
+    work->remaining = request->content_len;
+    work->segment_count = 1;
+    work->segments[0].address = 0x08000000U;
+    work->segments[0].size = request->content_len;
+    err = ESP_OK;
+  }
+  if (err != ESP_OK) {
+    free(work);
+    xSemaphoreGive(h4_operation_lock);
+    return send_stm32_request_error(request, "400 Bad Request",
+                                    "{\"error\":\"invalid STM32 firmware segment map\"}");
+  }
+  err = httpd_req_async_handler_begin(request, &work->request);
+  if (err != ESP_OK) {
+    free(work);
+    xSemaphoreGive(h4_operation_lock);
+    return send_stm32_request_error(request, "503 Service Unavailable",
+                                    "{\"error\":\"could not queue STM32 firmware update\"}");
+  }
+  if (xTaskCreate(stm32_update_task, "stm32_update",
+                  STM32_UPDATE_TASK_STACK_SIZE, work,
+                  tskIDLE_PRIORITY + 1, NULL) != pdPASS) {
+    httpd_resp_set_hdr(work->request, "Connection", "close");
+    send_error(work->request, "503 Service Unavailable",
+               "{\"error\":\"could not start STM32 firmware update\"}");
+    httpd_req_async_handler_complete(work->request);
+    free(work);
+    xSemaphoreGive(h4_operation_lock);
+  }
+  return ESP_OK;
 }
 
 static bool json_string(const cJSON *object, const char *name, const char **value)
@@ -1367,7 +1690,7 @@ esp_err_t web_server_start(void)
   startup_capabilities_loaded = false;
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = 8192;
-  config.max_uri_handlers = 24;
+  config.max_uri_handlers = 26;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.recv_wait_timeout = 180;
   config.send_wait_timeout = 180;
@@ -1425,8 +1748,10 @@ esp_err_t web_server_start(void)
      .user_ctx = &async_results_delete_route},
     {.uri = "/api/v1/command", .method = HTTP_POST, .handler = async_h4_handler,
      .user_ctx = &async_command_route},
+    {.uri = "/api/v1/uart/baud", .method = HTTP_POST, .handler = uart_baud_handler},
     {.uri = "/api/v1/stm32/bootloader", .method = HTTP_POST, .handler = stm32_bootloader_handler},
     {.uri = "/api/v1/stm32/reset", .method = HTTP_POST, .handler = stm32_reset_handler},
+    {.uri = "/api/v1/stm32/firmware", .method = HTTP_POST, .handler = stm32_firmware_handler},
     {.uri = "/api/v1/ota", .method = HTTP_POST, .handler = ota_handler},
     {.uri = "/*", .method = HTTP_GET, .handler = captive_portal_handler},
     {.uri = "/*", .method = HTTP_HEAD, .handler = captive_portal_handler},

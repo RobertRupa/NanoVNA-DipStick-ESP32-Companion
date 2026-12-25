@@ -1,0 +1,261 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html = fs.readFileSync(new URL('../main/webgui.html', import.meta.url), 'utf8');
+const inlineScript = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
+assert.ok(inlineScript, 'WebGUI inline script must exist');
+new vm.Script(inlineScript[1]);
+
+const header = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
+const deviceStatus = header.indexOf('id="deviceStatus"');
+const wifiHeaderStatus = header.indexOf('id="wifiHeaderStatus"');
+const wifiStatus = header.indexOf('id="wifiStatus"');
+const wifiIpLine = header.indexOf('id="wifiIpLine"');
+const themeControl = header.indexOf('id="themeControl"');
+assert.ok(deviceStatus >= 0 && wifiHeaderStatus > deviceStatus && wifiStatus > wifiHeaderStatus &&
+          wifiIpLine > wifiStatus && themeControl > wifiIpLine,
+          'Wi-Fi status and DHCP address must appear between device status and the theme selector');
+const wifiPanel = html.slice(html.indexOf('id="wifiPanel"'), html.indexOf('</section>', html.indexOf('id="wifiPanel"')));
+assert.ok(!wifiPanel.includes('id="wifiStatus"') && !wifiPanel.includes('id="wifiIpLine"'),
+          'Wi-Fi connection status must not remain inside the Wi-Fi settings panel');
+const styles = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
+assert.match(styles, /@media \(max-width: 600px\)[\s\S]*?\.top \{[^}]*flex-direction: column;/,
+             'the header sections must stack vertically on narrow screens');
+
+const bootloader = fs.readFileSync(new URL('../main/stm32_bootloader.c', import.meta.url), 'utf8');
+const flashSizeKconfig = fs.readFileSync(new URL('../main/Kconfig.projbuild', import.meta.url), 'utf8');
+assert.match(flashSizeKconfig, /config DIPSTICK_STM32_FLASH_SIZE_KB[\s\S]*?range 0 256[\s\S]*?default 0/,
+             'STM32 flash-size override must support auto-detection by default');
+const flashSizeDefaults = fs.readFileSync(new URL('../sdkconfig.defaults', import.meta.url), 'utf8');
+assert.match(flashSizeDefaults, /^CONFIG_DIPSTICK_STM32_FLASH_SIZE_KB=256$/m,
+             'the confirmed test H4 must use its 256 KiB flash map');
+assert.match(bootloader, /CONFIG_DIPSTICK_STM32_FLASH_SIZE_KB/,
+             'STM32 flash validation must support a configured flash-size override');
+assert.match(bootloader, /configured flash size.*%u KiB/i,
+             'STM32 flash-size overrides must be logged explicitly');
+assert.match(bootloader, /STM32 ROM reports %u KiB flash/,
+             'STM32 update diagnostics must report the flash size read from ROM');
+assert.match(bootloader, /STM32 image segment %u.*exceeds application limit 0x%08x/,
+             'out-of-range STM32 image segments must log their address range and flash limit');
+assert.match(bootloader, /STM32 application vectors invalid: stack=0x%08x reset=0x%08x/,
+             'invalid STM32 reset vectors must be distinguishable from flash-size failures');
+assert.match(bootloader, /report_bootloader_error\("ROM bootloader synchronization", err\)/,
+             'STM32 synchronization timeouts must identify the failed stage');
+assert.match(bootloader, /report_bootloader_error\("GET command list", err\)/,
+             'STM32 GET command-list timeouts must identify the failed stage');
+assert.match(bootloader, /report_bootloader_error\("GET device ID", err\)/,
+             'STM32 device-ID timeouts must identify the failed stage');
+assert.match(bootloader, /report_bootloader_error\("flash-size read", err\)/,
+             'STM32 flash-size timeouts must identify the failed stage');
+const uartBridge = fs.readFileSync(new URL('../main/uart_bridge.c', import.meta.url), 'utf8');
+assert.match(uartBridge, /UART read timed out after %u of %u bytes/,
+             'STM32 UART read timeouts must report how many response bytes arrived');
+const readMemory = bootloader.match(/static esp_err_t read_memory\([\s\S]*?\n}\n/);
+assert.ok(readMemory, 'STM32 Read Memory implementation must exist');
+const lengthWrite = readMemory[0].indexOf('uart_bridge_raw_write(length_frame');
+const lengthAck = readMemory[0].indexOf('receive_ack(', lengthWrite);
+const dataRead = readMemory[0].indexOf('uart_bridge_raw_read(data, length', lengthWrite);
+assert.ok(lengthWrite >= 0 && lengthAck > lengthWrite && dataRead > lengthAck,
+          'STM32 Read Memory must receive the length ACK before reading data');
+const lengthFrame = readMemory[0].match(/uint8_t length_frame\[\] = \{([\s\S]*?)\};/);
+assert.ok(lengthFrame && /length\s*-\s*1/.test(lengthFrame[1]) &&
+          /~/.test(lengthFrame[1]) &&
+          /uart_bridge_raw_write\(length_frame, sizeof\(length_frame\)/.test(readMemory[0]),
+          'STM32 Read Memory must send the length byte and its complement checksum');
+
+const control = fs.readFileSync(new URL('../main/stm32_control.c', import.meta.url), 'utf8');
+const controlInit = control.match(/esp_err_t stm32_control_init\(void\)[\s\S]*?\n}\n/);
+assert.ok(controlInit, 'STM32 control initialization must exist');
+assert.ok(controlInit[0].includes('initialize_control_gpios()'),
+          'STM32 control pins must be initialized during ESP32 startup');
+const boot0Config = control.match(/const gpio_config_t boot0_config = \{[\s\S]*?\n  \};/);
+assert.ok(boot0Config && /\.pull_down_en = GPIO_PULLDOWN_ENABLE/.test(boot0Config[0]),
+          'STM32 BOOT0 GPIO must enable its internal pull-down');
+const reset = control.match(/static esp_err_t reset_stm32\([\s\S]*?\n}\n/);
+assert.ok(reset, 'STM32 reset control implementation must exist');
+const nrstAssert = reset[0].indexOf('gpio_set_level(nrst_driver_gpio, STM32_NRST_ASSERT_LEVEL)');
+const bootModeSelect = reset[0].indexOf('gpio_set_level(boot0_gpio, enter_bootloader ? 1 : 0)');
+const nrstRelease = reset[0].indexOf('gpio_set_level(nrst_driver_gpio, STM32_NRST_RELEASE_LEVEL)', nrstAssert);
+assert.ok(nrstAssert >= 0 && bootModeSelect > nrstAssert && nrstRelease > bootModeSelect,
+          'STM32 boot mode must be selected while NRST is asserted');
+assert.match(control, /#if CONFIG_DIPSTICK_STM32_NRST_ACTIVE_LOW[\s\S]*?#define STM32_NRST_ASSERT_LEVEL 0[\s\S]*?#define STM32_NRST_RELEASE_LEVEL 1[\s\S]*?#define STM32_NRST_GPIO_MODE GPIO_MODE_OUTPUT_OD/,
+             'direct NRST wiring must assert low and use open-drain mode');
+assert.match(control, /#define STM32_NRST_PULLUP GPIO_PULLUP_ENABLE/,
+             'direct NRST wiring must enable the ESP32 GPIO pull-up');
+const nrstConfig = control.match(/const gpio_config_t nrst_config = \{[\s\S]*?\n  \};/);
+assert.ok(nrstConfig && /\.pull_up_en = STM32_NRST_PULLUP/.test(nrstConfig[0]),
+          'NRST GPIO configuration must apply the selected pull-up setting');
+const resetSuccessPath = reset[0].slice(
+  reset[0].indexOf('esp_err_t err = initialize_control_gpios();'),
+  reset[0].indexOf('\n  if (err != ESP_OK) {')
+);
+const pulseAssert = resetSuccessPath.indexOf('gpio_set_level(nrst_driver_gpio, STM32_NRST_ASSERT_LEVEL)');
+const pulseBootMode = resetSuccessPath.indexOf('gpio_set_level(boot0_gpio, enter_bootloader ? 1 : 0)', pulseAssert);
+const pulseDelay = resetSuccessPath.indexOf('vTaskDelay(pdMS_TO_TICKS(100))', pulseBootMode);
+const pulseRelease = resetSuccessPath.indexOf('gpio_set_level(nrst_driver_gpio, STM32_NRST_RELEASE_LEVEL)', pulseDelay);
+assert.ok(pulseAssert >= 0 && pulseBootMode > pulseAssert && pulseDelay > pulseBootMode &&
+          pulseRelease > pulseDelay,
+          'STM32 NRST must be released after being held low for about 100 ms');
+const boot0LowAfterRelease = resetSuccessPath.indexOf('gpio_set_level(boot0_gpio, 0)', pulseRelease);
+assert.equal(boot0LowAfterRelease, -1,
+             'STM32 BOOT0 must remain asserted after reset until the bootloader operation explicitly resets to application');
+
+const kconfig = fs.readFileSync(new URL('../main/Kconfig.projbuild', import.meta.url), 'utf8');
+assert.match(kconfig, /config DIPSTICK_UART_BAUD[\s\S]*?default 115200/,
+             'fresh configurations must default the H4 UART to 115200 baud');
+assert.match(kconfig, /config DIPSTICK_STM32_NRST_ACTIVE_LOW[\s\S]*?default y/,
+             'fresh configurations must default direct STM32 NRST wiring to active-low');
+assert.match(kconfig, /config DIPSTICK_STM32_NRST_GPIO[\s\S]*?default 24 if IDF_TARGET_ESP32C5/,
+             'XIAO ESP32-C5 D5 must be used for STM32 NRST');
+
+const webServer = fs.readFileSync(new URL('../main/web_server.c', import.meta.url), 'utf8');
+const updateTask = webServer.match(/static void stm32_update_task\(void \*context\)[\s\S]*?\n}\n/);
+assert.ok(updateTask, 'STM32 firmware update task must exist');
+const updateHandler = webServer.match(/static esp_err_t stm32_firmware_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
+assert.ok(updateHandler, 'STM32 firmware update handler must exist');
+const defaults = fs.readFileSync(new URL('../sdkconfig.defaults', import.meta.url), 'utf8');
+assert.match(defaults, /^CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y$/m,
+             'fresh builds must route the ESP-IDF console to native USB Serial/JTAG');
+assert.match(updateHandler[0], /if \(!require_authorization\(request\)\)\s*\{\s*ESP_LOGW\(TAG, "STM32 firmware update request rejected: unauthorized"\);/,
+             'STM32 update authorization rejections must be logged before returning');
+assert.match(updateTask[0], /ESP_LOGI\(TAG, "Starting STM32 firmware update/,
+             'STM32 update task must log its start to the ESP console');
+assert.match(updateTask[0], /ESP_LOGE\(TAG, "STM32 firmware update failed: %s"/,
+             'STM32 update task must log failures to the ESP console');
+const enterBootloader = updateTask[0].indexOf('stm32_control_enter_bootloader()');
+const configureBootloaderUart = updateTask[0].indexOf('uart_bridge_bootloader_begin()');
+const programFirmware = updateTask[0].indexOf('stm32_bootloader_program(');
+assert.ok(enterBootloader >= 0 && configureBootloaderUart > enterBootloader &&
+          programFirmware > configureBootloaderUart,
+          'STM32 must enter ROM before the host switches UART mode and starts programming');
+
+const parserStart = html.indexOf('    function dfuSeCrc32(');
+const parserEnd = html.indexOf('    async function uploadStm32Firmware(', parserStart);
+assert.ok(parserStart >= 0 && parserEnd > parserStart,
+          'DfuSe parser and image preparation functions must exist');
+
+const context = {
+  STM32_MAX_IMAGE_SIZE: 248 * 1024,
+  STM32_FLASH_BASE: 0x08000000,
+  STM32_MAX_SEGMENTS: 4,
+  STM32_MAX_DFUSE_SIZE: 248 * 1024 + 11 + 274 + 4 * 8 + 16,
+  Blob,
+  DataView,
+  Error,
+  Number,
+  String,
+  Uint8Array
+};
+vm.createContext(context);
+vm.runInContext(`${html.slice(parserStart, parserEnd)}
+  globalThis.parseDfuSeImage = parseDfuSeImage;
+  globalThis.prepareStm32Image = prepareStm32Image;`, context);
+
+function dfuCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++)
+      crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return crc >>> 0;
+}
+
+function createDfuSe(elements) {
+  const prefix = Buffer.alloc(11);
+  prefix.write('DfuSe');
+  prefix[5] = 1;
+  prefix[10] = 1;
+
+  const target = Buffer.alloc(274);
+  target.write('Target');
+  target[6] = 0;
+  target.writeUInt32LE(1, 7);
+  target.write('NanoVNA-H4', 11);
+  target.writeUInt32LE(elements.reduce((total, element) => total + 8 + element.data.length, 0), 266);
+  target.writeUInt32LE(elements.length, 270);
+
+  const elementData = elements.map(element => {
+    const header = Buffer.alloc(8);
+    header.writeUInt32LE(element.address, 0);
+    header.writeUInt32LE(element.data.length, 4);
+    return Buffer.concat([header, element.data]);
+  });
+  const suffix = Buffer.alloc(16);
+  suffix.writeUInt16LE(0xdf11, 2);
+  suffix.writeUInt16LE(0x0483, 4);
+  suffix.writeUInt16LE(0x011a, 6);
+  suffix.write('UFD', 8);
+  suffix[11] = 16;
+
+  const image = Buffer.concat([prefix, target, ...elementData, suffix]);
+  image.writeUInt32LE(image.length - 16, 6);
+  image.writeUInt32LE(dfuCrc32(image.subarray(0, image.length - 4)), image.length - 4);
+  return image;
+}
+
+const app = Buffer.alloc(16, 0xff);
+app.writeUInt32LE(0x20000100, 0);
+app.writeUInt32LE(0x08000009, 4);
+const resource = Buffer.from('H4 resource segment');
+const dfu = createDfuSe([
+  {address: 0x08000000, data: app},
+  {address: 0x08028000, data: resource}
+]);
+
+const parsed = context.parseDfuSeImage(new Uint8Array(dfu));
+assert.equal(parsed.totalSize, app.length + resource.length);
+assert.deepEqual(Array.from(parsed.segments, segment => [segment.address, segment.size]), [
+  [0x08000000, app.length],
+  [0x08028000, resource.length]
+]);
+
+const file = new Blob([dfu]);
+Object.defineProperty(file, 'name', {value: 'test.dfu'});
+const upload = await context.prepareStm32Image(file);
+assert.equal(upload.format, 'sparse-v1');
+assert.equal(upload.imageSize, app.length + resource.length);
+const envelope = new Uint8Array(await upload.body.arrayBuffer());
+assert.equal(String.fromCharCode(...envelope.subarray(0, 4)), 'H4FW');
+assert.deepEqual(Array.from(envelope.subarray(0, 8)), [0x48, 0x34, 0x46, 0x57, 1, 2, 0, 0]);
+const envelopeView = new DataView(envelope.buffer, envelope.byteOffset, envelope.byteLength);
+assert.equal(envelopeView.getUint32(8, true), 0x08000000);
+assert.equal(envelopeView.getUint32(12, true), app.length);
+assert.equal(envelopeView.getUint32(16, true), 0x08028000);
+assert.equal(envelopeView.getUint32(20, true), resource.length);
+assert.deepEqual(Buffer.from(envelope.subarray(24)), Buffer.concat([app, resource]));
+
+const corrupted = Buffer.from(dfu);
+corrupted[11 + 274 + 8] ^= 1;
+assert.throws(() => context.parseDfuSeImage(new Uint8Array(corrupted)), /CRC check failed/);
+
+console.log('DfuSe parser: sparse segments and envelope validated; corrupted CRC rejected.');
+
+const h4FirmwarePath = new URL('../H4.dfu', import.meta.url);
+if (fs.existsSync(h4FirmwarePath)) {
+  const h4Image = context.parseDfuSeImage(
+    new Uint8Array(fs.readFileSync(h4FirmwarePath))
+  );
+  assert.equal(h4Image.segments[0].address, 0x08000000);
+  assert.deepEqual(Array.from(h4Image.segments, segment => [segment.address, segment.size]), [
+    [0x08000000, 143644],
+    [0x08028000, 22188]
+  ]);
+  const h4ImageEnd = h4Image.segments.at(-1).address + h4Image.segments.at(-1).size;
+  assert.ok(h4ImageEnd > 0x08000000 + 120 * 1024 &&
+            h4ImageEnd <= 0x08000000 + 248 * 1024,
+            'the supplied H4.dfu layout requires a 256 KiB flash with the final 8 KiB reserved');
+  console.log(`H4.dfu: ${h4Image.segments.length} DfuSe segment(s), CRC and layout valid.`);
+}
+
+const h4BinPath = new URL('../H4.bin', import.meta.url);
+if (fs.existsSync(h4BinPath)) {
+  const h4Bin = fs.readFileSync(h4BinPath);
+  const h4BinEnd = 0x08000000 + h4Bin.length;
+  assert.equal(h4Bin.length, 143644);
+  assert.ok(h4BinEnd > 0x08000000 + 120 * 1024 &&
+            h4BinEnd <= 0x08000000 + 248 * 1024,
+            'the supplied H4.bin requires the confirmed 256 KiB flash map');
+  console.log(`H4.bin: ${h4Bin.length} bytes fit the configured 256 KiB map.`);
+}

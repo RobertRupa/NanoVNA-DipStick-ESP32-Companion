@@ -31,6 +31,14 @@ config DIPSTICK_UART_BAUD
     range 9600 3000000
     default 115200
 
+config DIPSTICK_STM32_FLASH_SIZE_KB
+    int "STM32 flash-size override (0 uses the ROM-reported size)"
+    range 0 256
+    default 0
+    help
+        Use 0 to validate against the size reported by the STM32 ROM, or set
+        128/256 when the H4's verified flash map differs from that value.
+
 config DIPSTICK_UART_TX_GPIO
     int "ESP32 UART TX GPIO"
     default 5 if IDF_TARGET_ESP32C3
