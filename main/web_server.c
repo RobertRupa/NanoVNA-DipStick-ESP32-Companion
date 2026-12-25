@@ -11,10 +11,16 @@
 #include "auth.h"
 #include "captive_http_policy.h"
 #include "esp_app_desc.h"
+#include "esp_chip_info.h"
+#include "esp_private/esp_clk.h"
+#include "esp_flash.h"
+#include "esp_heap_caps.h"
 #include "esp_http_server.h"
+#include "esp_partition.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -23,6 +29,7 @@
 #include "serial_console.h"
 #include "uart_bridge.h"
 #include "wifi_manager.h"
+#include "wiki_server.h"
 
 #define COMMAND_BODY_MAX 256
 #define COMMAND_RESPONSE_MAX 16384
@@ -72,6 +79,7 @@ typedef struct {
   stm32_image_segment_t segments[STM32_BOOTLOADER_MAX_SEGMENTS];
 } stm32_update_request_t;
 extern const unsigned char webgui_html_start[] asm("_binary_webgui_html_start");
+static esp_err_t send_json(httpd_req_t *request, cJSON *json);
 
 static esp_err_t send_error(httpd_req_t *request, const char *status,
                             const char *message)
@@ -203,6 +211,206 @@ static esp_err_t status_handler(httpd_req_t *request)
   esp_err_t err = httpd_resp_sendstr(request, json);
   free(json);
   return err;
+}
+
+static const char *reset_reason_name(esp_reset_reason_t reason)
+{
+  switch (reason) {
+    case ESP_RST_UNKNOWN: return "unknown";
+    case ESP_RST_POWERON: return "power-on";
+    case ESP_RST_EXT: return "external reset";
+    case ESP_RST_SW: return "software reset";
+    case ESP_RST_PANIC: return "panic";
+    case ESP_RST_INT_WDT: return "interrupt watchdog";
+    case ESP_RST_TASK_WDT: return "task watchdog";
+    case ESP_RST_WDT: return "other watchdog";
+    case ESP_RST_DEEPSLEEP: return "deep sleep";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_SDIO: return "SDIO reset";
+    case ESP_RST_USB: return "USB reset";
+    case ESP_RST_JTAG: return "JTAG reset";
+    case ESP_RST_EFUSE: return "eFuse error";
+    case ESP_RST_PWR_GLITCH: return "power glitch";
+    case ESP_RST_CPU_LOCKUP: return "CPU lockup";
+    default: return "unknown";
+  }
+}
+
+static const char *partition_type_name(esp_partition_type_t type)
+{
+  switch (type) {
+    case ESP_PARTITION_TYPE_APP: return "app";
+    case ESP_PARTITION_TYPE_DATA: return "data";
+    case ESP_PARTITION_TYPE_BOOTLOADER: return "bootloader";
+    case ESP_PARTITION_TYPE_PARTITION_TABLE: return "partition table";
+    default: return "unknown";
+  }
+}
+
+static const char *chip_model_name(esp_chip_model_t model)
+{
+  switch (model) {
+    case CHIP_ESP32: return "ESP32";
+    case CHIP_ESP32S2: return "ESP32-S2";
+    case CHIP_ESP32S3: return "ESP32-S3";
+    case CHIP_ESP32C3: return "ESP32-C3";
+    case CHIP_ESP32C2: return "ESP32-C2";
+    case CHIP_ESP32C6: return "ESP32-C6";
+    case CHIP_ESP32H2: return "ESP32-H2";
+    case CHIP_ESP32P4: return "ESP32-P4";
+    case CHIP_ESP32C61: return "ESP32-C61";
+    case CHIP_ESP32C5: return "ESP32-C5";
+    case CHIP_ESP32H21: return "ESP32-H21";
+    case CHIP_ESP32H4: return "ESP32-H4";
+    default: return "Unknown ESP32";
+  }
+}
+
+static const char *chip_wireless_name(void)
+{
+#if defined(CONFIG_IDF_TARGET_ESP32C5)
+  return "2.4/5 GHz Wi-Fi 6, Bluetooth LE";
+#elif defined(CONFIG_IDF_TARGET_ESP32C6)
+  return "2.4 GHz Wi-Fi 6, Bluetooth LE, IEEE 802.15.4";
+#elif defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32S3)
+  return "2.4 GHz Wi-Fi, Bluetooth LE";
+#else
+  return "See chip feature list";
+#endif
+}
+
+static void add_chip_features(cJSON *json, uint32_t features)
+{
+  cJSON *items = cJSON_AddArrayToObject(json, "features");
+  if (items == NULL)
+    return;
+  if (features & CHIP_FEATURE_EMB_FLASH)
+    cJSON_AddItemToArray(items, cJSON_CreateString("embedded flash"));
+  if (features & CHIP_FEATURE_WIFI_BGN)
+    cJSON_AddItemToArray(items, cJSON_CreateString("2.4 GHz Wi-Fi"));
+  if (features & CHIP_FEATURE_BLE)
+    cJSON_AddItemToArray(items, cJSON_CreateString("Bluetooth LE"));
+  if (features & CHIP_FEATURE_BT)
+    cJSON_AddItemToArray(items, cJSON_CreateString("Bluetooth Classic"));
+  if (features & CHIP_FEATURE_IEEE802154)
+    cJSON_AddItemToArray(items, cJSON_CreateString("IEEE 802.15.4"));
+  if (features & CHIP_FEATURE_EMB_PSRAM)
+    cJSON_AddItemToArray(items, cJSON_CreateString("embedded PSRAM"));
+}
+
+static esp_err_t board_info_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  esp_chip_info_t chip;
+  esp_chip_info(&chip);
+  const esp_app_desc_t *app = esp_app_get_description();
+  const uint32_t cpu_mhz = esp_clk_cpu_freq() / 1000000U;
+#if defined(CONFIG_IDF_TARGET_ESP32C5) || defined(CONFIG_IDF_TARGET_ESP32S3)
+  const uint32_t cpu_max_mhz = 240U;
+#elif defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C6)
+  const uint32_t cpu_max_mhz = 160U;
+#else
+  const uint32_t cpu_max_mhz = cpu_mhz;
+#endif
+  const uint32_t internal_caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  const uint32_t psram_caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+  uint32_t flash_size = 0;
+  (void)esp_flash_get_physical_size(NULL, &flash_size);
+  const esp_partition_t *running = esp_ota_get_running_partition();
+  const esp_partition_t *boot = esp_ota_get_boot_partition();
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+
+  cJSON_AddStringToObject(json, "target", CONFIG_IDF_TARGET);
+  cJSON_AddStringToObject(json, "chip_model", chip_model_name(chip.model));
+  cJSON_AddStringToObject(json, "wireless", chip_wireless_name());
+  cJSON_AddNumberToObject(json, "chip_revision", chip.revision);
+  cJSON_AddNumberToObject(json, "cores", chip.cores);
+  cJSON_AddNumberToObject(json, "chip_features", chip.features);
+  add_chip_features(json, chip.features);
+  cJSON_AddNumberToObject(json, "cpu_mhz", cpu_mhz);
+  cJSON_AddNumberToObject(json, "cpu_max_mhz", cpu_max_mhz);
+  cJSON_AddStringToObject(json, "firmware_project", app->project_name);
+  cJSON_AddStringToObject(json, "firmware_version", app->version);
+  cJSON_AddStringToObject(json, "firmware_build_date", app->date);
+  cJSON_AddStringToObject(json, "firmware_build_time", app->time);
+  cJSON_AddStringToObject(json, "idf_version", esp_get_idf_version());
+  cJSON_AddNumberToObject(json, "firmware_secure_version", app->secure_version);
+  cJSON_AddNumberToObject(json, "uptime_seconds",
+                          (double)(esp_timer_get_time() / 1000000));
+  cJSON_AddStringToObject(json, "reset_reason",
+                          reset_reason_name(esp_reset_reason()));
+  cJSON_AddNumberToObject(json, "internal_heap_total",
+                          heap_caps_get_total_size(internal_caps));
+  cJSON_AddNumberToObject(json, "internal_heap_free",
+                          heap_caps_get_free_size(internal_caps));
+  cJSON_AddNumberToObject(json, "internal_heap_min_free",
+                          heap_caps_get_minimum_free_size(internal_caps));
+  cJSON_AddNumberToObject(json, "internal_heap_largest_free",
+                          heap_caps_get_largest_free_block(internal_caps));
+  cJSON_AddNumberToObject(json, "psram_total",
+                          heap_caps_get_total_size(psram_caps));
+  cJSON_AddNumberToObject(json, "psram_free",
+                          heap_caps_get_free_size(psram_caps));
+  cJSON_AddNumberToObject(json, "psram_min_free",
+                          heap_caps_get_minimum_free_size(psram_caps));
+  cJSON_AddNumberToObject(json, "psram_largest_free",
+                          heap_caps_get_largest_free_block(psram_caps));
+  cJSON_AddNumberToObject(json, "flash_size", flash_size);
+  cJSON_AddNumberToObject(json, "uart_tx_gpio", CONFIG_DIPSTICK_UART_TX_GPIO);
+  cJSON_AddNumberToObject(json, "uart_rx_gpio", CONFIG_DIPSTICK_UART_RX_GPIO);
+  cJSON_AddNumberToObject(json, "uart_baud", uart_bridge_baud());
+  cJSON_AddNumberToObject(json, "stm32_boot0_gpio",
+                          CONFIG_DIPSTICK_STM32_BOOT0_GPIO);
+  cJSON_AddNumberToObject(json, "stm32_nrst_gpio",
+                          CONFIG_DIPSTICK_STM32_NRST_GPIO);
+  cJSON_AddStringToObject(json, "running_partition",
+                          running != NULL ? running->label : "unknown");
+  cJSON_AddStringToObject(json, "boot_partition",
+                          boot != NULL ? boot->label : "unknown");
+
+  cJSON *partitions = cJSON_AddArrayToObject(json, "partitions");
+  if (partitions == NULL) {
+    cJSON_Delete(json);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  esp_partition_iterator_t iterator = esp_partition_find(
+      ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY, NULL);
+  while (iterator != NULL) {
+    const esp_partition_t *partition = esp_partition_get(iterator);
+    if (partition != NULL) {
+      cJSON *item = cJSON_CreateObject();
+      if (item == NULL) {
+        esp_partition_iterator_release(iterator);
+        cJSON_Delete(json);
+        return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                                   "out of memory");
+      }
+      cJSON_AddStringToObject(item, "label", partition->label);
+      cJSON_AddStringToObject(item, "type",
+                              partition_type_name(partition->type));
+      cJSON_AddNumberToObject(item, "subtype", partition->subtype);
+      cJSON_AddNumberToObject(item, "address", partition->address);
+      cJSON_AddNumberToObject(item, "size", partition->size);
+      cJSON_AddNumberToObject(item, "erase_size", partition->erase_size);
+      cJSON_AddBoolToObject(item, "encrypted", partition->encrypted);
+      cJSON_AddBoolToObject(item, "readonly", partition->readonly);
+      cJSON_AddBoolToObject(item, "running",
+                            running != NULL &&
+                            partition->address == running->address);
+      cJSON_AddBoolToObject(item, "boot",
+                            boot != NULL && partition->address == boot->address);
+      cJSON_AddItemToArray(partitions, item);
+    }
+    iterator = esp_partition_next(iterator);
+  }
+  return send_json(request, json);
 }
 
 static esp_err_t command_handler(httpd_req_t *request)
@@ -1888,7 +2096,7 @@ esp_err_t web_server_start(void)
   startup_capabilities_loaded = false;
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = 8192;
-  config.max_uri_handlers = 32;
+  config.max_uri_handlers = 40;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.recv_wait_timeout = 180;
   config.send_wait_timeout = 180;
@@ -1919,6 +2127,7 @@ esp_err_t web_server_start(void)
   const httpd_uri_t routes[] = {
     {.uri = "/", .method = HTTP_GET, .handler = index_handler},
     {.uri = "/api/v1/status", .method = HTTP_GET, .handler = status_handler},
+    {.uri = "/api/v1/board-info", .method = HTTP_GET, .handler = board_info_handler},
     {.uri = "/api/v1/auth/login", .method = HTTP_OPTIONS, .handler = ota_cors_preflight_handler},
     {.uri = "/api/v1/auth/login", .method = HTTP_POST, .handler = auth_login_handler},
     {.uri = "/api/v1/auth/logout", .method = HTTP_POST, .handler = auth_logout_handler},
@@ -1960,6 +2169,12 @@ esp_err_t web_server_start(void)
     {.uri = "/*", .method = HTTP_GET, .handler = captive_portal_handler},
     {.uri = "/*", .method = HTTP_HEAD, .handler = captive_portal_handler},
   };
+  err = wiki_server_register(server);
+  if (err != ESP_OK) {
+    httpd_stop(server);
+    server = NULL;
+    return err;
+  }
   for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
     err = httpd_register_uri_handler(server, &routes[i]);
     if (err != ESP_OK) {

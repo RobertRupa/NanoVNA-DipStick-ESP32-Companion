@@ -32,6 +32,15 @@
           "offset": 0
         }
       ]
+    },
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/latest/download/dipstick-xiao-esp32s3-factory.bin",
+          "offset": 0
+        }
+      ]
     }
   ]
 }

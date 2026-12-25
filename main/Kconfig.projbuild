@@ -44,6 +44,7 @@ config DIPSTICK_UART_TX_GPIO
     default 5 if IDF_TARGET_ESP32C3
     default 10 if IDF_TARGET_ESP32C5
     default 18 if IDF_TARGET_ESP32C6
+    default 9 if IDF_TARGET_ESP32S3
     default 4
 
 config DIPSTICK_UART_RX_GPIO
@@ -51,6 +52,7 @@ config DIPSTICK_UART_RX_GPIO
     default 4 if IDF_TARGET_ESP32C3
     default 9 if IDF_TARGET_ESP32C5
     default 20 if IDF_TARGET_ESP32C6
+    default 8 if IDF_TARGET_ESP32S3
     default 5
 
 config DIPSTICK_STM32_BOOT0_GPIO
@@ -59,9 +61,11 @@ config DIPSTICK_STM32_BOOT0_GPIO
     default 3 if IDF_TARGET_ESP32C3
     default 23 if IDF_TARGET_ESP32C5
     default 22 if IDF_TARGET_ESP32C6
+    default 5 if IDF_TARGET_ESP32S3
     default -1
     help
-        XIAO ESP32-C3 D1 is GPIO3, C5 D4 is GPIO23, and C6 D4 is GPIO22.
+        XIAO ESP32-C3 D1 is GPIO3, C5 D4 is GPIO23, C6 D4 is GPIO22, and
+        S3 D4 is GPIO5.
         The tested H4/XIAO assembly connects this GPIO directly to STM32 BOOT0,
         without an added series resistor or pull-down.
 
@@ -71,9 +75,11 @@ config DIPSTICK_STM32_NRST_GPIO
     default 10 if IDF_TARGET_ESP32C3
     default 24 if IDF_TARGET_ESP32C5
     default 23 if IDF_TARGET_ESP32C6
+    default 6 if IDF_TARGET_ESP32S3
     default -1
     help
-        XIAO ESP32-C3 D10 is GPIO10, C5 D5 is GPIO24, and C6 D5 is GPIO23.
+        XIAO ESP32-C3 D10 is GPIO10, C5 D5 is GPIO24, C6 D5 is GPIO23, and
+        S3 D5 is GPIO6.
         The tested H4/XIAO assembly connects this GPIO directly to STM32 NRST.
         Active-low open-drain control is enabled by default.
 

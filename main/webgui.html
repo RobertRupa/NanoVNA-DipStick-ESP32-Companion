@@ -44,6 +44,8 @@
     .theme-control label { margin-top: 0; }
     .theme-control select { width: 100%; }
     .header-tools { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; margin-left: auto; }
+    .wiki-link { border: 1px solid var(--accent); border-radius: .4rem; padding: .45rem .7rem; color: var(--accent-text); text-decoration: none; }
+    .wiki-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .logout-link { color: var(--accent-text); }
     .auth { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
     .auth input { width: min(24rem, 65vw); }
@@ -86,6 +88,11 @@
     .serial-toggle input { margin: 0; padding: 0; }
     .serial-token-row { display: flex; flex-wrap: wrap; gap: .5rem; }
     .serial-token-row input { flex: 1 1 16rem; min-width: 0; }
+    .board-info-progress-list { display: grid; gap: .75rem; }
+    .board-info-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: center; }
+    .board-info-progress progress { grid-column: 1 / -1; width: 100%; height: .8rem; accent-color: var(--accent); }
+    .board-info-progress span:last-child { color: var(--muted); font-size: .85rem; text-align: right; }
+    .board-info-partition { display: grid; gap: .2rem; }
     #stm32ConsolePreview { min-height: 8rem; max-height: 16rem; }
     pre { background: var(--panel); color: var(--para); min-height: 5rem; max-height: 22rem; overflow: auto; padding: 1rem; white-space: pre-wrap; border-radius: .4rem; }
     details summary { cursor: pointer; font-weight: 600; }
@@ -115,6 +122,7 @@
       </div>
     </div>
     <div class="header-tools">
+      <a class="wiki-link" href="/wiki">Wiki RF</a>
       <div id="themeControl" class="theme-control hidden">
         <label for="themeSelect">WebGUI theme</label>
         <select id="themeSelect" aria-label="WebGUI color theme">
@@ -373,7 +381,20 @@
 
     <details class="card" aria-labelledby="serialSettingsTitle">
       <summary id="serialSettingsTitle">Settings</summary>
-      <details id="wifiPanel" class="card hidden" aria-labelledby="wifiTitle">
+      <details id="boardInfoPanel" class="card" aria-labelledby="boardInfoTitle">
+        <summary id="boardInfoTitle">Board info</summary>
+        <p class="hint">Live ESP32 hardware, firmware, heap, and flash partition information. CPU progress shows clock frequency relative to the chip's rated maximum, not workload utilization.</p>
+        <div class="actions">
+          <button id="boardInfoRefresh" class="action-button" type="button">Refresh board info</button>
+        </div>
+        <p id="boardInfoStatus" class="hint" role="status" aria-live="polite">Open this section or refresh to read device information.</p>
+        <div id="boardInfoMetrics" class="metrics"></div>
+        <h3>CPU and memory</h3>
+        <div id="boardInfoProgress" class="board-info-progress-list"></div>
+        <h3>Flash partitions</h3>
+        <div id="boardInfoPartitions" class="board-info-progress-list"></div>
+      </details>
+    <details id="wifiPanel" class="card hidden" aria-labelledby="wifiTitle">
         <summary id="wifiTitle">Wi-Fi</summary>
         <div class="row">
           <div class="field wide">
@@ -492,6 +513,7 @@
       auth: '#connectForm button, #credentialForm button, #skipCredentialPrompt',
       wifi: '#wifiPanel .action-button',
       serial: '#serialSettingsForm button',
+      board: '#boardInfoRefresh',
       device: '#capabilityRetry, #detectedCapabilities .action-button, #stm32Control .action-button, details .action-button'
     };
     const selectedSaved = new Set();
@@ -505,6 +527,10 @@
       root.style.colorScheme = theme.scheme;
       byId('themeSelect').value = theme.name;
       localStorage.setItem('dipstick-theme', theme.name);
+      localStorage.setItem(
+        'dipstick-theme-palette',
+        JSON.stringify({name: theme.name, scheme: theme.scheme, colors: theme.colors})
+      );
       redrawCharts();
     }
     applyTheme(localStorage.getItem('dipstick-theme') || themes[0].name);
@@ -629,6 +655,128 @@
       byId('serialTcpEnabled').checked = settings.tcp_enabled === true;
       byId('serialTcpPort').value = String(settings.tcp_port);
       byId('serialTcpAuthRequired').checked = settings.tcp_auth_required === true;
+    }
+
+    function formatBytes(value) {
+      let size = Number(value);
+      if (!Number.isFinite(size) || size < 0) return 'Unavailable';
+      const units = ['B', 'KiB', 'MiB', 'GiB'];
+      let unit = 0;
+      while (size >= 1024 && unit < units.length - 1) {
+        size /= 1024;
+        unit++;
+      }
+      return `${size.toFixed(unit === 0 ? 0 : 2)} ${units[unit]}`;
+    }
+
+    function addBoardMetric(label, value) {
+      const metric = document.createElement('div');
+      metric.className = 'metric';
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      const text = document.createElement('strong');
+      text.textContent = value;
+      metric.append(caption, text);
+      byId('boardInfoMetrics').append(metric);
+    }
+
+    function addBoardProgress(container, label, value, total, text) {
+      const row = document.createElement('div');
+      row.className = 'board-info-progress';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const amount = document.createElement('span');
+      amount.textContent = text;
+      const progress = document.createElement('progress');
+      progress.max = Math.max(1, Number(total) || 1);
+      progress.value = Math.min(progress.max, Math.max(0, Number(value) || 0));
+      progress.setAttribute('aria-label', label);
+      row.append(name, amount, progress);
+      container.append(row);
+    }
+
+    function renderBoardInfo(info) {
+      const metrics = byId('boardInfoMetrics');
+      const progress = byId('boardInfoProgress');
+      const partitionList = byId('boardInfoPartitions');
+      metrics.replaceChildren();
+      progress.replaceChildren();
+      partitionList.replaceChildren();
+
+      addBoardMetric('Chip / ESP-IDF target', `${info.chip_model || 'Unknown'} / ${info.target || 'Unknown'}`);
+      addBoardMetric('Chip revision / cores', `${info.chip_revision} / ${info.cores}`);
+      addBoardMetric('Wireless hardware', info.wireless || 'Unknown');
+      addBoardMetric('Features', Array.isArray(info.features) && info.features.length
+        ? info.features.join(', ') : 'None reported');
+      addBoardMetric('Feature bitmask', `0x${Number(info.chip_features || 0).toString(16)}`);
+      addBoardMetric('Firmware', `${info.firmware_project || 'Unknown'} ${info.firmware_version || ''}`.trim());
+      addBoardMetric('ESP-IDF version', info.idf_version || 'Unknown');
+      addBoardMetric('Build date / time', `${info.firmware_build_date || 'Unknown'} ${info.firmware_build_time || ''}`.trim());
+      const uptimeSeconds = Math.max(0, Number(info.uptime_seconds) || 0);
+      addBoardMetric('Uptime', `${Math.floor(uptimeSeconds / 86400)} d ${Math.floor((uptimeSeconds % 86400) / 3600)} h ${Math.floor((uptimeSeconds % 3600) / 60)} min`);
+      addBoardMetric('Reset reason', info.reset_reason || 'Unknown');
+      addBoardMetric('Running / boot partition', `${info.running_partition || 'Unknown'} / ${info.boot_partition || 'Unknown'}`);
+      addBoardMetric('Physical flash', formatBytes(info.flash_size));
+      addBoardMetric('UART', `TX GPIO${info.uart_tx_gpio} · RX GPIO${info.uart_rx_gpio} · ${info.uart_baud} baud`);
+      const gpioName = gpio => Number(gpio) >= 0 ? `GPIO${gpio}` : 'Disabled';
+      addBoardMetric('STM32 BOOT0 / NRST GPIO', `${gpioName(info.stm32_boot0_gpio)} / ${gpioName(info.stm32_nrst_gpio)}`);
+      addBoardMetric('Secure version', String(info.firmware_secure_version ?? 'Unknown'));
+
+      const cpuMHz = Number(info.cpu_mhz) || 0;
+      const cpuMaxMHz = Number(info.cpu_max_mhz) || 0;
+      addBoardProgress(progress, 'CPU clock', cpuMHz, cpuMaxMHz,
+        `${cpuMHz} / ${cpuMaxMHz} MHz`);
+      const internalTotal = Number(info.internal_heap_total) || 0;
+      const internalFree = Number(info.internal_heap_free) || 0;
+      addBoardProgress(progress, 'Internal heap used', internalTotal - internalFree,
+        internalTotal, `${formatBytes(internalTotal - internalFree)} / ${formatBytes(internalTotal)} used`);
+      addBoardMetric('Internal heap free / minimum free',
+        `${formatBytes(internalFree)} / ${formatBytes(info.internal_heap_min_free)}`);
+      addBoardMetric('Internal largest free block', formatBytes(info.internal_heap_largest_free));
+
+      const psramTotal = Number(info.psram_total) || 0;
+      const psramFree = Number(info.psram_free) || 0;
+      if (psramTotal > 0) {
+        addBoardProgress(progress, 'PSRAM heap used', psramTotal - psramFree, psramTotal,
+          `${formatBytes(psramTotal - psramFree)} / ${formatBytes(psramTotal)} used`);
+        addBoardMetric('PSRAM free / minimum free',
+          `${formatBytes(psramFree)} / ${formatBytes(info.psram_min_free)}`);
+        addBoardMetric('PSRAM largest free block', formatBytes(info.psram_largest_free));
+      } else {
+        addBoardMetric('PSRAM', 'Not detected or not enabled');
+      }
+
+      const flashSize = Number(info.flash_size) || 0;
+      (Array.isArray(info.partitions) ? info.partitions : []).forEach(partition => {
+        const row = document.createElement('div');
+        row.className = 'board-info-partition';
+        const label = partition.label || 'Unnamed partition';
+        const kind = `${partition.type || 'unknown'} · subtype ${partition.subtype}`;
+        const state = [partition.running ? 'running' : '', partition.boot ? 'boot' : '',
+          partition.encrypted ? 'encrypted' : '', partition.readonly ? 'read-only' : '']
+          .filter(Boolean).join(' · ');
+        const description = `${label} (${kind})${state ? ` · ${state}` : ''}`;
+        if (flashSize > 0) {
+          addBoardProgress(row, description, partition.size, flashSize,
+            `${formatBytes(partition.size)} · 0x${Number(partition.address).toString(16)}`);
+        } else {
+          const unavailable = document.createElement('span');
+          unavailable.textContent = `${description} · ${formatBytes(partition.size)} · 0x${Number(partition.address).toString(16)}`;
+          row.append(unavailable);
+        }
+        partitionList.append(row);
+      });
+      byId('boardInfoStatus').textContent = 'Board information refreshed.';
+    }
+
+    async function loadBoardInfo() {
+      byId('boardInfoStatus').textContent = 'Reading ESP32 board information…';
+      try {
+        renderBoardInfo(await api('/api/v1/board-info'));
+      } catch (error) {
+        byId('boardInfoStatus').textContent = `Could not load board info: ${error.message}`;
+        throw error;
+      }
     }
 
     async function saveSerialSettings() {
@@ -1870,6 +2018,11 @@
     byId('wifiConnect').addEventListener('click', () => withBusy(connectWifi, 'wifi'));
     byId('wifiRefresh').addEventListener('click', () => withBusy(refreshWifiStatus, 'wifi'));
     byId('wifiForget').addEventListener('click', () => withBusy(forgetWifi, 'wifi'));
+    byId('boardInfoRefresh').addEventListener('click', () => withBusy(loadBoardInfo, 'board'));
+    byId('boardInfoPanel').addEventListener('toggle', () => {
+      if (byId('boardInfoPanel').open && byId('boardInfoStatus').textContent.startsWith('Open this section'))
+        withBusy(loadBoardInfo, 'board');
+    });
     byId('serialSettingsForm').addEventListener('submit', event => {
       event.preventDefault();
       withBusy(saveSerialSettings, 'serial');

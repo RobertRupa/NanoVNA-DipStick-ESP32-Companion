@@ -1,0 +1,58 @@
+<section id="dipstick-companion" aria-labelledby="dipstick-companion-title">
+  <h2 id="dipstick-companion-title">NanoVNA DipStick Companion — features and operation</h2>
+  <p><strong>DipStick Companion</strong> is firmware for an ESP32 module that works with the NanoVNA-H4. The ESP32 provides the WebGUI, Wi-Fi connectivity, and a bridge to the H4 serial port; the NanoVNA-H4 still performs the RF measurements. Companion does not replace H4 firmware, and updating the ESP32 does not update the analyzer's STM32.</p>
+
+  <h3>Hardware requirements and compatibility</h3>
+  <p>Supported Seeed Studio XIAO board profiles are ESP32-C3, C5, C6, and S3. The H4 connection uses UART at 115200 bit/s by default. Connect ESP32 TX to H4 RX and ESP32 RX to H4 TX; wiring, logic levels, and power must match your DipStick version and the hardware documentation.</p>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>XIAO board</th><th>UART RX / TX</th><th>Optional H4 BOOT0 / NRST</th></tr></thead>
+      <tbody>
+        <tr><td>ESP32-C3</td><td>D2 / D3</td><td>D1 / D10</td></tr>
+        <tr><td>ESP32-C5</td><td>D9 / D10</td><td>D4 / D5</td></tr>
+        <tr><td>ESP32-C6</td><td>D9 / D10</td><td>D4 / D5</td></tr>
+        <tr><td>ESP32-S3</td><td>D9 / D10</td><td>D4 / D5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The GPIO numbers behind D-pad labels differ between board models; do not copy GPIO numbers from one board to another. BOOT0 and NRST are optional: measurements still work without correctly configured and connected control lines, but STM32 reset control and H4 firmware updates will not be available.</p>
+  <aside class="tip"><strong>H4 compatibility:</strong> Companion features require NanoVNA-H4 firmware that includes the DipStick interface (changes described in <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443" target="_blank" rel="noopener noreferrer">PR #443</a>). The ESP32 image alone does not add these features to unmodified H4 firmware.</aside>
+
+  <h3>First connection</h3>
+  <ol>
+    <li>Use an ESP32 image built for the exact chip variant and connect the module to the H4 according to your board's pinout.</li>
+    <li>After startup, connect a computer or phone to the DipStick access point. Its default SSID is <code>NanoVNA-DipStick</code> and its default Wi-Fi password is <code>dipstick</code> (the access point uses WPA2). In setup mode, open <code>http://192.168.4.1/</code>; when connected to a router, use the address shown in the WebGUI or <code>http://dipstick.local/</code> if the network supports mDNS.</li>
+    <li>Sign in to the WebGUI. The default login is username <code>dipstick</code> and password <code>dipstick</code>. The access-point password and WebGUI credentials are separate; change both before using the device on a trusted network.</li>
+    <li>Check the device status, detected H4 capabilities, and UART connection. Measurement panels are created from capabilities reported by H4 firmware; missing panels usually indicate incompatible H4 firmware or a connection problem.</li>
+  </ol>
+
+  <h3>H4 measurements and tools</h3>
+  <ul>
+    <li><strong>Band scan:</strong> choose a band profile, ITU region, and operating mode. You can change the point count (2–201) and, if needed, the start and stop frequencies. Results include SWR curves, S11 on a Smith chart, resistance and reactance versus frequency, minimum SWR, a dip, and 2:1 bandwidth limits when they can be determined. Multi-scan supports up to 10 profiles, with a maximum of 51 points per band.</li>
+    <li><strong>Tune:</strong> measure a selected frequency for a quick check of the antenna's operating point. For fine tuning, scan the frequency range of interest.</li>
+    <li><strong>Calibration:</strong> the wizard supports HF 1.5–31 MHz, VHF/UHF 45–475 MHz, LoRa/33 cm 800–1000 MHz, or a selected band. Connect OPEN, SHORT, and LOAD standards to PORT 1 in the order requested by the wizard. Calibrate at the plane where the device under test will be connected.</li>
+    <li><strong>Cable Check:</strong> connect the cable to PORT 1 with its far end open. H4 reports delay and an estimated loss for supported bands. The result depends on the procedure and calibration state; it is not, by itself, a definitive diagnosis of every cable fault.</li>
+    <li><strong>Coax Test:</strong> measure the same cable first with its far end open and then shorted. Together, the results can be used to estimate characteristic impedance, delay, and loss.</li>
+    <li><strong>Saved results:</strong> supported H4 firmware can save a sweep, show a list of measurements, and overlay the SWR curves of two selected results. Saving and deleting require confirmation in the interface.</li>
+    <li><strong>Configuration and advanced tools:</strong> read and change settings exposed by H4 firmware, open additional plot types, and run PORT 2 tests. Available features depend on the capabilities reported by H4.</li>
+  </ul>
+  <p>For more on SWR, S11, resonance, calibration, and cable measurements, see <a href="#podstawy">RF fundamentals</a>, <a href="#pomiar">measuring an antenna with the NanoVNA-H4</a>, <a href="#straty-kabla">measuring coaxial cable loss</a>, and <a href="#kabel">coaxial cable and connectors</a>.</p>
+
+  <h3>Network connections, API, and console</h3>
+  <p>The ESP32 can provide its own setup access point or connect to a saved router network. Wi-Fi settings let you scan for networks, connect to a router, check the connection, or forget the saved network and return to the setup access point. The WebGUI requires sign-in; REST API operations that change settings or control H4 also require authorization.</p>
+  <p>In <strong>Serial</strong> settings, you can optionally enable the H4 console over USB Serial/JTAG or TCP. These interfaces share the UART with the WebGUI, so simultaneous commands are serialized. The console accepts allow-listed, newline-terminated H4 commands; it is not a general-purpose ESP32 system terminal. TCP listens on port <code>2323</code> by default, accepts one client at a time, and requires a WebGUI session token by default. USB and TCP are disabled by default.</p>
+  <p>The <strong>Board info</strong> panel shows ESP32 identification, firmware and ESP-IDF versions, uptime, reset reason, memory, UART, and partition information. The CPU clock bar shows the clock frequency relative to the chip maximum, not instantaneous processor load.</p>
+
+  <h3>Updates and STM32 control</h3>
+  <ul>
+    <li><strong>ESP32 OTA:</strong> in Settings, upload a <code>.bin</code> application image built for the exact ESP32 variant. The module restarts after the update. OTA updates Companion on the ESP32 only; it does not update H4 firmware.</li>
+    <li><strong>H4 reset:</strong> if BOOT0 and NRST are configured and connected, the WebGUI can reset the STM32 into the H4 application or bootloader mode.</li>
+    <li><strong>H4 firmware:</strong> for supported STM32F303 hardware, the WebGUI accepts a <code>.bin</code> or DfuSe <code>.dfu</code> image, switches the chip to its bootloader, programs it, and verifies the write. Use only an image compatible with the NanoVNA-H4; do not disconnect power or cables while programming.</li>
+  </ul>
+
+  <h3>Safety, limitations, and status</h3>
+  <aside class="safety" role="note"><strong>RF safety:</strong> disconnect the antenna from transmitters and DC voltage sources before measuring. Never connect a transmitting radio to a NanoVNA port; transmit power can damage the H4.</aside>
+  <p>The WebGUI and OTA updates use local HTTP, and TCP Serial is unencrypted. Do not expose them to an untrusted network; keep TCP disabled if you do not need it, retain the session-token requirement, and change default passwords. Companion firmware does not currently use Bluetooth radio access; GPS, measurement logging, and a Bluetooth app are outside the current feature set.</p>
+  <p>Companion sends an initial status packet and sends another when reported values change: Wi-Fi mode, SSID as hexadecimal bytes, signal strength in 20% steps, Bluetooth status (<code>disabled</code>), UART busy state and command source (<code>webgui</code>, <code>tcp</code>, or <code>usb</code>), and the WebGUI IP address. Transmission by the ESP32 alone does not mean H4 will display this data; H4 firmware must implement a receiver for <code>dtapi status</code>.</p>
+  <p>No single SWR value confirms antenna efficiency or radiation pattern. Results depend on calibration, reference plane, cables, adapters, installation, and surroundings. Also review <a href="#bezpieczenstwo">Safety</a> and <a href="#zrodla">References and further reading</a> before taking measurements.</p>
+</section>

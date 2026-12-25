@@ -1,0 +1,16 @@
+<section id="kabel" aria-labelledby="kabel-title">
+  <h2 id="kabel-title">6. Coaxial cable and connectors</h2>
+  <p>A coaxial cable carries a signal on its center conductor; the dielectric maintains its geometry, while the shield limits radiation and interference. At radio frequencies, characteristic impedance, attenuation, shielding, power handling, and environmental conditions matter—not just DC continuity.</p>
+  <figure>
+    <img src="/wiki/assets/media/coax-cross-section.svg" alt="Cross-section of coaxial cable showing the jacket, shield or braid, dielectric, and center conductor.">
+    <figcaption>Original illustrative coaxial-cable cross-section; layer construction and materials vary by cable type.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Attenuation increases with length and frequency.</strong> Compare datasheet values for the exact cable model and frequency, accounting for length, temperature, and connectors. Cable loss can make SWR measured at the radio appear better even when the installation is lossy.<sup><a href="#src-times" aria-label="Source: Times Microwave cable datasheet">[6]</a></sup></li>
+    <li><strong>VF is specific to each cable.</strong> The manufacturer provides the velocity factor or propagation delay. Do not assume the same value for cables with different dielectrics or for a damaged or crushed cable.</li>
+    <li><strong>Respect the minimum bend radius.</strong> A tight bend, crushing, or repeated flexing can change impedance and increase loss. The permitted radius depends on the model and whether the bend is one-time or repeated.</li>
+    <li><strong>Match connectors to the cable and frequency.</strong> Check impedance, operating range, and installation method in the documentation. An adapter adds another connection and can introduce error or loss; do not overtighten connectors beyond the manufacturer's recommendation.</li>
+    <li><strong>Protect outdoor installations from water.</strong> Use compatible outdoor sealing and route the cable so water does not run along it into the connector. After water ingress or corrosion, assess the entire cable run, not just the visible end.</li>
+  </ul>
+  <p>For example, the Times Microwave LMR-400 datasheet specifies 50 Ω impedance, an 84% velocity factor, and a 25.4 mm installation bend radius. These values apply to that product, not to all cables.<sup><a href="#src-times" aria-label="Source: LMR-400 datasheet">[6]</a></sup> See <a href="#straty-kabla">Measuring coaxial cable loss</a> for a two-port attenuation procedure.</p>
+</section>

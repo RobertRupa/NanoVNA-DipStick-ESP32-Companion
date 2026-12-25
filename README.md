@@ -1,15 +1,43 @@
 # NanoVNA DipStick Companion
 
+> **Install or update XIAO ESP32 firmware without a local toolchain:** open the
+> [ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
+> in Chrome or Edge.
+>
+> - **First install or recovery:** connect the XIAO board over USB and follow
+>   the flasher's prompts.
+> - **OTA update:** if Companion firmware is already running, choose **Wi-Fi
+>   firmware update (OTA)** in the flasher, open `http://dipstick.local/` (or the
+>   device's address), log in with the WebGUI credentials, and select the raw
+>   application `.bin` for the matching ESP32 variant. The browser may ask
+>   permission to access the local network. The flasher works from different
+>   web origins or local IP addresses, but device authentication is still
+>   required. OTA uses plain HTTP, so use it only on a trusted network. Releases
+>   predating this integration must first be updated once through the device
+>   WebGUI or USB.
+
 The ESP32 firmware source, release builds, and browser installer live in the
 [NanoVNA-DipStick-ESP32-Companion repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
-To install a release without a local toolchain, open the
-[ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
-in Chrome or Edge and connect the XIAO board over USB.
 
 ## Current capabilities
 
-The Companion runs on ESP32-C3, ESP32-C5, and ESP32-C6 boards and connects a
+The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards and connects a
 NanoVNA-H4 to a browser-based control and analysis interface.
+
+### XIAO board specifications
+
+The processor, wireless, and memory values below describe the Seeed boards.
+This firmware enables PSRAM on C5 (Quad, 40 MHz) and S3 (Octal, 80 MHz);
+the listed radio capabilities do not imply that the firmware uses every feature.
+
+| Board / IDF target | Processor | Wireless connectivity | Memory |
+| --- | --- | --- | --- |
+| XIAO ESP32-C5 / `esp32c5` | ESP32-C5 RISC-V 32-bit @ 240 MHz | 2.4 GHz and 5 GHz dual-band Wi-Fi 6, Bluetooth 5 (LE) | 8 MB PSRAM, 8 MB flash |
+| XIAO ESP32-S3 / `esp32s3` | ESP32R8N8 32-bit dual-core Xtensa LX7 @ 240 MHz | 2.4 GHz Wi-Fi, Bluetooth 5 (LE) | 8 MB PSRAM, 8 MB flash |
+| XIAO ESP32-C3 / `esp32c3` | ESP32-C3 32-bit RISC-V @ 160 MHz | 2.4 GHz Wi-Fi, Bluetooth 5 (LE) | 400 KB SRAM, 4 MB flash |
+| XIAO ESP32-C6 / `esp32c6` | ESP32-C6 32-bit RISC-V @ 160 MHz | 2.4 GHz Wi-Fi 6, Bluetooth 5 (LE) | 512 KB SRAM, 4 MB flash |
+
+Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started).
 
 - Provides a WPA2 setup/recovery access point, saved router Wi-Fi connections,
   and mDNS discovery.
@@ -52,6 +80,8 @@ These screenshots show the current scan controls, measurement-analysis panels,
 and TCP Serial settings. Analysis values depend on the connected H4, calibration,
 and measurement setup.
 
+![Antenna Check display showing live measurements and interactive tuning controls, demonstrating bidirectional communication with the NanoVNA-H4](docs/screenshots/bidirectional-communication.png)
+
 ![Band profile, region, mode, sweep-point, and single- and multi-band scan controls](docs/screenshots/band-scan-controls.png)
 
 ![Antenna Check analysis panels for SWR, Smith S11, and resistance and reactance](docs/screenshots/antenna-analysis-charts.png)
@@ -65,20 +95,32 @@ and use **Save serial settings** to apply them in the WebGUI.
 ## Release builds
 
 Pushing a `v*` tag starts the GitHub Actions release workflow. It builds ESP-IDF
-6.1.0 factory images for XIAO ESP32-C3, C5, and C6, attaches the three
-`dipstick-xiao-esp32c*-factory.bin` files to the GitHub release, and deploys the
+6.1.1 factory images for XIAO ESP32-C3, C5, C6, and S3, attaches all four
+`dipstick-xiao-*-factory.bin` files to the GitHub release, and deploys the
 web flasher to [GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 The images are merged with the project's bootloader, partition table, and
 application; the installer selects the matching chip automatically.
+Using `workflow_dispatch` builds and validates the same four factory images,
+packages a trial web flasher, and uploads a downloadable Actions artifact; it
+does not create a release or deploy GitHub Pages.
+The self-hosted Actions runner must be version 2.327.1 or newer for the
+Node.js 24-based actions used by this workflow.
 
-The ESP-IDF 6.1.0 application builds for ESP32-C3, ESP32-C5, and ESP32-C6. A
+For a local release bundle, activate ESP-IDF 6.1.1 to match the workflow and run
+`bash tools/firmware_release.sh`. The script builds each target with an
+isolated build directory and `sdkconfig`, then writes the four factory images
+and a versioned web flasher ZIP to `release-assets/<tag-or-branch>/`. An optional
+output directory can be passed as the script's first argument.
+
+The ESP-IDF 6.1.1 application builds for ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3. A
 separate NanoVNA-H4 firmware build enables its USART1 shell as the UART
 coprocessor link; it must include the changes in
 [PR #443](https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443).
 
 ## Configure and build
 
-Use ESP-IDF 6.1.0 and a module with at least 4 MB flash. From this directory,
+Use ESP-IDF 6.1.1 and a module with at least 4 MB flash. The C5 and S3 targets
+select the 8 MB flash profile; C3 and C6 use the 4 MB profile. From this directory,
 select one target, configure credentials and pins, then build:
 
 ```sh
@@ -89,14 +131,16 @@ idf.py build
 
 The build downloads the latest H4 LCD theme palette from the original
 [NanoVNA-DipStick repository](https://github.com/HamRadioDude/NanoVNA-DipStick)
-and uses it for the WebGUI theme selector and colors. A network connection is
-required for configuration and each build; if upstream is unavailable, the
-build stops instead of silently embedding stale theme colors. H4 screens are
+and uses it for the WebGUI theme selector and colors. If upstream cannot be
+reached, it uses the checked-in snapshot in `tools/h4_themes_fallback.json` so
+the build can continue offline; malformed upstream data still stops the build.
+The snapshot may lag behind upstream until it is refreshed. H4 screens are
 drawn by firmware code rather than separate per-theme image assets.
 
-Repeat with `esp32c5` or `esp32c6` to build those variants. These are the ESP-IDF
-chip targets used by the three XIAO board variants. Fresh configurations use
-the defaults from `sdkconfig.defaults` and the target-specific pin defaults in
+Repeat with `esp32c5`, `esp32c6`, or `esp32s3` to build those variants. These are
+the ESP-IDF chip targets used by the four XIAO board variants. Fresh
+configurations combine `sdkconfig.defaults` with any `sdkconfig.defaults.<target>`
+profile and the target-specific pin defaults in
 `main/Kconfig.projbuild`. The default WebGUI username and password are both
 `dipstick`; the WebGUI offers an optional prompt to change the default login
 after the first login. The Wi-Fi setup access point password also defaults to
@@ -110,6 +154,10 @@ key. The XIAO defaults are:
 | XIAO ESP32-C3 / `esp32c3` | D2 / GPIO4 | D3 / GPIO5 | D1 / GPIO3 | D10 / GPIO10 |
 | XIAO ESP32-C5 / `esp32c5` | D9 / GPIO9 | D10 / GPIO10 | D4 / GPIO23 | D5 / GPIO24 |
 | XIAO ESP32-C6 / `esp32c6` | D9 / GPIO20 | D10 / GPIO18 | D4 / GPIO22 | D5 / GPIO23 |
+| XIAO ESP32-S3 / `esp32s3` | D9 / GPIO8 | D10 / GPIO9 | D4 / GPIO5 | D5 / GPIO6 |
+
+The S3 uses the same XIAO pad labels as the C5; its chip GPIO numbers differ.
+The S3 pin mapping follows [Seeed's XIAO ESP32-S3 pin map](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/).
 
 The UART pins leave the boards' D6/D7 UART0 pins free. On the C3, D2/D3 also
 have JTAG alternate functions; using them for UART means those pins are not
@@ -120,19 +168,74 @@ During ESP32 initialization, the configured control GPIOs are set for normal
 operation: BOOT0 is low and NRST is released. The firmware changes these lines
 when an STM32 reset or boot-mode action is requested.
 
-The fixed partition table reserves two 1.875 MB OTA slots and is intended for
-4 MB flash modules. The generated firmware is `build/nanovna_dipstick_companion.bin`.
+The C3/C6 partition table reserves two 1.875 MiB OTA slots for 4 MB flash
+modules. C5/S3 use a separate 8 MB profile with two 3.875 MiB OTA slots. The
+generated firmware is `build/nanovna_dipstick_companion.bin`.
+
+## Add a new ESP32 board target
+
+Use this checklist when bringing up another ESP32 board. The ESP-IDF target is
+the chip family (for example, `esp32c6`), not necessarily the board's product
+name. Confirm the exact chip and board revision, and make sure the ESP-IDF
+version used by local builds and CI supports that target.
+
+1. **Verify the hardware.** Record the board's flash capacity, PSRAM presence,
+   PSRAM bus mode and speed, USB/serial behavior, and the manufacturer pinout.
+   Identify GPIOs for H4 UART TX/RX and optional STM32 BOOT0/NRST control; check
+   voltage levels, boot-strapping pins, and conflicts with USB or other board
+   functions. Do not infer GPIO numbers from another board that uses the same
+   XIAO pad labels.
+2. **Configure the target.** The shared `sdkconfig.defaults` is used by every
+   target. Add `sdkconfig.defaults.<target>` only for settings that differ,
+   such as flash size, partition-table filename, or supported PSRAM mode and
+   speed. Select or add a partition CSV that matches the actual flash layout
+   and leaves valid OTA slots; do not assume the existing 4 MiB and 8 MiB
+   layouts fit a different capacity. In `main/Kconfig.projbuild`, add
+   target-specific UART and optional STM32-control GPIO defaults only after
+   verifying the board pinout. Keep generic control defaults disabled for
+   unverified boards, and adjust GPIO ranges if the chip requires it.
+3. **Check firmware compatibility.** Review target-specific code and
+   dependencies for supported peripherals, memory/PSRAM assumptions, USB
+   console behavior, and GPIO capabilities. Update capability reporting or
+   feature guards if a feature is unavailable on the new chip.
+4. **Build in an isolated directory.** Activate the intended ESP-IDF version,
+   clear an inherited `IDF_TARGET`, and use a separate build directory and
+   `sdkconfig` for the target:
+
+   ```sh
+   TARGET=esp32xx
+   BUILD_DIR="build-verify-${TARGET}"
+   unset IDF_TARGET
+   idf.py -B "$BUILD_DIR" -D "SDKCONFIG=$BUILD_DIR/sdkconfig" set-target "$TARGET"
+   idf.py -B "$BUILD_DIR" -D "SDKCONFIG=$BUILD_DIR/sdkconfig" build
+   ```
+
+   Verify the generated `sdkconfig` and `CMakeCache.txt` identify the requested
+   target, flash size, and partition profile. Parse the generated partition
+   table and confirm both OTA slots and the application image fit. The build
+   also synchronizes the H4 theme, using the checked-in fallback snapshot if
+   upstream is unreachable. Test serial, WebGUI/API, and boot behavior on the
+   actual board before marking its wiring or features as supported; do not
+   flash it unless installation was explicitly requested.
+5. **Integrate and document it.** Update the board specifications and pin map
+   in this README, plus any relevant wiring or flashing instructions. Add the
+   target to both the build matrix and the explicit factory-image package list
+   in `.github/workflows/release.yml`; update `webflasher/manifest.json` and
+   the board descriptions/wiring in `webflasher/index.html`. Review
+   `tools/esp32/` helpers and extend their target checks only if their reset or
+   flashing procedure is valid for this board. Keep the supported-target list
+   and profile summary in `.junie/skills/esp-idf-build/SKILL.md` in sync.
 
 ## Flash the ESP32 firmware
 
 Use the firmware built for the exact chip variant on your board: `esp32c3`,
-`esp32c5`, or `esp32c6`. The `.bin` file is the ESP32 coprocessor firmware;
+`esp32c5`, `esp32c6`, or `esp32s3`. The `.bin` file is the ESP32 coprocessor firmware;
 it does not update the NanoVNA-H4 firmware.
 
 ### First install or recovery over USB
 
-With ESP-IDF 6.1.0 activated, from this directory configure and build for the
-board's target (replace `esp32c3` with `esp32c5` or `esp32c6` as appropriate):
+With ESP-IDF 6.1.1 activated, from this directory configure and build for the
+board's target (replace `esp32c3` with `esp32c5`, `esp32c6`, or `esp32s3` as appropriate):
 
 ```sh
 idf.py set-target esp32c3
@@ -145,7 +248,7 @@ default to `dipstick`; change the AP password there if desired. Set the UART
 pins to match the board. Connect the board using a USB data cable and identify its
 serial port (for example, `/dev/ttyACM0` or `/dev/ttyUSB0` on Linux,
 `/dev/cu.usbmodem*` on macOS, or `COM3` on Windows). Then flash and open the
-serial monitor. For XIAO ESP32-C3/C6, use the standard command:
+serial monitor. For XIAO ESP32-C3/C6/S3, use the standard command:
 
 ```sh
 idf.py -p PORT flash monitor
@@ -161,7 +264,7 @@ partition table and application, then requests a full watchdog reset:
 bash tools/esp32/flash_xiao_c5_usb.sh PORT
 ```
 
-Run it from this repository's root with ESP-IDF 6.1.0 activated and replace `PORT` with the
+Run it from this repository's root with ESP-IDF 6.1.1 activated and replace `PORT` with the
 actual port. Release the board's BOOT button and ensure GPIO9 is not held low
 externally. If automatic download mode fails, follow the board vendor's
 BOOT/RESET procedure. Do not select a build made for a different ESP32 variant.
@@ -190,16 +293,6 @@ WebGUI account, expand **ESP32 firmware OTA**, choose the `.bin` file, and confi
 restart**. The device writes the image to the inactive OTA slot, validates it,
 switches boot slots, and restarts; reconnect to the AP when it comes back.
 
-The [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
-also provides OTA from its **Wi-Fi firmware update (OTA)** section.
-Enter `http://dipstick.local/` (or the device's address), use the WebGUI login
-and password, and select the raw application `.bin` for the matching ESP32
-variant. The browser may ask permission to access the local network. CORS does
-not restrict the web page's origin, so the flasher works from changing domains
-or local IP addresses; device login is still required. OTA uses plain HTTP, so
-use it only on a trusted network. Firmware releases predating this integration
-must first be updated once through the device WebGUI or USB.
-
 The authenticated REST equivalent sends the raw application image (not a
 bootloader or merged flash image) to `/api/v1/ota`:
 
@@ -212,7 +305,8 @@ curl --fail-with-body --show-error \
 ```
 
 Use the session `TOKEN` obtained from `/api/v1/auth/login`; do not commit or
-share it. Each OTA slot is 1.875 MiB, so the application image must fit.
+share it. Each OTA slot is 1.875 MiB on C3/C6 and 3.875 MiB on C5/S3, so the
+application image must fit the board's slot.
 OTA is plain HTTP on the private AP, not TLS: do not expose the AP or API to an
 untrusted network. If the app is not running, the wrong target was installed,
 or OTA cannot connect, recover over USB using the steps above. A change to the
@@ -266,7 +360,13 @@ session token private.
 
 ### Tested wiring: NanoVNA-H4 and XIAO ESP32-C3/C5/C6
 
-The defaults follow Seeed's official pin maps for the [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/), [XIAO ESP32-C5](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/), and [XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). They avoid each board's boot-strapping pins and keep D6/D7 UART0 free. The C3 uses D1 and D10 for STM32 control; C5 and C6 use D4 and D5.
+The defaults follow Seeed's official pin maps for the [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/), [XIAO ESP32-C5](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/), and [XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). They avoid each board's boot-strapping pins and keep D6/D7 UART0 free. The C3 uses D1 and D10 for STM32 control; C5 and C6 use D4 and D5. The S3 defaults use the same pad labels as C5 (D9/D10 for UART and D4/D5 for STM32 controls), with the S3-specific GPIO mapping shown above; the S3 assembly has not been hardware-tested here.
+
+Photos of the tested assembly, showing the XIAO connected to the NanoVNA-H4:
+
+![Front view of the XIAO ESP32 connected to the NanoVNA-H4](webflasher/assets/nanovna-xiao-wiring-front.png)
+
+![Back view of the XIAO ESP32 connected to the NanoVNA-H4](webflasher/assets/nanovna-xiao-wiring-back.png)
 
 | Signal | NanoVNA-H4 / STM32F303 | XIAO ESP32-C3 | XIAO ESP32-C5 | XIAO ESP32-C6 | Connection |
 | --- | --- | --- | --- | --- | --- |
@@ -288,32 +388,30 @@ tested assembly's existing power arrangement. Never apply 5 V to a GPIO.
 For browser-based installation and illustrated wiring instructions, see the
 [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 
-## ESP-IDF 6.1.0 build diagnostics
+## ESP-IDF 6.1.1 build diagnostics
 
-Clean builds for ESP32-C3, ESP32-C5, and ESP32-C6 succeed. The remaining
-configuration notices and CMake warnings originate in ESP-IDF under
-`$IDF_PATH/components`, not in this project:
+Clean builds for ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 succeed. The
+remaining notices originate in ESP-IDF under `$IDF_PATH/components`: Kconfig
+hex-literal deprecations and Bluedroid choice-symbol warnings; CMake also warns
+about private include dependencies between `esp_wifi` and `wpa_supplicant`.
 
-- Kconfig bool defaults written as `0`: `components/bt/host/nimble/Kconfig.in:1428`
-  and `components/fatfs/Kconfig:240,245`.
-- Deprecated hex literal `0` without a `0x` prefix:
-  `components/bootloader/Kconfig.projbuild:383,423`,
-  `components/bt/common/Kconfig.in:136`,
-  `components/bt/host/nimble/Kconfig.in:1023`,
-  `components/bt/controller/esp32c3/Kconfig.in:652`,
-  `components/esp_hw_support/lowpower/port/esp32p4/Kconfig.p4_rev3_mspi_workaround:6`,
-  `components/esp_mm/Kconfig:20`, and `components/openthread/Kconfig:106`.
-- ESP32-C3 duplicate Bluetooth rename mappings:
-  `components/bt/sdkconfig.rename.esp32c3:4-5`.
-- CMake private-include ownership checks in
-  `tools/cmake/component_validation.cmake:106,130` report cross-use between
-  `components/esp_wifi/wifi_apps/{roaming_app/include,roaming_app/src,include/apps_private}`
-  and `components/wpa_supplicant/{src,esp_supplicant/src}`.
-
-These are upstream diagnostics; the project does not patch ESP-IDF or suppress
-them globally.
+These are upstream diagnostics; the project does not patch ESP-IDF or suppress them globally.
 
 ## H4 UART connection
+
+After startup, the ESP32 sends one status command to H4 and sends another only
+when a reported value changes. Its format is
+`dtapi status connected <wifi-mode> <ssid-hex> <rssi-percent> <bt-status> <bt-state> <serial-state> <serial-source> <webgui-ip>`.
+SSID bytes are lowercase hexadecimal (or `-` when no station is connected);
+RSSI uses 20% buckets: below -90 dBm is 0%, -90/-80/-70/-60 dBm start the
+20/40/60/80% buckets, and -50 dBm or stronger is 100%. Serial is marked busy
+only while an H4 command is being processed; sources are `webgui`, `tcp`,
+`usb`, or `none` while idle. The current Companion does not initialize
+Bluetooth, so it reports `disabled not_initialized`.
+
+This repository implements only the ESP32 sender. The H4 firmware must also
+implement the `dtapi status` receiver to accept and display this command; the
+current H4 DTAPI command set does not include that receiver yet.
 
 Build the companion H4 image from the root of the
 [NanoVNA-DipStick repository](https://github.com/RobertRupa/NanoVNA-DipStick):
@@ -332,11 +430,11 @@ configuration keeps its current USB/Serial selection.
 
 Connect common ground and cross the 3.3 V UART lines:
 
-| NanoVNA-H4 / STM32F303 | XIAO ESP32-C3 | XIAO ESP32-C5 | XIAO ESP32-C6 |
-| --- | --- | --- | --- |
-| USART1 TX, PA9 | D2 / GPIO4 (RX) | D9 / GPIO9 (RX) | D9 / GPIO20 (RX) |
-| USART1 RX, PA10 | D3 / GPIO5 (TX) | D10 / GPIO10 (TX) | D10 / GPIO18 (TX) |
-| GND | GND | GND | GND |
+| NanoVNA-H4 / STM32F303 | XIAO ESP32-C3 | XIAO ESP32-C5 | XIAO ESP32-C6 | XIAO ESP32-S3 |
+| --- | --- | --- | --- | --- |
+| USART1 TX, PA9 | D2 / GPIO4 (RX) | D9 / GPIO9 (RX) | D9 / GPIO20 (RX) | D9 / GPIO8 (RX) |
+| USART1 RX, PA10 | D3 / GPIO5 (TX) | D10 / GPIO10 (TX) | D10 / GPIO18 (TX) | D10 / GPIO9 (TX) |
+| GND | GND | GND | GND | GND |
 
 PA9 and PA10 are the USART1 alternate-function pins in the H4 board definition;
 check that the corresponding MCU pads are accessible on the specific unit.

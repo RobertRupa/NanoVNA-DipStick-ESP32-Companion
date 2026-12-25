@@ -2,6 +2,7 @@
 
 import argparse
 import html
+import http.client
 import json
 import re
 import sys
@@ -14,6 +15,7 @@ SOURCE_URL = (
     "https://raw.githubusercontent.com/HamRadioDude/NanoVNA-DipStick/"
     "main/vna_modules/dt_screens.c"
 )
+FALLBACK_THEMES_PATH = Path(__file__).resolve().with_name("h4_themes_fallback.json")
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
 THEME_FIELDS = (
     "bg",
@@ -56,23 +58,50 @@ def parse_themes(source):
     themes = []
     for entry_match in THEME_ENTRY_RE.finditer(table_match.group(1)):
         name, entry_body = entry_match.groups()
-        if not THEME_NAME_RE.fullmatch(name):
-            raise ValueError(f"unsupported H4 theme name: {name!r}")
-
         rgb_values = [tuple(map(int, rgb)) for rgb in RGB_RE.findall(entry_body)]
-        if len(rgb_values) != len(THEME_FIELDS):
-            raise ValueError(
-                f"theme {name!r} has {len(rgb_values)} colors; "
-                f"expected {len(THEME_FIELDS)}"
-            )
-        if any(channel < 0 or channel > 255 for rgb in rgb_values for channel in rgb):
-            raise ValueError(f"theme {name!r} contains a color channel outside 0-255")
-
-        colors = dict(zip(THEME_FIELDS, rgb_values))
-        themes.append({"name": name, "colors": colors})
+        themes.append(_validated_theme(name, rgb_values))
 
     if not themes:
         raise ValueError("the dt_themes table contains no themes")
+    return themes
+
+
+def _validated_theme(name, rgb_values):
+    if not isinstance(name, str) or not THEME_NAME_RE.fullmatch(name):
+        raise ValueError(f"unsupported H4 theme name: {name!r}")
+    if len(rgb_values) != len(THEME_FIELDS):
+        raise ValueError(
+            f"theme {name!r} has {len(rgb_values)} colors; "
+            f"expected {len(THEME_FIELDS)}"
+        )
+    if any(
+        type(channel) is not int or channel < 0 or channel > 255
+        for rgb in rgb_values
+        for channel in rgb
+    ):
+        raise ValueError(f"theme {name!r} contains an invalid color channel")
+
+    return {"name": name, "colors": dict(zip(THEME_FIELDS, rgb_values))}
+
+
+def parse_fallback_themes(path):
+    fallback = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(fallback, list) or not fallback:
+        raise ValueError("local H4 theme snapshot must be a non-empty list")
+
+    themes = []
+    for theme in fallback:
+        if not isinstance(theme, dict) or set(theme) != {"name", "colors"}:
+            raise ValueError("local H4 theme snapshot has an invalid theme entry")
+        colors = theme["colors"]
+        if not isinstance(colors, dict) or set(colors) != set(THEME_FIELDS):
+            raise ValueError(f"local H4 theme {theme.get('name')!r} has invalid colors")
+
+        rgb_values = [colors[field] for field in THEME_FIELDS]
+        if any(not isinstance(rgb, list) or len(rgb) != 3 for rgb in rgb_values):
+            raise ValueError(f"local H4 theme {theme.get('name')!r} has invalid RGB values")
+        themes.append(_validated_theme(theme["name"], rgb_values))
+
     return themes
 
 
@@ -141,6 +170,19 @@ def download_source():
     return source.decode("utf-8")
 
 
+def load_themes():
+    try:
+        return parse_themes(download_source()), "upstream main"
+    except (http.client.HTTPException, OSError, urllib.error.URLError) as error:
+        themes = parse_fallback_themes(FALLBACK_THEMES_PATH)
+        print(
+            f"Upstream H4 theme download unavailable ({error}); "
+            "using local fallback snapshot.",
+            file=sys.stderr,
+        )
+        return themes, "local fallback snapshot"
+
+
 def write_if_changed(output_path, content):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.exists() and output_path.read_text(encoding="utf-8") == content:
@@ -164,7 +206,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        themes = parse_themes(download_source())
+        themes, source = load_themes()
         template = args.template.read_text(encoding="utf-8")
         changed = write_if_changed(args.output, render_template(template, themes))
     except (OSError, UnicodeError, ValueError, urllib.error.URLError) as error:
@@ -172,7 +214,7 @@ def main(argv=None):
         return 1
 
     status = "updated" if changed else "already current"
-    print(f"WebGUI H4 themes {status} ({len(themes)} themes from upstream main).")
+    print(f"WebGUI H4 themes {status} ({len(themes)} themes from {source}).")
     return 0
 
 

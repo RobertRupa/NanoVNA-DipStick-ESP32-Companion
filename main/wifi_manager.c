@@ -554,12 +554,61 @@ void wifi_manager_get_status(wifi_manager_status_t *status)
   if (status == NULL)
     return;
 
+  memset(status, 0, sizeof(*status));
+  bool ap_active;
   portENTER_CRITICAL(&status_lock);
   status->state = current_state;
   status->configured = has_saved_credentials;
   strlcpy(status->ssid, configured_ssid, sizeof(status->ssid));
   strlcpy(status->ip, current_ip, sizeof(status->ip));
+  ap_active = access_point_active;
   portEXIT_CRITICAL(&status_lock);
+
+  wifi_mode_t mode = WIFI_MODE_NULL;
+  bool mode_available = esp_wifi_get_mode(&mode) == ESP_OK;
+  if (mode_available) {
+    switch (mode) {
+      case WIFI_MODE_AP:
+        strlcpy(status->mode, "AP", sizeof(status->mode));
+        break;
+      case WIFI_MODE_STA:
+        strlcpy(status->mode, "STA", sizeof(status->mode));
+        break;
+      case WIFI_MODE_APSTA:
+        strlcpy(status->mode, "AP+STA", sizeof(status->mode));
+        break;
+      case WIFI_MODE_NULL:
+        strlcpy(status->mode, "OFF", sizeof(status->mode));
+        break;
+      default: strlcpy(status->mode, "unknown", sizeof(status->mode)); break;
+    }
+  } else {
+    strlcpy(status->mode, "unknown", sizeof(status->mode));
+  }
+
+  if (mode_available && status->state == WIFI_MANAGER_STATE_CONNECTED &&
+      (mode == WIFI_MODE_STA || mode == WIFI_MODE_APSTA)) {
+    wifi_ap_record_t ap_record = {0};
+    if (esp_wifi_sta_get_ap_info(&ap_record) == ESP_OK) {
+      size_t ssid_length = 0;
+      while (ssid_length < sizeof(ap_record.ssid) &&
+             ap_record.ssid[ssid_length] != '\0')
+        ssid_length++;
+      memcpy(status->connected_ssid, ap_record.ssid, ssid_length);
+      status->connected_ssid[ssid_length] = '\0';
+      status->rssi = ap_record.rssi;
+      status->station_connected = true;
+    }
+  }
+
+  if (status->state == WIFI_MANAGER_STATE_CONNECTED && status->ip[0] != '\0') {
+    strlcpy(status->webgui_ip, status->ip, sizeof(status->webgui_ip));
+  } else if (ap_active && ap_netif != NULL) {
+    esp_netif_ip_info_t ip_info;
+    if (esp_netif_get_ip_info(ap_netif, &ip_info) == ESP_OK)
+      snprintf(status->webgui_ip, sizeof(status->webgui_ip), IPSTR,
+               IP2STR(&ip_info.ip));
+  }
 }
 
 bool wifi_manager_access_point_active(void)

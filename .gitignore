@@ -1,5 +1,7 @@
 .idea/
-.junie/
+.junie/*
+!.junie/skills/
+!.junie/skills/**
 build/
 build-*/
 build_*

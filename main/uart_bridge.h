@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -12,7 +13,11 @@ typedef enum {
   UART_BRIDGE_SOURCE_HTTP,
   UART_BRIDGE_SOURCE_USB,
   UART_BRIDGE_SOURCE_TCP,
+  UART_BRIDGE_SOURCE_STATUS,
 } uart_bridge_source_t;
+
+typedef void (*uart_bridge_activity_callback_t)(void *context, bool busy,
+                                                uart_bridge_source_t source);
 
 esp_err_t uart_bridge_init(void);
 esp_err_t uart_bridge_command(const char *command, char *response,
@@ -21,6 +26,11 @@ esp_err_t uart_bridge_console_command(const char *command, char *response,
                                       size_t response_size,
                                       uint32_t timeout_ms,
                                       uart_bridge_source_t source);
+esp_err_t uart_bridge_status_command(const char *command,
+                                     uint32_t timeout_ms);
+void uart_bridge_get_activity(bool *busy, uart_bridge_source_t *source);
+void uart_bridge_set_activity_callback(
+    uart_bridge_activity_callback_t callback, void *context);
 esp_err_t uart_bridge_console_read(uint64_t after, uint8_t *buffer,
                                    size_t capacity, size_t *length,
                                    uint64_t *next_cursor);

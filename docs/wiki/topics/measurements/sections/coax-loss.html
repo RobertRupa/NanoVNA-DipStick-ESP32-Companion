@@ -1,0 +1,12 @@
+<section id="straty-kabla" aria-labelledby="straty-kabla-title">
+  <h2 id="straty-kabla-title">5. Measuring coaxial cable loss with the NanoVNA-H4</h2>
+  <aside class="safety" role="note"><strong>Warning:</strong> both NanoVNA ports must be disconnected from transmitters and DC voltage sources. Check your device manual, frequency range, and permitted signal levels.</aside>
+  <p>The most direct way to measure a cable's insertion loss is S21: the signal travels through the cable from port 1 to port 2. The result covers the complete path between calibration planes, so it may include connectors and adapters as well as the cable itself.<sup><a href="#src-uf" aria-label="Source: NanoVNA measurement guide">[4]</a></sup></p>
+  <ol>
+    <li><strong>Choose the band and measurement path.</strong> Measure or consult the cable datasheet for the frequencies of interest. Set the sweep range and keep the same test leads and adapters connected during calibration and measurement.</li>
+    <li><strong>Perform a two-port calibration.</strong> Follow the menu and the instructions for your firmware: S11 calibration uses OPEN, SHORT, and LOAD, while S21 requires a THRU connection between the ports. Perform ISOLATION as well if your setup and procedure require it. Calibration planes should be at the ends of the fixtures where the cable will connect.</li>
+    <li><strong>Connect the cable between the ports.</strong> Set the S21 trace to LogMag, run a sweep, and read markers at the frequencies of interest. If S21 is −2.3 dB, the path has approximately 2.3 dB of one-way insertion loss; do not divide this value by two. Approximate loss per unit length is −S21 [dB] / length, after subtracting or accounting for fixture losses.</li>
+    <li><strong>Evaluate the result and check reflections.</strong> Compare the measurement with the datasheet for the same model, length, and frequency. A large difference may be caused by damage, moisture, connectors, adapters, or calibration error. You can also measure S11 with a suitable 50 Ω load at the far end; there is no single SWR threshold that determines the condition of every cable.</li>
+  </ol>
+  <p>Before measuring, confirm that calibration is active, connections are sound, and cable length uses the expected units. Do not compare a result with catalog loss without accounting for length, connectors, and tolerances. One-port methods using an open or shorted cable end are approximations and do not replace an S21 measurement when both ports are available.</p>
+</section>
