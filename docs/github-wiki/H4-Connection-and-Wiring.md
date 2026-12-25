@@ -1,0 +1,124 @@
+# H4 connection, wiring and serial
+
+## NanoVNA-H4 (STM32) reset, boot and ESP32 module control
+
+When the BOOT0 and NRST GPIOs are configured, the authenticated WebGUI and REST
+API can restart the STM32F303 into its flash application or select system-memory
+boot mode. Use **Restart STM32 (H4 application)** for a normal reboot. The H4
+firmware has an **Enable ESP32 module** toggle under **Settings**, enabled by
+default and saved across restarts. Disabling it holds the ESP32 EN line in reset;
+enabling it releases reset and starts the coprocessor. This controls its reset
+line, not its power supply.
+
+The STM32 firmware update section uploads a raw STM32F303 `.bin` or DfuSe
+`.dfu` image from the ESP32 to the H4 over USART. The WebGUI validates the
+DfuSe structure and CRC, then preserves its segment addresses. The updater
+requires configured BOOT0 and NRST controls; the ROM bootloader and flash size
+are checked before erasing, bytes outside image segments and the final 8 KiB
+are preserved, and every affected page is read back and verified. Keep both
+boards powered throughout the update. If programming fails after erase begins,
+the STM32 stays in its ROM bootloader so the image can be retried. `/api/v1/ota`
+continues to update only the ESP32.
+
+The confirmed H4 test target uses a 256 KiB flash map, configured by
+`CONFIG_DIPSTICK_STM32_FLASH_SIZE_KB=256`; the updater logs both this override
+and the size reported by the STM32 ROM. This is an explicit hardware setting,
+not an automatic conversion of the ROM value. For a different H4, verify its
+flash capacity before using the override; set the option to `0` to use ROM
+auto-detection or to `128` for a verified 128 KiB unit.
+
+## TCP Serial console
+
+The **Serial** settings panel can enable a TCP console shared with the STM32
+UART. TCP is disabled by default; when enabled, the port is configurable from
+1024 through 65535. Session-token authentication is enabled by default and can
+be toggled in the same panel. With authentication enabled, connect to the
+configured port and send `AUTH <session token>` as the first line, using the
+current WebGUI session token shown in **Serial** settings. Then send supported
+H4 console commands as newline-terminated ASCII lines and read their console
+responses. Commands outside the console allowlist are rejected.
+
+This interface lets compatible external applications or add-on hardware
+control the H4 by acting as clients for its supported console command format.
+It is not an unrestricted raw TCP-to-UART bridge. Only one TCP client is served
+at a time; additional connections are closed while that client is active.
+TCP is unencrypted, including the session-token handshake, so use it only on a
+trusted network and do not expose the port to the public internet. Keep the
+session token private.
+
+## Tested wiring: NanoVNA-H4 and XIAO ESP32-C3/C5/C6
+
+The defaults follow Seeed's official pin maps for the [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/), [XIAO ESP32-C5](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/), and [XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). They avoid each board's boot-strapping pins and keep D6/D7 UART0 free. The C3 uses D1 and D10 for STM32 control; C5 and C6 use D4 and D5. The S3 defaults use the same pad labels as C5 (D9/D10 for UART and D4/D5 for STM32 controls), with the S3-specific GPIO mapping shown above; the S3 assembly has not been hardware-tested here.
+
+Photos of the tested assembly, showing the XIAO connected to the NanoVNA-H4:
+
+![Front view of the XIAO ESP32 connected to the NanoVNA-H4](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/webflasher/assets/nanovna-xiao-wiring-front.png)
+
+![Back view of the XIAO ESP32 connected to the NanoVNA-H4](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/webflasher/assets/nanovna-xiao-wiring-back.png)
+
+| Signal | NanoVNA-H4 / STM32F303 | XIAO ESP32-C3 | XIAO ESP32-C5 | XIAO ESP32-C6 | Connection |
+| --- | --- | --- | --- | --- | --- |
+| UART H4 → ESP32 | USART1 TX, PA9 | D2 / GPIO4 (RX) | D9 / GPIO9 (RX) | D9 / GPIO20 (RX) | Crossed 3.3 V UART |
+| UART ESP32 → H4 | USART1 RX, PA10 | D3 / GPIO5 (TX) | D10 / GPIO10 (TX) | D10 / GPIO18 (TX) | Crossed 3.3 V UART |
+| STM32 boot select | BOOT0 | D1 / GPIO3 | D4 / GPIO23 | D4 / GPIO22 | Direct connection; no added series resistor or pull-down |
+| STM32 reset control | NRST | D10 / GPIO10 | D5 / GPIO24 | D5 / GPIO23 | Direct connection; firmware uses active-low open-drain GPIO |
+| ESP32 start/reset | PA4 | XIAO EN | XIAO EN | XIAO EN | Direct connection |
+| Common reference | GND | GND | GND | GND | Direct connection |
+
+The table describes the direct signal wiring used by the tested assembly; no
+external series resistors, added pull resistors, or transistor stages are
+inserted between these pins. The firmware uses an active-low open-drain GPIO
+for NRST and selects BOOT0 before pulsing NRST to enter the STM32 bootloader.
+This pinout documents the tested H4/XIAO setup, not a generic interface for
+other boards or revisions. It describes signal connections only; follow the
+tested assembly's existing power arrangement. Never apply 5 V to a GPIO.
+
+For browser-based installation and illustrated wiring instructions, see the
+[web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
+
+## H4 UART connection
+
+After startup, the ESP32 sends an initial status command and sends another when
+a reported value changes. The command is a CR-terminated line; its exact field
+semantics, example, signal thresholds, and receiver limitation are documented
+in [the ESP32-to-H4 status protocol specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
+
+This repository implements only the ESP32 sender. The H4 firmware must also
+implement the `dtapi status` receiver to accept and display this command; the
+current H4 DTAPI command set does not include that receiver yet.
+
+Build the companion H4 image from the root of the
+[NanoVNA-DipStick repository](https://github.com/RobertRupa/NanoVNA-DipStick):
+
+```sh
+make TARGET=F303 ESP32=1
+```
+
+On the H4, open **Settings → Serial** and press **CHANGE** until the
+value reads **Serial**. This switches the console to USART1 and saves the
+selection; choose **USB** to return to the H4 USB console. The ESP32 defaults to
+115200 baud; the WebGUI can select 9600, 19200, 38400, 57600, or 115200 baud
+until the ESP32 restarts. Set both ends to the same rate. A fresh H4
+configuration in this build selects Serial by default; an existing saved
+configuration keeps its current USB/Serial selection.
+
+Connect common ground and cross the 3.3 V UART lines:
+
+| NanoVNA-H4 / STM32F303 | XIAO ESP32-C3 | XIAO ESP32-C5 | XIAO ESP32-C6 | XIAO ESP32-S3 |
+| --- | --- | --- | --- | --- |
+| USART1 TX, PA9 | D2 / GPIO4 (RX) | D9 / GPIO9 (RX) | D9 / GPIO20 (RX) | D9 / GPIO8 (RX) |
+| USART1 RX, PA10 | D3 / GPIO5 (TX) | D10 / GPIO10 (TX) | D10 / GPIO18 (TX) | D10 / GPIO9 (TX) |
+| GND | GND | GND | GND | GND |
+
+PA9 and PA10 are the USART1 alternate-function pins in the H4 board definition;
+check that the corresponding MCU pads are accessible on the specific unit.
+Do not connect 5 V UART signals. For BOOT0, NRST and the H4-to-ESP32 EN
+control wiring, see [the tested pinout](H4-Connection-and-Wiring#tested-wiring-nanovna-h4-and-xiao-esp32-c3c5c6).
+
+ESP32 UART transactions are serialized through a dedicated worker and queue,
+so HTTP/H4 request tasks do not read or write the STM32 UART directly. The
+worker is pinned to core 1 on dual-core ESP32-C5; ESP32-C3 and ESP32-C6 have one
+CPU core, so they use the same worker task on core 0 rather than a separate
+physical CPU. Router connection attempts scan all channels and prefer the
+strongest matching AP, retry transient disconnects up to three times, and
+report authentication/security failures separately from DHCP timeouts.
