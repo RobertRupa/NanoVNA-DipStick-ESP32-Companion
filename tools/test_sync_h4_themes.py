@@ -1,6 +1,10 @@
+import io
 import sys
 import unittest
+import urllib.error
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import patch
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,6 +28,35 @@ const dt_theme_t dt_themes[2] = {
 
 
 class SyncH4ThemesTest(unittest.TestCase):
+    def test_local_fallback_snapshot_has_all_theme_colors(self):
+        themes = sync_h4_themes.parse_fallback_themes(
+            sync_h4_themes.FALLBACK_THEMES_PATH
+        )
+
+        self.assertEqual(
+            [theme["name"] for theme in themes],
+            ["DT", "NIGHT", "DAY", "PHOSPHOR", "CB SAFE"],
+        )
+        self.assertEqual(set(themes[0]["colors"]), set(sync_h4_themes.THEME_FIELDS))
+
+    def test_uses_local_fallback_when_upstream_is_unavailable(self):
+        stderr = io.StringIO()
+        with patch.object(
+            sync_h4_themes,
+            "download_source",
+            side_effect=urllib.error.URLError("offline"),
+        ), redirect_stderr(stderr):
+            themes, source = sync_h4_themes.load_themes()
+
+        self.assertEqual(source, "local fallback snapshot")
+        self.assertEqual(len(themes), 5)
+        self.assertIn("using local fallback snapshot", stderr.getvalue())
+
+    def test_does_not_use_fallback_for_invalid_upstream_data(self):
+        with patch.object(sync_h4_themes, "download_source", return_value="invalid"):
+            with self.assertRaisesRegex(ValueError, "could not find the dt_themes"):
+                sync_h4_themes.load_themes()
+
     def test_parses_theme_names_and_all_rgb_fields(self):
         themes = sync_h4_themes.parse_themes(THEME_SOURCE)
 

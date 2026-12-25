@@ -12,7 +12,7 @@ Use this skill when configuring, compiling, or checking firmware build artifacts
 - Supported XIAO targets are `esp32c3`, `esp32c5`, `esp32c6`, and `esp32s3`.
 - C3/C6 use 4 MiB flash and `partitions.csv` with two `0x1E0000` OTA slots. C5/S3 use 8 MiB flash and `partitions_8mb.csv` with two `0x3E0000` OTA slots.
 - The README and `.github/workflows/release.yml` use ESP-IDF 6.1.1, and all four supported targets have been verified with that version. Follow the version required by the task and report any intentional mismatch rather than silently changing either source.
-- `idf.py build` runs the H4 theme synchronization from `main/CMakeLists.txt`; it needs network access and should fail visibly if the upstream theme source is unavailable.
+- `idf.py build` runs the H4 theme synchronization from `main/CMakeLists.txt`; it fetches upstream when reachable and uses `tools/h4_themes_fallback.json` if the network is unavailable. Invalid upstream data or an invalid local snapshot must still fail visibly.
 - When adding a board, follow the README's **Add a new ESP32 board target** checklist. In particular, keep the target profile, verified GPIO defaults, release matrix and factory-image package list, web flasher manifest, and this supported-target summary in sync.
 
 ## Workflow
@@ -45,4 +45,4 @@ Use this skill when configuring, compiling, or checking firmware build artifacts
 - Do not flash from this skill unless the user separately requested a flash operation.
 - Do not assume an existing build directory is correctly configured from its name; inspect its `sdkconfig` and `flash_args` first. In particular, do not use an old 4 MiB C5 build for an 8 MiB board.
 - Prefer a new isolated build directory over deleting or cleaning an existing build. Only run `idf.py fullclean` after confirming the selected build directory is disposable.
-- Do not suppress a failed theme sync or proceed using stale generated theme data.
+- Do not suppress invalid theme data or proceed using stale generated theme data; the checked-in snapshot is the explicit fallback for network errors only.

@@ -129,9 +129,10 @@ idf.py build
 
 The build downloads the latest H4 LCD theme palette from the original
 [NanoVNA-DipStick repository](https://github.com/HamRadioDude/NanoVNA-DipStick)
-and uses it for the WebGUI theme selector and colors. A network connection is
-required for configuration and each build; if upstream is unavailable, the
-build stops instead of silently embedding stale theme colors. H4 screens are
+and uses it for the WebGUI theme selector and colors. If upstream cannot be
+reached, it uses the checked-in snapshot in `tools/h4_themes_fallback.json` so
+the build can continue offline; malformed upstream data still stops the build.
+The snapshot may lag behind upstream until it is refreshed. H4 screens are
 drawn by firmware code rather than separate per-theme image assets.
 
 Repeat with `esp32c5`, `esp32c6`, or `esp32s3` to build those variants. These are
@@ -210,10 +211,10 @@ version used by local builds and CI supports that target.
    Verify the generated `sdkconfig` and `CMakeCache.txt` identify the requested
    target, flash size, and partition profile. Parse the generated partition
    table and confirm both OTA slots and the application image fit. The build
-   also synchronizes the H4 theme and therefore requires network access. Test
-   serial, WebGUI/API, and boot behavior on the actual board before marking its
-   wiring or features as supported; do not flash it unless installation was
-   explicitly requested.
+   also synchronizes the H4 theme, using the checked-in fallback snapshot if
+   upstream is unreachable. Test serial, WebGUI/API, and boot behavior on the
+   actual board before marking its wiring or features as supported; do not
+   flash it unless installation was explicitly requested.
 5. **Integrate and document it.** Update the board specifications and pin map
    in this README, plus any relevant wiring or flashing instructions. Add the
    target to both the build matrix and the explicit factory-image package list
