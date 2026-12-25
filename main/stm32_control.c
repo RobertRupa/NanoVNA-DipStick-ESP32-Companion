@@ -13,6 +13,20 @@ static bool control_enabled;
 static bool control_gpios_initialized;
 #endif
 
+#if CONFIG_DIPSTICK_STM32_NRST_ACTIVE_LOW
+#define STM32_NRST_ASSERT_LEVEL 0
+#define STM32_NRST_RELEASE_LEVEL 1
+#define STM32_NRST_GPIO_MODE GPIO_MODE_OUTPUT_OD
+#define STM32_NRST_PULLUP GPIO_PULLUP_ENABLE
+#else
+#define STM32_NRST_ASSERT_LEVEL 1
+#define STM32_NRST_RELEASE_LEVEL 0
+#define STM32_NRST_GPIO_MODE GPIO_MODE_OUTPUT
+#define STM32_NRST_PULLUP GPIO_PULLUP_DISABLE
+#endif
+
+static esp_err_t initialize_control_gpios(void);
+
 bool stm32_control_available(void)
 {
   return control_enabled;
@@ -38,13 +52,20 @@ esp_err_t stm32_control_init(void)
     return ESP_ERR_INVALID_ARG;
   }
 
+  esp_err_t err = initialize_control_gpios();
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to initialize STM32 control GPIOs: %s",
+             esp_err_to_name(err));
+    return err;
+  }
+
   control_mutex = xSemaphoreCreateMutex();
   if (control_mutex == NULL)
     return ESP_ERR_NO_MEM;
 
   control_enabled = true;
   ESP_LOGI(TAG,
-           "STM32 BOOT0/NRST control available on GPIO%d/GPIO%d; pins remain untouched until requested",
+           "STM32 BOOT0/NRST control available on GPIO%d/GPIO%d",
            boot0_gpio, nrst_gpio);
   return ESP_OK;
 }
@@ -59,27 +80,36 @@ static esp_err_t initialize_control_gpios(void)
   const gpio_num_t nrst_gpio = CONFIG_DIPSTICK_STM32_NRST_GPIO;
   esp_err_t err = gpio_set_level(boot0_gpio, 0);
   if (err == ESP_OK)
-    err = gpio_set_level(nrst_gpio, 0);
+    err = gpio_set_level(nrst_gpio, STM32_NRST_RELEASE_LEVEL);
   if (err != ESP_OK)
     return err;
 
-  const gpio_config_t config = {
-    .pin_bit_mask = (1ULL << boot0_gpio) | (1ULL << nrst_gpio),
+  const gpio_config_t boot0_config = {
+    .pin_bit_mask = 1ULL << boot0_gpio,
     .mode = GPIO_MODE_OUTPUT,
     .pull_up_en = GPIO_PULLUP_DISABLE,
+    .pull_down_en = GPIO_PULLDOWN_ENABLE,
+    .intr_type = GPIO_INTR_DISABLE,
+  };
+  const gpio_config_t nrst_config = {
+    .pin_bit_mask = 1ULL << nrst_gpio,
+    .mode = STM32_NRST_GPIO_MODE,
+    .pull_up_en = STM32_NRST_PULLUP,
     .pull_down_en = GPIO_PULLDOWN_DISABLE,
     .intr_type = GPIO_INTR_DISABLE,
   };
-  err = gpio_config(&config);
+  err = gpio_config(&boot0_config);
+  if (err == ESP_OK)
+    err = gpio_config(&nrst_config);
   if (err != ESP_OK)
     return err;
 
-  /* The NPN drivers are inactive at low GPIO levels; release both STM32 pins. */
+  /* Leave the STM32 in its application mode with NRST released. */
   err = gpio_set_level(boot0_gpio, 0);
   if (err == ESP_OK)
-    err = gpio_set_level(nrst_gpio, 0);
+    err = gpio_set_level(nrst_gpio, STM32_NRST_RELEASE_LEVEL);
   if (err != ESP_OK) {
-    gpio_set_level(nrst_gpio, 0);
+    gpio_set_level(nrst_gpio, STM32_NRST_RELEASE_LEVEL);
     gpio_set_level(boot0_gpio, 0);
     return err;
   }
@@ -102,24 +132,23 @@ static esp_err_t reset_stm32(bool enter_bootloader)
   const gpio_num_t nrst_driver_gpio = CONFIG_DIPSTICK_STM32_NRST_GPIO;
   esp_err_t err = initialize_control_gpios();
   if (err == ESP_OK)
+    err = gpio_set_level(nrst_driver_gpio, STM32_NRST_ASSERT_LEVEL);
+  if (err == ESP_OK) {
     err = gpio_set_level(boot0_gpio, enter_bootloader ? 1 : 0);
-  if (err == ESP_OK) {
-    vTaskDelay(pdMS_TO_TICKS(20));
-    err = gpio_set_level(nrst_driver_gpio, 1);
-  }
-  if (err == ESP_OK) {
-    vTaskDelay(pdMS_TO_TICKS(30));
-    err = gpio_set_level(nrst_driver_gpio, 0);
   }
   if (err == ESP_OK) {
     vTaskDelay(pdMS_TO_TICKS(100));
-    err = gpio_set_level(boot0_gpio, 0);
+    err = gpio_set_level(nrst_driver_gpio, STM32_NRST_RELEASE_LEVEL);
+  }
+  if (err == ESP_OK) {
+    vTaskDelay(pdMS_TO_TICKS(100));
   }
 
   if (err != ESP_OK) {
-    gpio_set_level(nrst_driver_gpio, 0);
+    gpio_set_level(nrst_driver_gpio, STM32_NRST_RELEASE_LEVEL);
     gpio_set_level(boot0_gpio, 0);
   }
+  /* Keep the selected BOOT0 level until an explicit reset changes modes. */
   xSemaphoreGive(control_mutex);
   return err;
 }

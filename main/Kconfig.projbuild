@@ -29,7 +29,7 @@ config DIPSTICK_PASSWORD
 config DIPSTICK_UART_BAUD
     int "NanoVNA-H4 UART baud rate"
     range 9600 3000000
-    default 38400
+    default 115200
 
 config DIPSTICK_UART_TX_GPIO
     int "ESP32 UART TX GPIO"
@@ -54,11 +54,11 @@ config DIPSTICK_STM32_BOOT0_GPIO
     default -1
     help
         XIAO ESP32-C3 D1 is GPIO3, C5 D4 is GPIO23, and C6 D4 is GPIO22.
-        Connect to STM32 BOOT0 through a suitable transistor driver and add
-        a pull-down at STM32 BOOT0.
+        Connect directly to STM32 BOOT0 through a series resistor and add a
+        pull-down at STM32 BOOT0.
 
 config DIPSTICK_STM32_NRST_GPIO
-    int "STM32 NRST transistor control GPIO (-1 disables control)"
+    int "STM32 NRST control GPIO (-1 disables control)"
     range -1 28
     default 10 if IDF_TARGET_ESP32C3
     default 24 if IDF_TARGET_ESP32C5
@@ -66,7 +66,17 @@ config DIPSTICK_STM32_NRST_GPIO
     default -1
     help
         XIAO ESP32-C3 D10 is GPIO10, C5 D5 is GPIO24, and C6 D5 is GPIO23.
-        Drive an NPN transistor that pulls STM32 NRST low.
+        Direct active-low open-drain control is enabled by default. For an NPN
+        driver that pulls STM32 NRST low, disable the active-low option below.
+
+config DIPSTICK_STM32_NRST_ACTIVE_LOW
+    bool "STM32 NRST is connected directly to the ESP32 GPIO"
+    default y
+    help
+        Enable for a direct, active-low connection to the STM32 NRST pin. The
+        GPIO uses open-drain mode to pull NRST low and releases it high
+        impedance. Disable when the GPIO drives an NPN transistor that pulls
+        NRST low, because that driver is active high.
 
 config DIPSTICK_COMMAND_TIMEOUT_MS
     int "Maximum wait for a NanoVNA command (ms)"
