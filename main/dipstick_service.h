@@ -7,6 +7,8 @@
 #define DIPSTICK_MAX_BANDS 32
 #define DIPSTICK_MAX_MODES 8
 #define DIPSTICK_MAX_REGIONS 3
+#define DIPSTICK_MAX_ADVANCED 16
+#define DIPSTICK_NAME_MAX_LEN 48
 #define DIPSTICK_MAX_SCAN_POINTS 201
 #define DIPSTICK_MAX_SAVED 16
 #define DIPSTICK_MAX_RESULT_CURVE 201
@@ -18,7 +20,11 @@ enum {
   DIPSTICK_FEATURE_CABLE = 1U << 3,
   DIPSTICK_FEATURE_COAX = 1U << 4,
   DIPSTICK_FEATURE_RESULTS = 1U << 5,
-  DIPSTICK_FEATURE_ALL = (1U << 6) - 1,
+  DIPSTICK_FEATURE_CONFIG = 1U << 6,
+  DIPSTICK_FEATURE_CHART = 1U << 7,
+  DIPSTICK_FEATURE_ADVANCED = 1U << 8,
+  DIPSTICK_FEATURE_LEGACY = (1U << 6) - 1,
+  DIPSTICK_FEATURE_ALL = (1U << 9) - 1,
 };
 
 enum {
@@ -49,16 +55,24 @@ typedef struct {
 } dipstick_label_t;
 
 typedef struct {
+  char id[16];
+  char name[48];
+} dipstick_advanced_t;
+
+typedef struct {
   int8_t band_id, region_id, mode_id;
   uint32_t target_hz;
   uint8_t calibration_state;
   uint16_t calibration_flags;
   uint32_t calibration_start_hz, calibration_stop_hz;
   uint32_t features;
+  char name[DIPSTICK_NAME_MAX_LEN];
   size_t band_count, mode_count, region_count;
   dipstick_band_t bands[DIPSTICK_MAX_BANDS];
   dipstick_label_t modes[DIPSTICK_MAX_MODES];
   dipstick_label_t regions[DIPSTICK_MAX_REGIONS];
+  size_t advanced_count;
+  dipstick_advanced_t advanced[DIPSTICK_MAX_ADVANCED];
 } dipstick_capabilities_t;
 
 typedef struct {

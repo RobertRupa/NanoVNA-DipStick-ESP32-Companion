@@ -1154,18 +1154,21 @@ static esp_err_t capabilities_handler(httpd_req_t *request)
 
   cJSON *json = cJSON_CreateObject();
   cJSON *bands = cJSON_CreateArray(), *modes = cJSON_CreateArray(), *regions = cJSON_CreateArray();
-  cJSON *features = cJSON_CreateObject();
-  if (json == NULL || bands == NULL || modes == NULL || regions == NULL || features == NULL) {
+  cJSON *features = cJSON_CreateObject(), *advanced = cJSON_CreateArray();
+  if (json == NULL || bands == NULL || modes == NULL || regions == NULL ||
+      features == NULL || advanced == NULL) {
     cJSON_Delete(json); cJSON_Delete(bands); cJSON_Delete(modes); cJSON_Delete(regions);
-    cJSON_Delete(features); free(caps);
+    cJSON_Delete(features); cJSON_Delete(advanced); free(caps);
     return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
   }
   cJSON_AddStringToObject(json, "state", "ready");
   cJSON_AddStringToObject(json, "protocol", "DTAPI/1");
+  cJSON_AddStringToObject(json, "name", caps->name);
   cJSON *selected = cJSON_CreateObject(), *calibration = cJSON_CreateObject();
   if (selected == NULL || calibration == NULL) {
     cJSON_Delete(selected); cJSON_Delete(calibration); cJSON_Delete(json);
-    cJSON_Delete(bands); cJSON_Delete(modes); cJSON_Delete(regions); cJSON_Delete(features); free(caps);
+    cJSON_Delete(bands); cJSON_Delete(modes); cJSON_Delete(regions);
+    cJSON_Delete(features); cJSON_Delete(advanced); free(caps);
     return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
   }
   cJSON_AddNumberToObject(selected, "band_id", caps->band_id);
@@ -1206,12 +1209,23 @@ static esp_err_t capabilities_handler(httpd_req_t *request)
   cJSON_AddItemToObject(json, "bands", bands);
   cJSON_AddItemToObject(json, "modes", modes);
   cJSON_AddItemToObject(json, "regions", regions);
+  for (size_t i = 0; i < caps->advanced_count; i++) {
+    cJSON *item = cJSON_CreateObject();
+    if (item == NULL) continue;
+    cJSON_AddStringToObject(item, "id", caps->advanced[i].id);
+    cJSON_AddStringToObject(item, "name", caps->advanced[i].name);
+    cJSON_AddItemToArray(advanced, item);
+  }
+  cJSON_AddItemToObject(json, "advanced", advanced);
   cJSON_AddBoolToObject(features, "scan", (caps->features & DIPSTICK_FEATURE_SCAN) != 0);
   cJSON_AddBoolToObject(features, "tune", (caps->features & DIPSTICK_FEATURE_TUNE) != 0);
   cJSON_AddBoolToObject(features, "calibration", (caps->features & DIPSTICK_FEATURE_CALIBRATION) != 0);
   cJSON_AddBoolToObject(features, "cable", (caps->features & DIPSTICK_FEATURE_CABLE) != 0);
   cJSON_AddBoolToObject(features, "coax", (caps->features & DIPSTICK_FEATURE_COAX) != 0);
   cJSON_AddBoolToObject(features, "results", (caps->features & DIPSTICK_FEATURE_RESULTS) != 0);
+  cJSON_AddBoolToObject(features, "config", (caps->features & DIPSTICK_FEATURE_CONFIG) != 0);
+  cJSON_AddBoolToObject(features, "chart", (caps->features & DIPSTICK_FEATURE_CHART) != 0);
+  cJSON_AddBoolToObject(features, "advanced", (caps->features & DIPSTICK_FEATURE_ADVANCED) != 0);
   cJSON_AddItemToObject(json, "features", features);
   free(caps);
   return send_json(request, json);

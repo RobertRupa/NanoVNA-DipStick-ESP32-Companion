@@ -6,27 +6,36 @@
   <title>NanoVNA DipStick</title>
   <style>
     :root { color-scheme: dark; font: 16px system-ui, sans-serif; }
-    body { max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem 2rem; background: var(--bg); color: var(--text); }
+    body { width: 100%; box-sizing: border-box; margin: 0; padding: clamp(.75rem, 2vw, 1.5rem); background: var(--bg); color: var(--text); }
     h1, h2, h3 { line-height: 1.2; }
     h1 { margin-bottom: .35rem; color: var(--strong); }
     h2 { font-size: 1.25rem; margin-top: 0; }
     h3 { font-size: 1rem; }
-    button, input, select { font: inherit; }
+    button, input, select { font: inherit; max-width: 100%; box-sizing: border-box; }
     button, input, select { color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; }
     button { cursor: pointer; }
     button.action-button { border-color: var(--accent); color: var(--accent-text); }
     button:disabled { cursor: wait; opacity: .6; }
     button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     input[type="number"] { width: 100%; box-sizing: border-box; }
-    select { max-width: 100%; }
     label { display: block; font-size: .9rem; font-weight: 600; margin: .65rem 0 .25rem; }
     .top, .row, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
     .top { align-items: center; justify-content: space-between; }
+    .wifi-header-status { flex: 1 1 18rem; min-width: 0; }
     .theme-control { min-width: 9rem; }
     .theme-control label { margin-top: 0; }
     .auth { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
     .auth input { width: min(24rem, 65vw); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+    #appContent:not(.hidden) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: 1rem; align-items: start; }
+    #appContent > .card { min-width: 0; margin: 0; }
+    #detectedCapabilities { grid-column: 1 / -1; min-width: 0; }
+    #featurePanels:not(.hidden) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(340px, calc((100% - 2rem) / 3))), 1fr)); gap: 1rem; }
+    #featurePanels > .grid { display: contents; }
+    #featurePanels .card { min-width: 0; margin: 0; }
+    #h4Controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-content: start; }
+    #h4Controls > summary { grid-column: 1 / -1; }
+    #h4Controls > .card { min-width: 0; margin: 0; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; margin: 1rem 0; }
     .field { flex: 1 1 11rem; min-width: 0; }
     .wide { flex: 2 1 18rem; }
@@ -45,18 +54,20 @@
     canvas { display: block; width: 100%; height: 230px; border: 1px solid var(--border); border-radius: .4rem; }
     #smithChart { height: 320px; }
     .multi { min-height: 9rem; width: 100%; }
-    .results-list { width: 100%; border-collapse: collapse; }
+    .results-table-scroll { max-width: 100%; overflow-x: auto; }
+    .results-list { width: 100%; min-width: 34rem; border-collapse: collapse; }
+    .dipstick-config-table { min-width: 28rem; }
     .results-list th, .results-list td { border-bottom: 1px solid var(--rule); padding: .45rem; text-align: left; }
     .results-list td:last-child { white-space: nowrap; }
     pre { background: var(--panel); color: var(--para); min-height: 5rem; max-height: 22rem; overflow: auto; padding: 1rem; white-space: pre-wrap; border-radius: .4rem; }
     details summary { cursor: pointer; font-weight: 600; }
     .hidden { display: none !important; }
     @media (max-width: 600px) {
-      body { margin-top: .5rem; }
-      .top { align-items: start; }
+      body { padding: .5rem; }
+      .top { align-items: start; flex-direction: column; }
       .auth { width: 100%; }
       .auth input { flex: 1; width: auto; }
-      .results-list th:nth-child(3), .results-list td:nth-child(3) { display: none; }
+      .results-list:not(.dipstick-config-table) th:nth-child(3), .results-list:not(.dipstick-config-table) td:nth-child(3) { display: none; }
     }
   </style>
 </head>
@@ -65,6 +76,10 @@
     <div>
       <h1>NanoVNA DipStick</h1>
       <p id="deviceStatus" class="muted hidden">Checking device status…</p>
+    </div>
+    <div id="wifiHeaderStatus" class="wifi-header-status hidden">
+      <p id="wifiStatus" class="hint" role="status" aria-live="polite">Wi-Fi status is not loaded.</p>
+      <p id="wifiIpLine" class="hint hidden">DHCP address: <a id="wifiIpLink"></a></p>
     </div>
     <div id="themeControl" class="theme-control hidden">
       <label for="themeSelect">WebGUI theme</label>
@@ -106,6 +121,11 @@
   <p id="wifiLoginHint" class="hint">Sign in to unlock device controls and Wi-Fi settings.</p>
 
   <main id="appContent" class="hidden">
+    <section id="detectedCapabilities" class="card hidden" aria-labelledby="detectedCapabilitiesTitle">
+      <h2 id="detectedCapabilitiesTitle">Detected capabilities</h2>
+      <div id="featurePanels" class="hidden"></div>
+    </section>
+
     <section id="wifiPanel" class="card hidden" aria-labelledby="wifiTitle">
       <h2 id="wifiTitle">Wi-Fi</h2>
       <div class="row">
@@ -135,41 +155,60 @@
         <button id="wifiRefresh" class="action-button">Refresh Wi-Fi status</button>
         <button id="wifiForget" class="action-button">Forget network and return to setup AP</button>
       </div>
-      <p id="wifiStatus" class="hint" role="status" aria-live="polite">Wi-Fi status is not loaded.</p>
-      <p id="wifiIpLine" class="hint hidden">DHCP address: <a id="wifiIpLink"></a></p>
-      <p id="wifiNextSteps" class="hint hidden">The setup AP will turn off shortly. Connect this device to the wifi network, then open <a href="http://dipstick.local/" target="_blank" rel="noopener">http://dipstick.local/</a>. If local-name discovery is unavailable, use the DHCP address above.</p>
       <p id="wifiRecovery" class="hint hidden">The saved router network was forgotten. Reconnect to the DipStick setup access point and open <a href="http://192.168.4.1/">http://192.168.4.1/</a>.</p>
     </section>
 
     <details id="h4Controls" class="card">
       <summary>NanoVNA-H4 controls</summary>
+      <section class="card" aria-labelledby="uartBaudTitle">
+        <h2 id="uartBaudTitle">STM32 serial baud rate</h2>
+        <div class="actions">
+          <label for="uartBaud">Baud rate</label>
+          <select id="uartBaud">
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </select>
+          <button id="uartBaudApply" class="action-button" type="button">Apply baud rate</button>
+        </div>
+        <p id="uartBaudStatus" class="hint" role="status" aria-live="polite">Loading UART settings…</p>
+      </section>
       <section id="featureStatusPanel" class="card" aria-labelledby="featureStatusTitle">
         <h2 id="featureStatusTitle">H4 capabilities</h2>
         <p id="featureStatus" class="hint" role="status" aria-live="polite">Waiting for the STM32 capability list…</p>
         <p id="featureDiagnostic" class="hint hidden"></p>
-        <p class="hint">Test the H4 serial link independently of its feature list using a read-only version request.</p>
         <button id="serialTest" class="action-button" type="button">Test H4 serial link</button>
         <pre id="serialTestOutput" class="hidden" aria-live="polite"></pre>
         <button id="capabilityRetry" class="action-button hidden" type="button">Retry STM32 connection</button>
       </section>
       <section class="card" aria-labelledby="stm32FlashTitle">
         <h2 id="stm32FlashTitle">STM32 firmware update</h2>
-        <p class="hint">Flashing STM32 firmware from the ESP32 is not implemented yet.</p>
+        <p id="stm32FirmwareInfo" class="hint">STM32 firmware updates require configured BOOT0 and NRST controls.</p>
         <div class="actions">
-          <input id="stm32FirmwareFile" type="file" accept=".bin" disabled>
-          <button id="stm32FlashButton" class="action-button" type="button" disabled>Flash STM32 firmware</button>
+          <label for="stm32FirmwareFile">STM32 application image (.bin or DfuSe .dfu)</label>
+          <input id="stm32FirmwareFile" type="file" accept=".bin,.dfu,application/octet-stream" disabled>
+          <button id="stm32FlashButton" class="action-button" type="button" disabled>Upload and flash STM32 firmware</button>
         </div>
+        <p id="stm32FlashStatus" class="hint" role="status" aria-live="polite"></p>
       </section>
-      <div id="featurePanels" class="hidden"></div>
       <section id="stm32Control" class="card hidden" aria-labelledby="stm32ControlTitle">
         <h2 id="stm32ControlTitle">STM32 controls</h2>
         <p id="stm32ControlInfo" class="hint">STM32 reset lines are not configured.</p>
-        <p class="hint">These controls select the STM32 boot mode only; they do not transfer firmware. Use a separate programmer to update the H4.</p>
         <div class="actions">
           <button id="stm32Bootloader" class="action-button">Reset into STM32 bootloader</button>
           <button id="stm32Reset" class="action-button">Restart STM32 (H4 application)</button>
         </div>
       </section>
+      <details class="card">
+        <summary>Advanced: raw H4 command</summary>
+        <p class="hint">This restricted shell interface is for diagnostics. Advertised feature controls validate their inputs before sending H4 commands.</p>
+        <label for="command">Allow-listed H4 command</label>
+        <input id="command" type="text" value="version" maxlength="63" style="width:100%;box-sizing:border-box">
+        <div class="actions"><button id="runCommand" class="action-button">Run command</button><button id="versionCommand">Version</button><button id="frequencyCommand">Frequencies</button></div>
+        <pre id="commandOutput" aria-live="polite"></pre>
+      </details>
     </details>
 
     <template id="capability-scan">
@@ -272,23 +311,52 @@
           <button id="compareResults" class="action-button">Compare selected two</button>
         </div>
         <p class="hint">Saving and deleting require confirmation. Choose two rows to overlay saved SWR curves.</p>
-        <div class="row"><table class="results-list"><thead><tr><th>Compare</th><th>Sequence</th><th>Band</th><th>Best SWR</th><th>Dip</th><th>Actions</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+        <div class="results-table-scroll"><table class="results-list"><thead><tr><th>Compare</th><th>Sequence</th><th>Band</th><th>Best SWR</th><th>Dip</th><th>Actions</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
         <div id="savedDetails" aria-live="polite"></div>
       </section>
     </template>
 
-    <details class="card">
-      <summary>Advanced: raw H4 command</summary>
-      <p class="hint">This restricted shell interface is for diagnostics. Feature controls above use typed API requests.</p>
-      <label for="command">Allow-listed H4 command</label>
-      <input id="command" type="text" value="version" maxlength="63" style="width:100%;box-sizing:border-box">
-      <div class="actions"><button id="runCommand" class="action-button">Run command</button><button id="versionCommand">Version</button><button id="frequencyCommand">Frequencies</button></div>
-      <pre id="commandOutput" aria-live="polite"></pre>
-    </details>
+    <template id="capability-config">
+      <section class="card" aria-labelledby="dipstickConfigTitle">
+        <h2 id="dipstickConfigTitle">DipStick configuration</h2>
+        <p class="hint">Read and update the H4 settings advertised by its firmware. The H4 validates each value before saving it.</p>
+        <button id="configRefresh" class="action-button" type="button">Load settings</button>
+        <div id="configFields" class="results-table-scroll"></div>
+        <p id="configStatus" class="hint" role="status" aria-live="polite"></p>
+      </section>
+    </template>
+
+    <template id="capability-chart">
+      <section class="card" aria-labelledby="dipstickChartTitle">
+        <h2 id="dipstickChartTitle">DipStick charts</h2>
+        <div class="row">
+          <div class="field"><label for="chartKind">Chart</label><select id="chartKind">
+            <option value="swr">SWR</option><option value="smith">Smith</option>
+            <option value="rx">R + jX</option><option value="loss">Loss / Gain</option>
+          </select></div>
+          <div class="field"><label for="chartStartHz">Start frequency (Hz)</label><input id="chartStartHz" type="number" min="50000" max="3000000000" value="1800000"></div>
+          <div class="field"><label for="chartStopHz">Stop frequency (Hz)</label><input id="chartStopHz" type="number" min="50000" max="3000000000" value="2000000"></div>
+          <div class="field"><label for="chartPoints">Points (2–201)</label><input id="chartPoints" type="number" min="2" max="201" value="101"></div>
+          <div class="actions"><button id="runDipstickChart" class="action-button" type="button">Run chart</button></div>
+        </div>
+        <p id="chartStatus" class="hint" role="status" aria-live="polite">Choose a chart and frequency range.</p>
+        <canvas id="advancedChartCanvas" aria-label="DipStick chart"></canvas>
+        <canvas id="advancedSmithChart" class="hidden" aria-label="DipStick Smith chart"></canvas>
+      </section>
+    </template>
+
+    <template id="capability-advanced">
+      <section class="card" aria-labelledby="advancedToolsTitle">
+        <h2 id="advancedToolsTitle">Advanced H4 tools</h2>
+        <p class="hint">Open the chart types and PORT 2 tests advertised by the H4 firmware.</p>
+        <div id="advancedActions" class="actions"></div>
+        <p id="advancedStatus" class="hint" role="status" aria-live="polite"></p>
+        <pre id="advancedOutput" class="hidden" aria-live="polite"></pre>
+      </section>
+    </template>
 
     <details class="card">
       <summary>ESP32 firmware OTA</summary>
-      <p class="hint">Uploads update the ESP32 coprocessor only; this does not update NanoVNA-H4 firmware.</p>
       <label for="firmware">ESP32 firmware image (.bin)</label>
       <input id="firmware" type="file" accept=".bin,application/octet-stream">
       <button id="uploadFirmware" class="action-button">Upload and restart</button>
@@ -307,6 +375,7 @@
     const themeByName = new Map(themes.map(theme => [theme.name, theme]));
     const lineChartConfigurations = new Map();
     let smithChartPoints = null;
+    let advancedSmithChartPoints = null;
     let authToken = sessionStorage.getItem('dipstick-token') || '';
     let deviceStatus = null;
     let wifiConfigured = false;
@@ -320,11 +389,16 @@
     const H4_REQUEST_TIMEOUT_MS = 190000;
     const WIFI_SCAN_TIMEOUT_MS = 30000;
     const WIFI_CONNECT_TIMEOUT_MS = 45000;
+    const STM32_MAX_IMAGE_SIZE = 248 * 1024;
+    const STM32_FLASH_BASE = 0x08000000;
+    const STM32_MAX_SEGMENTS = 4;
+    const STM32_MAX_DFUSE_SIZE = STM32_MAX_IMAGE_SIZE + 11 + 274 +
+                                 STM32_MAX_SEGMENTS * 8 + 16;
     const busyGroups = new Set();
     const busyGroupSelectors = {
       auth: '#connectForm button, #credentialForm button, #skipCredentialPrompt',
       wifi: '#wifiPanel .action-button',
-      device: '#capabilityRetry, #featurePanels .action-button, #stm32Control .action-button, details .action-button'
+      device: '#capabilityRetry, #detectedCapabilities .action-button, #stm32Control .action-button, details .action-button'
     };
     const selectedSaved = new Set();
     const bandNames = new Map();
@@ -351,6 +425,7 @@
       $('connectForm').classList.toggle('hidden', visible);
       $('appContent').classList.toggle('hidden', !visible);
       $('deviceStatus').classList.toggle('hidden', !visible);
+      $('wifiHeaderStatus').classList.toggle('hidden', !visible);
       $('themeControl').classList.toggle('hidden', !visible);
       $('wifiLoginHint').classList.toggle('hidden', visible);
     }
@@ -367,6 +442,13 @@
       } finally {
         busyGroups.delete(group);
         document.querySelectorAll(busyGroupSelectors[group]).forEach(button => button.disabled = false);
+        if (deviceStatus) {
+          const stm32Available = deviceStatus.stm32_control_available === true;
+          $('stm32Bootloader').disabled = !stm32Available;
+          $('stm32Reset').disabled = !stm32Available;
+          $('stm32FirmwareFile').disabled = !stm32Available;
+          $('stm32FlashButton').disabled = !stm32Available;
+        }
         if (busyGroups.size === 0) document.body.removeAttribute('aria-busy');
         renderCalibration();
         $('wifiForget').disabled = !wifiConfigured || busyGroups.has('wifi');
@@ -426,7 +508,16 @@
         $('changeUsername').value = status.default_username;
       }
       $('deviceStatus').textContent = `${status.device} · ${status.target} · ${status.version} · UART ${status.uart_baud} baud`;
+      $('uartBaud').value = String(status.uart_baud);
+      $('uartBaudStatus').textContent = `ESP32 UART is currently set to ${status.uart_baud} baud.`;
       $('stm32Control').classList.toggle('hidden', status.stm32_control_available !== true);
+      $('stm32Bootloader').disabled = status.stm32_control_available !== true;
+      $('stm32Reset').disabled = status.stm32_control_available !== true;
+      $('stm32FirmwareFile').disabled = status.stm32_control_available !== true;
+      $('stm32FlashButton').disabled = status.stm32_control_available !== true;
+      $('stm32FirmwareInfo').textContent = status.stm32_control_available === true
+        ? 'Select an STM32F303 .bin image. The uploader preserves the final 8 KiB and verifies every written block.'
+        : 'STM32 firmware upload requires configured BOOT0 and NRST control GPIOs.';
       if (status.stm32_control_available === true) {
         $('stm32ControlInfo').textContent = `STM32 control enabled · BOOT0 GPIO${status.stm32_boot0_gpio} · NRST driver GPIO${status.stm32_nrst_gpio}`;
       }
@@ -442,14 +533,22 @@
       }
     }
 
-    const capabilityPanelFeatures = ['scan', 'tune', 'calibration', 'cable', 'coax', 'results'];
+    const capabilityPanelFeatures = ['scan', 'tune', 'calibration', 'cable', 'coax', 'results', 'config', 'chart', 'advanced'];
     const capabilityDiagnostic = 'Check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader); verify UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins and baud rate match.';
 
     function renderCapabilityPanels(source) {
       const container = $('featurePanels');
+      const section = $('detectedCapabilities');
       const features = source && source.features;
+      $('detectedCapabilitiesTitle').textContent =
+        source && typeof source.name === 'string' && source.name.trim()
+          ? source.name.trim()
+          : 'Detected capabilities';
       container.replaceChildren();
+      lineChartConfigurations.delete('advancedChartCanvas');
+      advancedSmithChartPoints = null;
       container.classList.add('hidden');
+      section.classList.add('hidden');
       if (!features || typeof features !== 'object') return 0;
 
       let grid = null;
@@ -471,8 +570,30 @@
         count++;
       }
       if (grid) container.append(grid);
-      if (count > 0) container.classList.remove('hidden');
+      if (count > 0) {
+        container.classList.remove('hidden');
+        section.classList.remove('hidden');
+      }
       return count;
+    }
+
+    function renderAdvancedActions(source) {
+      const target = $('advancedActions');
+      if (!target) return;
+      target.replaceChildren();
+      const actions = source && Array.isArray(source.advanced) ? source.advanced : [];
+      for (const action of actions) {
+        if (!action || typeof action.id !== 'string' || typeof action.name !== 'string') continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'action-button';
+        button.textContent = action.name;
+        button.dataset.advancedId = action.id;
+        target.append(button);
+      }
+      $('advancedStatus').textContent = actions.length
+        ? `${actions.length} Advanced tool(s) advertised by the H4.`
+        : 'No Advanced tools were listed by the H4 firmware.';
     }
 
     function showCapabilitiesError(error, diagnostic) {
@@ -506,6 +627,7 @@
 
         capabilities = result;
         const panelCount = renderCapabilityPanels(capabilities);
+        renderAdvancedActions(capabilities);
         if (capabilities.features.scan === true) {
           bandNames.clear();
           for (const band of capabilities.bands) bandNames.set(band.id, band.name);
@@ -525,6 +647,11 @@
         if (capabilities.features.results === true) {
           refreshSavedResults().catch(error => {
             $('featureStatus').textContent = `Features loaded; saved results unavailable: ${error.message}`;
+          });
+        }
+        if (capabilities.features.config === true) {
+          loadDipstickConfig().catch(error => {
+            $('configStatus').textContent = `Could not load H4 configuration: ${error.message}`;
           });
         }
         $('featureStatus').textContent = panelCount
@@ -557,7 +684,13 @@
       const state = status.state || 'unknown';
       wifiConfigured = status.configured === true;
       if (state === 'connected') {
-        $('wifiStatus').textContent = `Connected to ${status.ssid || 'router'} · hostname dipstick.local`;
+        const hostnameLink = document.createElement('a');
+        hostnameLink.href = 'http://dipstick.local/';
+        hostnameLink.textContent = 'http://dipstick.local/';
+        $('wifiStatus').replaceChildren(
+          document.createTextNode(`Connected to ${status.ssid || 'router'} · `),
+          hostnameLink
+        );
       } else if (state === 'connecting') {
         $('wifiStatus').textContent = 'Connecting to the router…';
       } else if (state === 'disconnected') {
@@ -574,7 +707,6 @@
         $('wifiIpLink').href = `http://${status.ip}/`;
         $('wifiIpLink').textContent = `http://${status.ip}/`;
       }
-      $('wifiNextSteps').classList.toggle('hidden', state !== 'connected');
       $('wifiRecovery').classList.add('hidden');
       $('wifiForget').disabled = !wifiConfigured || busyGroups.has('wifi');
     }
@@ -650,7 +782,6 @@
       wifiConfigured = false;
       $('wifiStatus').textContent = 'Router credentials removed. The setup access point will be available shortly at 192.168.4.1.';
       $('wifiIpLine').classList.add('hidden');
-      $('wifiNextSteps').classList.add('hidden');
       $('wifiRecovery').classList.remove('hidden');
       $('wifiForget').disabled = true;
       notice('Wi-Fi settings forgotten; reconnect to the setup access point at 192.168.4.1.', 'good');
@@ -812,9 +943,10 @@
       });
     }
 
-    function drawSmith(points) {
-      smithChartPoints = points;
-      const {ctx, width, height} = canvasContext($('smithChart'));
+    function drawSmith(points, canvasId = 'smithChart') {
+      if (canvasId === 'smithChart') smithChartPoints = points;
+      else advancedSmithChartPoints = points;
+      const {ctx, width, height} = canvasContext($(canvasId));
       const radius = Math.min(width - 30, height - 30) / 2;
       const cx = width / 2, cy = height / 2;
       const colors = getComputedStyle(document.documentElement);
@@ -841,8 +973,11 @@
     }
 
     function redrawCharts() {
-      for (const config of lineChartConfigurations.values()) renderLineChart(config);
-      if (smithChartPoints) drawSmith(smithChartPoints);
+      for (const config of lineChartConfigurations.values())
+        if ($(config.canvasId)) renderLineChart(config);
+      if (smithChartPoints && $('smithChart')) drawSmith(smithChartPoints);
+      if (advancedSmithChartPoints && $('advancedSmithChart'))
+        drawSmith(advancedSmithChartPoints, 'advancedSmithChart');
     }
 
     function drawScanCharts(scan) {
@@ -856,6 +991,273 @@
         {name: 'R (Ω)', points: points.map(point => ({x: point.frequency_hz, y: point.resistance_ohms}))},
         {name: 'X (Ω)', points: points.map(point => ({x: point.frequency_hz, y: point.reactance_ohms}))}
       ], xMin, xMax, -rxMax, rxMax, 'Frequency (Hz)', 'Ohms');
+    }
+
+    function h4ProtocolLines(output, expectedHeader) {
+      const lines = output.replace(/\r/g, '').split('\n').map(line => line.trim()).filter(Boolean);
+      if (lines[0] && lines[0].startsWith('DTAPI/1 ERR '))
+        throw new Error(`H4 rejected the request: ${lines[0].slice(12)}`);
+      if (lines[0] !== expectedHeader || lines[lines.length - 1] !== 'END')
+        throw new Error('H4 returned an invalid DTAPI response.');
+      return lines.slice(1, -1);
+    }
+
+    function h4Integer(value) {
+      const parsed = Number(value);
+      if (!Number.isSafeInteger(parsed)) throw new Error('H4 returned a non-integer value.');
+      return parsed;
+    }
+
+    function parseDipstickConfig(output) {
+      const entries = [];
+      const seen = new Set();
+      for (const line of h4ProtocolLines(output, 'DTAPI/1 CONFIG')) {
+        const fields = line.split(',');
+        if (fields.length !== 3 || fields[0] !== 'C' ||
+            !['theme', 'brightness', 'screen', 'jog', 'reference', 'region',
+              'generator', 'connection', 'serial_speed'].includes(fields[1]) ||
+            seen.has(fields[1]))
+          throw new Error('H4 returned an invalid configuration field.');
+        const value = h4Integer(fields[2]);
+        if (value < 0 || value > 0xffffffff) throw new Error('H4 returned an invalid setting value.');
+        seen.add(fields[1]);
+        entries.push({name: fields[1], value});
+      }
+      return entries;
+    }
+
+    async function runFeatureCommand(command) {
+      const result = await h4Api('/api/v1/command', 'POST', {command}, H4_REQUEST_TIMEOUT_MS);
+      let output = result.output || '';
+      const lines = output.replace(/\r/g, '').split('\n');
+      if (lines[0] && lines[0].trim() === command) lines.shift();
+      return lines.join('\n').trim();
+    }
+
+    function renderDipstickConfig(entries) {
+      const target = $('configFields');
+      target.replaceChildren();
+      const table = document.createElement('table');
+      table.className = 'results-list dipstick-config-table';
+      const head = document.createElement('thead');
+      const heading = document.createElement('tr');
+      for (const text of ['Setting', 'Current value', 'New value']) {
+        const cell = document.createElement('th');
+        cell.textContent = text;
+        heading.append(cell);
+      }
+      head.append(heading);
+      table.append(head);
+      const body = document.createElement('tbody');
+      for (const entry of entries) {
+        const row = document.createElement('tr');
+        const name = document.createElement('th');
+        name.scope = 'row';
+        name.textContent = entry.name;
+        const current = document.createElement('td');
+        current.textContent = String(entry.value);
+        const value = document.createElement('td');
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = '4294967295';
+        input.step = '1';
+        input.value = String(entry.value);
+        input.id = `dipstick-setting-${entry.name}`;
+        input.setAttribute('aria-label', `New ${entry.name} value`);
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'action-button';
+        save.dataset.configField = entry.name;
+        save.textContent = 'Save';
+        value.append(input, save);
+        row.append(name, current, value);
+        body.append(row);
+      }
+      table.append(body);
+      target.append(table);
+      $('configStatus').textContent = `Loaded ${entries.length} H4 setting(s).`;
+    }
+
+    async function loadDipstickConfig() {
+      const entries = parseDipstickConfig(await runFeatureCommand('dtapi config'));
+      renderDipstickConfig(entries);
+    }
+
+    async function saveDipstickConfig(field) {
+      const input = $(`dipstick-setting-${field}`);
+      if (!input || !['theme', 'brightness', 'screen', 'jog', 'reference', 'region',
+                      'generator', 'connection', 'serial_speed'].includes(field))
+        throw new Error('Unsupported H4 configuration field.');
+      const value = Number(input.value);
+      if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff)
+        throw new Error('Enter a non-negative integer setting value.');
+      if (!window.confirm(`Save H4 setting ${field} = ${value}? The firmware validates and stores this setting.`)) return;
+      $('configStatus').textContent = `Saving ${field}…`;
+      const entries = parseDipstickConfig(await runFeatureCommand(`dtapi config set ${field} ${value}`));
+      if (!entries.some(entry => entry.name === field && entry.value === value))
+        throw new Error('H4 did not confirm the requested configuration value.');
+      await loadDipstickConfig();
+      notice(`H4 setting ${field} saved.`, 'good');
+    }
+
+    function readChartRequest() {
+      const type = $('chartKind').value;
+      const start = Number($('chartStartHz').value);
+      const stop = Number($('chartStopHz').value);
+      const points = Number($('chartPoints').value);
+      if (!['swr', 'smith', 'rx', 'loss'].includes(type)) throw new Error('Choose a supported chart type.');
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(stop) ||
+          start < 50000 || stop <= start || stop > 3000000000)
+        throw new Error('Enter a frequency range from 50 kHz to 3 GHz with stop above start.');
+      if (!Number.isInteger(points) || points < 2 || points > 201)
+        throw new Error('Chart points must be between 2 and 201.');
+      return {type, start, stop, points};
+    }
+
+    function parseDipstickChart(output, request) {
+      const records = h4ProtocolLines(output, 'DTAPI/1 CHART');
+      const chart = {type: '', start_hz: request.start, stop_hz: request.stop, points: []};
+      let haveState = false, haveAnalysis = false;
+      for (const line of records) {
+        const fields = line.split(',');
+        if (fields[0] === 'T' && fields.length === 2) {
+          chart.type = fields[1];
+        } else if (fields[0] === 'S' && fields.length === 7) {
+          const pointCount = h4Integer(fields[1]);
+          chart.start_hz = h4Integer(fields[5]);
+          chart.stop_hz = h4Integer(fields[6]);
+          if (pointCount !== request.points || chart.start_hz !== request.start || chart.stop_hz !== request.stop)
+            throw new Error('H4 chart range or point count did not match the request.');
+          haveState = true;
+        } else if (fields[0] === 'A' && fields.length === 8) {
+          fields.slice(1).forEach(h4Integer);
+          haveAnalysis = true;
+        } else if (fields[0] === 'P') {
+          const index = h4Integer(fields[1]);
+          const frequency = h4Integer(fields[2]);
+          if (index !== chart.points.length || frequency < request.start || frequency > request.stop)
+            throw new Error('H4 chart contains an invalid sample index or frequency.');
+          if (request.type === 'loss' && fields.length === 4) {
+            chart.points.push({frequency_hz: frequency, loss_db: h4Integer(fields[3]) / 100});
+          } else if (request.type !== 'loss' && fields.length === 8) {
+            chart.points.push({
+              frequency_hz: frequency,
+              swr: h4Integer(fields[3]) / 100,
+              gamma_re: h4Integer(fields[4]) / 10000,
+              gamma_im: h4Integer(fields[5]) / 10000,
+              resistance_ohms: h4Integer(fields[6]) / 10,
+              reactance_ohms: h4Integer(fields[7]) / 10
+            });
+          } else {
+            throw new Error('H4 chart sample has an invalid format.');
+          }
+        } else {
+          throw new Error('H4 chart contains an unknown data record.');
+        }
+      }
+      if (chart.type !== request.type || chart.points.length !== request.points ||
+          (request.type === 'loss' ? haveState || haveAnalysis : !haveState || !haveAnalysis))
+        throw new Error('H4 chart response is incomplete or has the wrong type.');
+      return chart;
+    }
+
+    function drawAdvancedChart(chart) {
+      const lineCanvas = $('advancedChartCanvas');
+      const smithCanvas = $('advancedSmithChart');
+      if (chart.type === 'smith') {
+        lineChartConfigurations.delete('advancedChartCanvas');
+        lineCanvas.classList.add('hidden');
+        smithCanvas.classList.remove('hidden');
+        drawSmith(chart.points, 'advancedSmithChart');
+        return;
+      }
+      advancedSmithChartPoints = null;
+      smithCanvas.classList.add('hidden');
+      lineCanvas.classList.remove('hidden');
+      if (chart.type === 'swr') {
+        const maximum = Math.max(3, ...chart.points.map(point => point.swr));
+        drawLineChart('advancedChartCanvas', [{name: 'SWR', points: chart.points.map(point => ({x: point.frequency_hz, y: point.swr}))}], chart.start_hz, chart.stop_hz, 1, maximum, 'Frequency (Hz)', 'SWR');
+      } else if (chart.type === 'rx') {
+        const maximum = Math.max(50, ...chart.points.flatMap(point => [Math.abs(point.resistance_ohms), Math.abs(point.reactance_ohms)]));
+        drawLineChart('advancedChartCanvas', [
+          {name: 'R (Ω)', points: chart.points.map(point => ({x: point.frequency_hz, y: point.resistance_ohms}))},
+          {name: 'X (Ω)', points: chart.points.map(point => ({x: point.frequency_hz, y: point.reactance_ohms}))}
+        ], chart.start_hz, chart.stop_hz, -maximum, maximum, 'Frequency (Hz)', 'Ohms');
+      } else {
+        const values = chart.points.map(point => point.loss_db);
+        const minimum = Math.min(0, ...values), maximum = Math.max(0, ...values);
+        drawLineChart('advancedChartCanvas', [{name: 'S21 (dB)', points: chart.points.map(point => ({x: point.frequency_hz, y: point.loss_db}))}], chart.start_hz, chart.stop_hz, minimum - 1, maximum + 1, 'Frequency (Hz)', 'dB');
+      }
+    }
+
+    async function runDipstickChart(type) {
+      const request = readChartRequest();
+      if (type) {
+        request.type = type;
+        $('chartKind').value = type;
+      }
+      $('chartStatus').textContent = `Running ${request.type} chart on the H4…`;
+      const output = await runFeatureCommand(`dtapi chart ${request.type} ${request.start} ${request.stop} ${request.points}`);
+      const chart = parseDipstickChart(output, request);
+      drawAdvancedChart(chart);
+      $('chartStatus').textContent = `${request.type.toUpperCase()} chart complete · ${chart.points.length} points · ${formatMHz(chart.start_hz)}–${formatMHz(chart.stop_hz)}.`;
+      $('advancedOutput').classList.add('hidden');
+      notice(`${request.type.toUpperCase()} chart complete.`, 'good');
+    }
+
+    async function runAdvancedAction(action) {
+      if (['swr', 'smith', 'rx', 'loss'].includes(action)) return runDipstickChart(action);
+      if (action === 'coax') return coax('open');
+      if (action === 'filter') return runFilterCheck();
+      if (action === 'choke') return runChokeCheck();
+      throw new Error('This Advanced H4 action is not supported by this Companion build.');
+    }
+
+    async function runFilterCheck() {
+      const request = readChartRequest();
+      $('advancedStatus').textContent = 'Running Filter Check…';
+      const output = await runFeatureCommand(`dtapi filter ${request.start} ${request.stop} ${request.points}`);
+      const records = h4ProtocolLines(output, 'DTAPI/1 FILTER');
+      const filter = records.find(line => line.startsWith('F,'));
+      const samples = records.filter(line => line.startsWith('P,'));
+      const fields = filter ? filter.split(',') : [];
+      if (fields.length !== 7 || samples.length !== request.points)
+        throw new Error('H4 returned an incomplete Filter Check result.');
+      const numeric = fields.slice(1).map(h4Integer);
+      $('advancedOutput').textContent = `Filter type: ${numeric[0]}\nPeak: ${(numeric[1] / 100).toFixed(2)} dB at ${formatMHz(numeric[2])}\nNotch: ${formatMHz(numeric[3])}\nPass range: ${formatMHz(numeric[4])}–${formatMHz(numeric[5])}\nSamples: ${samples.length}`;
+      $('advancedOutput').classList.remove('hidden');
+      $('advancedStatus').textContent = 'Filter Check complete.';
+      const points = samples.map((line, index) => {
+        const values = line.split(',');
+        if (values.length !== 4 || h4Integer(values[1]) !== index) throw new Error('Invalid Filter Check sample.');
+        return {x: h4Integer(values[2]), y: h4Integer(values[3]) / 100};
+      });
+      if ($('advancedChartCanvas')) {
+        $('advancedSmithChart').classList.add('hidden');
+        $('advancedChartCanvas').classList.remove('hidden');
+        advancedSmithChartPoints = null;
+        const values = points.map(point => point.y);
+        drawLineChart('advancedChartCanvas', [{name: 'S21 (dB)', points}], request.start, request.stop, Math.min(0, ...values) - 1, Math.max(0, ...values) + 1, 'Frequency (Hz)', 'dB');
+      }
+      notice('Filter Check complete.', 'good');
+    }
+
+    async function runChokeCheck() {
+      $('advancedStatus').textContent = 'Running Choke Check…';
+      const records = h4ProtocolLines(await runFeatureCommand('dtapi choke'), 'DTAPI/1 CHOKE');
+      const lines = records.map(line => {
+        const fields = line.split(',');
+        if (fields.length !== 6 || fields[0] !== 'P') throw new Error('H4 returned an invalid Choke Check record.');
+        const valid = h4Integer(fields[3]) !== 0;
+        const loss = h4Integer(fields[4]) / 100;
+        const impedance = h4Integer(fields[5]);
+        return `${fields[2]}: ${valid ? `${loss.toFixed(2)} dB loss · ${impedance} Ω` : 'no valid reading'}`;
+      });
+      $('advancedOutput').textContent = lines.length ? lines.join('\n') : 'No Choke Check results were returned.';
+      $('advancedOutput').classList.remove('hidden');
+      $('advancedStatus').textContent = `Choke Check complete · ${lines.length} band(s).`;
+      notice('Choke Check complete.', 'good');
     }
 
     async function scanSelected(multi = false) {
@@ -1100,13 +1502,153 @@
       notice('Firmware uploaded. The ESP32 is restarting; reconnect to the access point shortly.', 'good');
     }
 
+    async function changeUartBaud() {
+      const baud = Number($('uartBaud').value);
+      const result = await api('/api/v1/uart/baud', 'POST', {baud});
+      deviceStatus.uart_baud = result.uart_baud;
+      $('deviceStatus').textContent = `${deviceStatus.device} · ${deviceStatus.target} · ${deviceStatus.version} · UART ${result.uart_baud} baud`;
+      $('uartBaudStatus').textContent = `ESP32 UART changed to ${result.uart_baud} baud.`;
+      notice(`ESP32 UART set to ${result.uart_baud} baud.`, 'good');
+      await loadCapabilities(true);
+    }
+
+    function dfuSeCrc32(bytes, length) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < length; i++) {
+        crc ^= bytes[i];
+        for (let bit = 0; bit < 8; bit++)
+          crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+      }
+      return crc >>> 0;
+    }
+
+    function parseDfuSeImage(bytes) {
+      const suffixSize = 16;
+      const targetHeaderSize = 274;
+      if (bytes.length < 11 + targetHeaderSize + suffixSize)
+        throw new Error('DfuSe image is truncated.');
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const text = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+      const suffixStart = bytes.length - suffixSize;
+      if (text(0, 5) !== 'DfuSe' || bytes[5] !== 1 ||
+          view.getUint32(6, true) !== suffixStart || bytes[10] !== 1)
+        throw new Error('Unsupported or malformed DfuSe header.');
+      if (view.getUint16(suffixStart + 6, true) !== 0x011a ||
+          text(suffixStart + 8, 3) !== 'UFD' || bytes[suffixStart + 11] !== suffixSize)
+        throw new Error('DfuSe suffix is invalid.');
+      if (view.getUint32(suffixStart + 12, true) !==
+          dfuSeCrc32(bytes, bytes.length - 4))
+        throw new Error('DfuSe CRC check failed; select an uncorrupted firmware file.');
+
+      const targetStart = 11;
+      if (text(targetStart, 6) !== 'Target' || bytes[targetStart + 6] !== 0)
+        throw new Error('DfuSe must contain one default STM32 target.');
+      const targetNamed = view.getUint32(targetStart + 7, true);
+      if (targetNamed > 1) throw new Error('DfuSe target metadata is invalid.');
+      const targetSize = view.getUint32(targetStart + 266, true);
+      const elementCount = view.getUint32(targetStart + 270, true);
+      if (elementCount === 0 || elementCount > STM32_MAX_SEGMENTS)
+        throw new Error(`DfuSe must contain 1–${STM32_MAX_SEGMENTS} image segments.`);
+
+      const segments = [];
+      let cursor = targetStart + targetHeaderSize;
+      let totalSize = 0;
+      let previousEnd = STM32_FLASH_BASE;
+      for (let i = 0; i < elementCount; i++) {
+        if (cursor + 8 > suffixStart) throw new Error('DfuSe element header is truncated.');
+        const address = view.getUint32(cursor, true);
+        const size = view.getUint32(cursor + 4, true);
+        const dataOffset = cursor + 8;
+        const end = address + size;
+        if (size === 0 || !Number.isSafeInteger(end) || end > 0xffffffff ||
+            address < STM32_FLASH_BASE || address < previousEnd ||
+            end > STM32_FLASH_BASE + STM32_MAX_IMAGE_SIZE ||
+            size > STM32_MAX_IMAGE_SIZE - totalSize || dataOffset + size > suffixStart)
+          throw new Error('DfuSe contains an invalid, overlapping, or out-of-range segment.');
+        segments.push({address, size, dataOffset});
+        previousEnd = end;
+        totalSize += size;
+        cursor = dataOffset + size;
+      }
+      if (cursor !== suffixStart || cursor - targetStart - targetHeaderSize !== targetSize)
+        throw new Error('DfuSe target size does not match its image segments.');
+      if (segments[0].address !== STM32_FLASH_BASE || segments[0].size < 8)
+        throw new Error('DfuSe application must start with reset vectors at 0x08000000.');
+      if (totalSize < 8 || totalSize > STM32_MAX_IMAGE_SIZE)
+        throw new Error('STM32 image must be between 8 bytes and 248 KiB.');
+      return {segments, totalSize};
+    }
+
+    async function prepareStm32Image(file) {
+      const filename = file.name.toLowerCase();
+      if (filename.endsWith('.bin'))
+        return {body: file, format: 'bin', imageSize: file.size};
+      if (!filename.endsWith('.dfu'))
+        throw new Error('Select a raw .bin or DfuSe .dfu STM32 image.');
+      if (file.size > STM32_MAX_DFUSE_SIZE)
+        throw new Error('DfuSe image exceeds the STM32 size limit.');
+
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const image = parseDfuSeImage(bytes);
+      const header = new Uint8Array(8 + image.segments.length * 8);
+      header.set([0x48, 0x34, 0x46, 0x57, 1, image.segments.length, 0, 0]);
+      const view = new DataView(header.buffer);
+      for (let i = 0; i < image.segments.length; i++) {
+        const entry = 8 + i * 8;
+        view.setUint32(entry, image.segments[i].address, true);
+        view.setUint32(entry + 4, image.segments[i].size, true);
+      }
+      const parts = [header];
+      for (const segment of image.segments)
+        parts.push(file.slice(segment.dataOffset, segment.dataOffset + segment.size));
+      return {
+        body: new Blob(parts, {type: 'application/vnd.nanovna.stm32-image'}),
+        format: 'sparse-v1',
+        imageSize: image.totalSize
+      };
+    }
+
+    async function uploadStm32Firmware() {
+      const file = $('stm32FirmwareFile').files[0];
+      if (!file) throw new Error('Select an STM32F303 .bin or DfuSe .dfu firmware image first.');
+      const image = await prepareStm32Image(file);
+      if (image.imageSize < 8 || image.imageSize > STM32_MAX_IMAGE_SIZE) throw new Error('STM32 image must be between 8 bytes and 248 KiB.');
+      if (!window.confirm(`Flash ${file.name} (${image.imageSize} firmware bytes) to the STM32F303? Keep both boards powered. Only image pages will be changed; bytes outside image segments are preserved.`)) return;
+
+      $('stm32FlashStatus').textContent = `Uploading ${file.name}; do not disconnect or power off the boards.`;
+      try {
+        const headers = {
+          'Authorization': `Bearer ${authToken}`,
+          'Content-Type': image.format === 'sparse-v1'
+            ? 'application/vnd.nanovna.stm32-image' : 'application/octet-stream',
+          'X-Confirm-STM32-Update': 'true'
+        };
+        if (image.format === 'sparse-v1') headers['X-STM32-Image-Format'] = image.format;
+        const response = await fetchWithTimeout('/api/v1/stm32/firmware', {
+          method: 'POST',
+          headers,
+          body: image.body
+        }, 180000);
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || `STM32 update failed (${response.status})`);
+        if (payload.ok !== true || payload.verified !== true || payload.bytes !== image.imageSize)
+          throw new Error('STM32 update finished without matching read-back verification.');
+        $('stm32FlashStatus').textContent = `STM32 firmware read-back verified (${payload.bytes} bytes); H4 application reset requested.`;
+        notice('STM32 firmware upload and verification completed.', 'good');
+        await loadCapabilities(true);
+      } catch (error) {
+        $('stm32FlashStatus').textContent = `STM32 firmware update failed: ${error.message}`;
+        throw error;
+      }
+    }
+
     async function stm32Action(mode) {
       const bootloader = mode === 'bootloader';
       const action = bootloader ? 'reset the H4 into the STM32 system-memory bootloader' : 'reset the H4 into its application';
       if (!window.confirm(`Confirm: ${action}? This will interrupt H4 measurements.`)) return;
       await api(`/api/v1/stm32/${mode}`, 'POST', {confirm: true});
       notice(bootloader
-        ? 'H4 entered STM32 system-memory boot mode. This endpoint does not transfer firmware.'
+        ? 'H4 entered STM32 system-memory boot mode. Use the firmware update section to upload an image.'
         : 'H4 application reset requested.', 'good');
     }
 
@@ -1117,6 +1659,7 @@
     $('wifiConnect').addEventListener('click', () => withBusy(connectWifi, 'wifi'));
     $('wifiRefresh').addEventListener('click', () => withBusy(refreshWifiStatus, 'wifi'));
     $('wifiForget').addEventListener('click', () => withBusy(forgetWifi, 'wifi'));
+    $('uartBaudApply').addEventListener('click', () => withBusy(changeUartBaud));
     $('credentialForm').addEventListener('submit', event => { event.preventDefault(); withBusy(changeCredentials, 'auth'); });
     $('skipCredentialPrompt').addEventListener('click', () => {
       sessionStorage.setItem('dipstick-default-prompt-dismissed', '1');
@@ -1135,6 +1678,8 @@
     const featureActions = {
       scanButton: () => withBusy(() => scanSelected(false)),
       multiScanButton: () => withBusy(() => scanSelected(true)),
+      configRefresh: () => withBusy(loadDipstickConfig),
+      runDipstickChart: () => withBusy(() => runDipstickChart()),
       tuneButton: () => withBusy(tune),
       calBegin: () => withBusy(() => calibrationAction('begin', Number($('calRange').value))),
       calStep: () => withBusy(() => calibrationAction(['open', 'short', 'load'][calibration ? calibration.step : 0])),
@@ -1149,7 +1694,14 @@
     };
     $('featurePanels').addEventListener('click', event => {
       const button = event.target.closest('button');
-      if (button && featureActions[button.id]) {
+      if (!button) return;
+      if (button.dataset.configField) {
+        event.preventDefault();
+        withBusy(() => saveDipstickConfig(button.dataset.configField));
+      } else if (button.dataset.advancedId) {
+        event.preventDefault();
+        withBusy(() => runAdvancedAction(button.dataset.advancedId));
+      } else if (featureActions[button.id]) {
         event.preventDefault();
         featureActions[button.id]();
       }
@@ -1158,6 +1710,7 @@
     $('versionCommand').addEventListener('click', () => withBusy(() => runCommand('version')));
     $('frequencyCommand').addEventListener('click', () => withBusy(() => runCommand('frequencies')));
     $('uploadFirmware').addEventListener('click', () => withBusy(uploadFirmware));
+    $('stm32FlashButton').addEventListener('click', () => withBusy(uploadStm32Firmware));
     $('stm32Bootloader').addEventListener('click', () => withBusy(() => stm32Action('bootloader')));
     $('stm32Reset').addEventListener('click', () => withBusy(() => stm32Action('reset')));
     window.addEventListener('resize', redrawCharts);

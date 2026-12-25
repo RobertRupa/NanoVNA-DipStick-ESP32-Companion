@@ -9,6 +9,19 @@
 #define SCAN_POINTS_MAX 201
 #define FREQUENCY_MAX 3000000000UL
 #define DIAGNOSTIC_COMMAND_TIMEOUT_MS 5000U
+#define LONG_COMMAND_TIMEOUT_MS 180000U
+
+static bool is_config_field(const char *field)
+{
+  static const char *const fields[] = {
+    "theme", "brightness", "screen", "jog", "reference", "region",
+    "generator", "connection", "serial_speed"
+  };
+  for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++)
+    if (strcmp(field, fields[i]) == 0)
+      return true;
+  return false;
+}
 
 static bool is_diagnostic_command(const char *command)
 {
@@ -21,11 +34,17 @@ static bool is_diagnostic_command(const char *command)
 uint32_t dipstick_command_timeout_ms(const char *command,
                                      uint32_t configured_timeout_ms)
 {
-  if (command == NULL || configured_timeout_ms == 0 ||
-      !is_diagnostic_command(command) ||
-      configured_timeout_ms <= DIAGNOSTIC_COMMAND_TIMEOUT_MS)
+  if (command == NULL || configured_timeout_ms == 0)
     return configured_timeout_ms;
-  return DIAGNOSTIC_COMMAND_TIMEOUT_MS;
+  if (strncmp(command, "dtapi chart ", 12) == 0 ||
+      strncmp(command, "dtapi filter ", 13) == 0 ||
+      strcmp(command, "dtapi choke") == 0)
+    return configured_timeout_ms > LONG_COMMAND_TIMEOUT_MS ?
+           configured_timeout_ms : LONG_COMMAND_TIMEOUT_MS;
+  if (is_diagnostic_command(command) &&
+      configured_timeout_ms > DIAGNOSTIC_COMMAND_TIMEOUT_MS)
+    return DIAGNOSTIC_COMMAND_TIMEOUT_MS;
+  return configured_timeout_ms;
 }
 
 static bool parse_uint(const char *value, unsigned long *result)
@@ -44,6 +63,16 @@ static bool parse_uint(const char *value, unsigned long *result)
   return true;
 }
 
+static bool parse_sweep_range(char **args, size_t count, size_t first)
+{
+  unsigned long start, stop, points;
+  return count == first + 3 && parse_uint(args[first], &start) &&
+         parse_uint(args[first + 1], &stop) &&
+         parse_uint(args[first + 2], &points) && start >= 50000 &&
+         stop > start && stop <= FREQUENCY_MAX && points >= 2 &&
+         points <= SCAN_POINTS_MAX;
+}
+
 bool dipstick_command_is_allowed(const char *command)
 {
   if (command == NULL)
@@ -58,11 +87,11 @@ bool dipstick_command_is_allowed(const char *command)
   for (size_t i = 0; i < length; i++) {
     char ch = line[i];
     if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-          (ch >= '0' && ch <= '9') || ch == ' '))
+          (ch >= '0' && ch <= '9') || ch == ' ' || ch == '_'))
       return false;
   }
 
-  char *args[5];
+  char *args[6];
   size_t count = 0;
   char *p = line;
   while (*p) {
@@ -110,12 +139,30 @@ bool dipstick_command_is_allowed(const char *command)
   if (strcmp(args[0], "dtapi") == 0) {
     if (count == 2 && strcmp(args[1], "caps") == 0)
       return true;
+    if (count == 2 && strcmp(args[1], "config") == 0)
+      return true;
+    if (count == 5 && strcmp(args[1], "config") == 0 &&
+        strcmp(args[2], "set") == 0) {
+      unsigned long value;
+      return is_config_field(args[3]) && parse_uint(args[4], &value) &&
+             value <= UINT32_MAX;
+    }
     if (count == 5 && strcmp(args[1], "scan") == 0) {
       unsigned long start, stop, points;
       return parse_uint(args[2], &start) && parse_uint(args[3], &stop) &&
              parse_uint(args[4], &points) && start >= 50000 && stop > start &&
              stop <= FREQUENCY_MAX && points >= 2 && points <= SCAN_POINTS_MAX;
     }
+    if (count == 6 && strcmp(args[1], "chart") == 0) {
+      if (!parse_sweep_range(args, count, 3))
+        return false;
+      return strcmp(args[2], "swr") == 0 || strcmp(args[2], "smith") == 0 ||
+             strcmp(args[2], "rx") == 0 || strcmp(args[2], "loss") == 0;
+    }
+    if (count == 5 && strcmp(args[1], "filter") == 0)
+      return parse_sweep_range(args, count, 2);
+    if (count == 2 && strcmp(args[1], "choke") == 0)
+      return true;
     if (count == 3 && strcmp(args[1], "tune") == 0) {
       unsigned long frequency;
       return parse_uint(args[2], &frequency) && frequency >= 50000 &&

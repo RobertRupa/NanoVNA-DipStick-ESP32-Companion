@@ -6,6 +6,36 @@ const html = fs.readFileSync(new URL('../main/webgui.html', import.meta.url), 'u
 const inlineScript = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
 assert.ok(inlineScript, 'WebGUI inline script must exist');
 new vm.Script(inlineScript[1]);
+assert.match(html, /id="detectedCapabilitiesTitle">Detected capabilities<\/h2>/,
+             'the detected capability section must keep a fallback title');
+assert.match(inlineScript[1], /\$\('detectedCapabilitiesTitle'\)\.textContent\s*=\s*source\s*&&\s*typeof source\.name === 'string'[\s\S]*?source\.name[\s\S]*?'Detected capabilities'/,
+             'the capability section title must use the advertised name as text');
+const capabilitiesServerSource = fs.readFileSync(new URL('../main/web_server.c', import.meta.url), 'utf8');
+assert.match(capabilitiesServerSource, /cJSON_AddStringToObject\(json, "name", caps->name\)/,
+             'the capabilities API must expose the name advertised by the STM32');
+for (const feature of ['config', 'chart', 'advanced']) {
+  assert.match(capabilitiesServerSource, new RegExp(`cJSON_AddBoolToObject\\(features, "${feature}"`),
+               `the capabilities API must expose the ${feature} feature`);
+  assert.match(html, new RegExp(`id="capability-${feature}"`),
+               `the WebGUI must provide a ${feature} feature panel`);
+}
+assert.match(inlineScript[1], /source\.advanced[\s\S]*?button\.dataset\.advancedId/,
+             'the WebGUI must render advertised Advanced actions');
+assert.match(inlineScript[1], /dtapi config set \$\{field\} \$\{value\}/,
+             'the WebGUI must expose validated DipStick configuration updates');
+assert.match(inlineScript[1], /dtapi chart \$\{request\.type\} \$\{request\.start\} \$\{request\.stop\} \$\{request\.points\}/,
+             'the WebGUI must run range-validated H4 chart subcommands');
+assert.match(inlineScript[1], /dtapi filter \$\{request\.start\} \$\{request\.stop\} \$\{request\.points\}/,
+             'the WebGUI must invoke Filter Check as a DTAPI subcommand');
+assert.match(inlineScript[1], /runFeatureCommand\('dtapi choke'\)/,
+             'the WebGUI must invoke Choke Check as a DTAPI subcommand');
+assert.match(html, /\.results-list:not\(\.dipstick-config-table\)[\s\S]*?nth-child\(3\)/,
+             'mobile layout must keep the DipStick configuration editor visible');
+const commandValidation = fs.readFileSync(new URL('../main/command_validation.c', import.meta.url), 'utf8');
+assert.match(commandValidation, /is_config_field[\s\S]*?serial_speed/,
+             'configuration writes must be restricted to known H4 fields');
+assert.match(commandValidation, /LONG_COMMAND_TIMEOUT_MS/,
+             'long-running chart and Advanced measurements must use the extended command timeout');
 
 const header = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
 const deviceStatus = header.indexOf('id="deviceStatus"');

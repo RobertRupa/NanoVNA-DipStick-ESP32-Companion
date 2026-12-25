@@ -237,7 +237,18 @@ static uint32_t capability_feature_bit(const char *name)
   if (strcmp(name, "cable") == 0) return DIPSTICK_FEATURE_CABLE;
   if (strcmp(name, "coax") == 0) return DIPSTICK_FEATURE_COAX;
   if (strcmp(name, "results") == 0) return DIPSTICK_FEATURE_RESULTS;
+  if (strcmp(name, "config") == 0) return DIPSTICK_FEATURE_CONFIG;
+  if (strcmp(name, "chart") == 0) return DIPSTICK_FEATURE_CHART;
+  if (strcmp(name, "advanced") == 0) return DIPSTICK_FEATURE_ADVANCED;
   return 0;
+}
+
+static bool advanced_id_seen(const dipstick_capabilities_t *caps, const char *id)
+{
+  for (size_t i = 0; i < caps->advanced_count; i++)
+    if (strcmp(caps->advanced[i].id, id) == 0)
+      return true;
+  return false;
 }
 
 static int parse_caps_copy(char *response, dipstick_capabilities_t *caps)
@@ -250,12 +261,12 @@ static int parse_caps_copy(char *response, dipstick_capabilities_t *caps)
   caps->band_id = -1;
   caps->region_id = -1;
   caps->mode_id = -1;
-  caps->features = DIPSTICK_FEATURE_ALL;
-  bool have_state = false, have_features = false, ended = false;
+  caps->features = DIPSTICK_FEATURE_LEGACY;
+  bool have_state = false, have_features = false, have_name = false, ended = false;
   char *line;
   while ((line = next_line(&cursor)) != NULL) {
     if (is_end(line)) { ended = true; break; }
-    char *fields[9];
+    char *fields[16];
     int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
     if (count < 0)
       return DIPSTICK_ERR_PROTOCOL;
@@ -325,6 +336,20 @@ static int parse_caps_copy(char *response, dipstick_capabilities_t *caps)
       }
       caps->features = features;
       have_features = true;
+    } else if (strcmp(fields[0], "N") == 0) {
+      if (count != 2 || have_name ||
+          !copy_field(caps->name, sizeof(caps->name), fields[1]))
+        return DIPSTICK_ERR_PROTOCOL;
+      have_name = true;
+    } else if (strcmp(fields[0], "A") == 0) {
+      if (count != 3 || caps->advanced_count == DIPSTICK_MAX_ADVANCED ||
+          advanced_id_seen(caps, fields[1]) ||
+          !copy_field(caps->advanced[caps->advanced_count].id,
+                      sizeof(caps->advanced[caps->advanced_count].id), fields[1]) ||
+          !copy_field(caps->advanced[caps->advanced_count].name,
+                      sizeof(caps->advanced[caps->advanced_count].name), fields[2]))
+        return DIPSTICK_ERR_PROTOCOL;
+      caps->advanced_count++;
     } else {
       return DIPSTICK_ERR_PROTOCOL;
     }
