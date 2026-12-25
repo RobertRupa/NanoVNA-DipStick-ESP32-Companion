@@ -50,6 +50,17 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
 - Supports STM32F303 boot-mode, reset, and firmware-management operations when
   its control GPIOs are configured. The H4 firmware also provides a persistent
   **Enable ESP32 module** setting.
+- Includes an offline RF wiki at `/wiki/`, with topic navigation, local search,
+  illustrations, and a theme inherited from the WebGUI. Its content is embedded
+  in the firmware and does not require an internet connection.
+- Provides **Settings → Board info** with chip, firmware, uptime, reset, heap,
+  PSRAM, UART, and partition details. Resource bars show CPU clock relative to
+  the chip maximum, heap usage, and each partition's share of flash capacity;
+  they do not represent instantaneous CPU load or firmware bytes used.
+- Sends Wi-Fi, serial-activity, Bluetooth, and WebGUI-IP status to the H4 as a
+  `dtapi status` command when reported values change. The Companion implements
+  the sender only; H4 firmware needs a matching receiver to display it. See
+  [the status protocol specification](docs/esp32-h4-status.md).
 
 **NanoVNA-H4 firmware prerequisite:** H4 operation requires a NanoVNA-H4
 firmware build containing the changes in
@@ -68,7 +79,6 @@ The following are planned and are not implemented in the current firmware:
 
 - GPS and magnetometer support on the ESP32.
 - Measurement logging.
-- A larger knowledge base available through the WebGUI.
 - Bluetooth Serial and companion-app support.
 - A small language model on newer ESP32 hardware, focused on NanoVNA-H4, radio,
   and ESP32 topics.
@@ -91,6 +101,18 @@ and measurement setup.
 The Serial screenshot shows TCP disabled and token authentication required; the
 session token is masked. Check your own current settings before making changes,
 and use **Save serial settings** to apply them in the WebGUI.
+
+## Offline RF wiki
+
+Open the **Wiki** link in the WebGUI or browse directly to `/wiki/` on the
+device (for example, `http://192.168.4.1/wiki/` on the setup access point or
+`http://dipstick.local/wiki/` on a network that supports mDNS). The wiki is
+part of the firmware, so its articles and SVG illustrations remain available
+without internet access. It includes guides to NanoVNA DipStick and Companion,
+RF fundamentals, antennas, NanoVNA-H4 measurements, cables, troubleshooting,
+safety, and regulations. Navigation and search run locally in the browser, and
+the wiki follows the theme selected in the WebGUI. The modular HTML, CSS, JS,
+and media sources are under [`docs/wiki/`](docs/wiki/).
 
 ## Release builds
 
@@ -399,15 +421,10 @@ These are upstream diagnostics; the project does not patch ESP-IDF or suppress t
 
 ## H4 UART connection
 
-After startup, the ESP32 sends one status command to H4 and sends another only
-when a reported value changes. Its format is
-`dtapi status connected <wifi-mode> <ssid-hex> <rssi-percent> <bt-status> <bt-state> <serial-state> <serial-source> <webgui-ip>`.
-SSID bytes are lowercase hexadecimal (or `-` when no station is connected);
-RSSI uses 20% buckets: below -90 dBm is 0%, -90/-80/-70/-60 dBm start the
-20/40/60/80% buckets, and -50 dBm or stronger is 100%. Serial is marked busy
-only while an H4 command is being processed; sources are `webgui`, `tcp`,
-`usb`, or `none` while idle. The current Companion does not initialize
-Bluetooth, so it reports `disabled not_initialized`.
+After startup, the ESP32 sends an initial status command and sends another when
+a reported value changes. The command is a CR-terminated line; its exact field
+semantics, example, signal thresholds, and receiver limitation are documented
+in [the ESP32-to-H4 status protocol specification](docs/esp32-h4-status.md).
 
 This repository implements only the ESP32 sender. The H4 firmware must also
 implement the `dtapi status` receiver to accept and display this command; the
