@@ -80,6 +80,8 @@ These screenshots show the current scan controls, measurement-analysis panels,
 and TCP Serial settings. Analysis values depend on the connected H4, calibration,
 and measurement setup.
 
+![Antenna Check display showing live measurements and interactive tuning controls, demonstrating bidirectional communication with the NanoVNA-H4](docs/screenshots/bidirectional-communication.png)
+
 ![Band profile, region, mode, sweep-point, and single- and multi-band scan controls](docs/screenshots/band-scan-controls.png)
 
 ![Antenna Check analysis panels for SWR, Smith S11, and resistance and reactance](docs/screenshots/antenna-analysis-charts.png)
