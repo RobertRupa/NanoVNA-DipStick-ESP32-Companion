@@ -26,7 +26,7 @@ jobs:
       - name: Build application and merged factory image
         uses: espressif/esp-idf-ci-action@v1
         with:
-          esp_idf_version: v6.1.0
+          esp_idf_version: v6.1.1
           target: ${{ matrix.target }}
           path: .
           command: >-
