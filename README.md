@@ -1,10 +1,23 @@
 # NanoVNA DipStick Companion
 
+> **Install or update XIAO ESP32 firmware without a local toolchain:** open the
+> [ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
+> in Chrome or Edge.
+>
+> - **First install or recovery:** connect the XIAO board over USB and follow
+>   the flasher's prompts.
+> - **OTA update:** if Companion firmware is already running, choose **Wi-Fi
+>   firmware update (OTA)** in the flasher, open `http://dipstick.local/` (or the
+>   device's address), log in with the WebGUI credentials, and select the raw
+>   application `.bin` for the matching ESP32 variant. The browser may ask
+>   permission to access the local network. The flasher works from different
+>   web origins or local IP addresses, but device authentication is still
+>   required. OTA uses plain HTTP, so use it only on a trusted network. Releases
+>   predating this integration must first be updated once through the device
+>   WebGUI or USB.
+
 The ESP32 firmware source, release builds, and browser installer live in the
 [NanoVNA-DipStick-ESP32-Companion repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
-To install a release without a local toolchain, open the
-[ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
-in Chrome or Edge and connect the XIAO board over USB.
 
 ## Current capabilities
 
@@ -190,16 +203,6 @@ WebGUI account, expand **ESP32 firmware OTA**, choose the `.bin` file, and confi
 restart**. The device writes the image to the inactive OTA slot, validates it,
 switches boot slots, and restarts; reconnect to the AP when it comes back.
 
-The [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
-also provides OTA from its **Wi-Fi firmware update (OTA)** section.
-Enter `http://dipstick.local/` (or the device's address), use the WebGUI login
-and password, and select the raw application `.bin` for the matching ESP32
-variant. The browser may ask permission to access the local network. CORS does
-not restrict the web page's origin, so the flasher works from changing domains
-or local IP addresses; device login is still required. OTA uses plain HTTP, so
-use it only on a trusted network. Firmware releases predating this integration
-must first be updated once through the device WebGUI or USB.
-
 The authenticated REST equivalent sends the raw application image (not a
 bootloader or merged flash image) to `/api/v1/ota`:
 
@@ -267,6 +270,12 @@ session token private.
 ### Tested wiring: NanoVNA-H4 and XIAO ESP32-C3/C5/C6
 
 The defaults follow Seeed's official pin maps for the [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/), [XIAO ESP32-C5](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/), and [XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). They avoid each board's boot-strapping pins and keep D6/D7 UART0 free. The C3 uses D1 and D10 for STM32 control; C5 and C6 use D4 and D5.
+
+Photos of the tested assembly, showing the XIAO connected to the NanoVNA-H4:
+
+![Front view of the XIAO ESP32 connected to the NanoVNA-H4](webflasher/assets/nanovna-xiao-wiring-front.png)
+
+![Back view of the XIAO ESP32 connected to the NanoVNA-H4](webflasher/assets/nanovna-xiao-wiring-back.png)
 
 | Signal | NanoVNA-H4 / STM32F303 | XIAO ESP32-C3 | XIAO ESP32-C5 | XIAO ESP32-C6 | Connection |
 | --- | --- | --- | --- | --- | --- |
