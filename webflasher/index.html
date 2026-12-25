@@ -1,48 +1,89 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Zainstaluj firmware ESP32 NanoVNA DipStick z przeglądarki i sprawdź połączenie XIAO z NanoVNA-H4.">
-  <title>NanoVNA DipStick — instalator ESP32</title>
+  <meta name="description" content="Install NanoVNA DipStick Companion firmware on ESP32 from your browser. Supported features have been tested and confirmed.">
+  <title>NanoVNA DipStick Companion — ESP32 Flasher</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
 <body>
   <header class="hero">
-    <div class="wrap">
-      <p class="eyebrow">NanoVNA DipStick · ESP32-C3 / C5 / C6</p>
-      <h1>Instalator firmware ESP32</h1>
-      <p class="lead">Wgraj koprocesor Wi-Fi do płytki Seeed XIAO bez instalowania ESP-IDF. Instalator rozpoznaje układ i dobiera właściwy obraz.</p>
-      <p class="notice"><strong>Wymagania:</strong> komputer z aktualnym Chrome lub Edge, połączenie HTTPS i przewód USB obsługujący transmisję danych. Web Serial jest dostępny tylko w wybranych przeglądarkach.</p>
-      <esp-web-install-button manifest="./manifest.json">
-        <button slot="activate">Połącz i zainstaluj firmware</button>
-        <span slot="unsupported">Ta przeglądarka nie obsługuje Web Serial. Otwórz tę stronę w Chrome lub Edge.</span>
-        <span slot="not-allowed">Instalator wymaga bezpiecznego połączenia HTTPS.</span>
-      </esp-web-install-button>
-      <p class="small">Wybierz port płytki XIAO, a następnie potwierdź instalację. Nie odłączaj USB podczas zapisu.</p>
+    <div class="wrap hero-content">
+      <div class="hero-copy">
+        <p class="eyebrow">NanoVNA DipStick Companion · ESP32-C3 / C5 / C6</p>
+        <h1>NanoVNA DipStick Companion Firmware Flasher</h1>
+        <p class="lead">Flash the Wi-Fi coprocessor to a Seeed XIAO board without installing ESP-IDF. The installer detects the chip and selects the matching image.</p>
+        <p class="small">NanoVNA DipStick Companion features have been tested and confirmed.</p>
+        <p class="notice"><strong>USB installation requires:</strong> a computer running an up-to-date Chrome or Edge, an HTTPS connection, and a USB data cable. Web Serial is available only in supported browsers.</p>
+        <esp-web-install-button manifest="./manifest.json">
+          <button slot="activate">Connect and install firmware</button>
+          <span slot="unsupported">Web Serial is not supported by this browser. Open this page in Chrome or Edge.</span>
+          <span slot="not-allowed">The installer requires a secure HTTPS connection.</span>
+        </esp-web-install-button>
+        <p class="small">Select the XIAO serial port and confirm the installation. Do not disconnect USB while flashing.</p>
+      </div>
+      <div class="theme-control">
+        <label for="themeSelect">Color theme</label>
+        <select id="themeSelect" aria-label="WebGUI color theme">
+          <option value="DT">DT</option>
+          <option value="NIGHT">NIGHT</option>
+          <option value="DAY">DAY</option>
+          <option value="PHOSPHOR">PHOSPHOR</option>
+          <option value="CB SAFE">CB SAFE</option>
+        </select>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
+    <section aria-labelledby="ota-title" class="ota-section">
+      <h2 id="ota-title">Wi-Fi firmware update (OTA)</h2>
+      <p>Use this option to update a running ESP32 over Wi-Fi without a USB cable. The device must already be connected to the same network as your computer. When connected directly to the DipStick access point, enter <code>http://192.168.4.1/</code> instead of <code>dipstick.local</code>. Select the raw application <code>.bin</code> for the correct ESP32-C3, C5, or C6 chip; the factory images used by the USB installer are not for OTA.</p>
+      <p>Older firmware must first be updated once through the device WebGUI or USB before using OTA here.</p>
+      <form id="otaForm">
+        <div class="ota-grid">
+          <div class="field">
+            <label for="otaAddress">Device address</label>
+            <input id="otaAddress" type="url" value="http://dipstick.local/" autocomplete="url" spellcheck="false" required>
+          </div>
+          <div class="field">
+            <label for="otaUsername">Username</label>
+            <input id="otaUsername" value="dipstick" autocomplete="username" maxlength="32" required>
+          </div>
+          <div class="field">
+            <label for="otaPassword">Password</label>
+            <input id="otaPassword" type="password" value="dipstick" autocomplete="current-password" maxlength="63" required>
+          </div>
+          <div class="field">
+            <label for="otaFirmware">Application firmware (.bin)</label>
+            <input id="otaFirmware" type="file" accept=".bin,application/octet-stream" required>
+          </div>
+        </div>
+        <button id="otaSubmit" type="submit">Log in and upload OTA update</button>
+      </form>
+      <p id="otaStatus" class="ota-status" role="status" aria-live="polite"></p>
+    </section>
+
     <section aria-labelledby="before-title">
-      <h2 id="before-title">Zanim zaczniesz</h2>
+      <h2 id="before-title">First installation or recovery via USB</h2>
       <ol>
-        <li>Odłącz XIAO od NanoVNA-H4 i podłącz je bezpośrednio do komputera przewodem USB z danymi.</li>
-        <li>Kliknij przycisk instalacji i wskaż port szeregowy XIAO. Jeśli portu nie ma, sprawdź przewód, sterownik USB i przycisk BOOT/RESET płytki.</li>
-        <li>Potwierdź kasowanie pamięci, jeśli przeglądarka o to zapyta. Usuwa ono poprzedni firmware i ustawienia zapisane w ESP32.</li>
-        <li>Poczekaj na zakończenie zapisu, po czym odłącz XIAO od komputera. Firmware ESP32 nie aktualizuje STM32 ani firmware NanoVNA.</li>
+        <li>Disconnect the XIAO from the NanoVNA-H4 and connect it directly to the computer with a USB data cable.</li>
+        <li>Click the install button and select the XIAO serial port. If no port appears, check the cable, USB driver, and the board's BOOT/RESET buttons.</li>
+        <li>Confirm erasing the flash if prompted. This removes the previous firmware and settings stored on the ESP32.</li>
+        <li>Wait for flashing to finish, then disconnect the XIAO from the computer. ESP32 firmware does not update the STM32 or NanoVNA firmware.</li>
       </ol>
-      <p>Instalator pobiera obrazy z <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">wydań tego repozytorium</a>. Nie wybieraj obrazu ręcznie dla innego układu.</p>
+      <p>The installer downloads images from this repository's <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">releases</a>. Do not manually select an image for a different chip.</p>
     </section>
 
     <section aria-labelledby="wiring-title">
-      <h2 id="wiring-title">Połączenie XIAO z NanoVNA-H4</h2>
-      <p>Po zaprogramowaniu podłącz UART krzyżowo i połącz masy. Używaj wyłącznie sygnałów logicznych 3,3 V — nie podawaj 5 V na GPIO.</p>
+      <h2 id="wiring-title">Connect the XIAO to the NanoVNA-H4</h2>
+      <p>After flashing, cross-connect the UART lines and connect the grounds. Use 3.3 V logic only; never apply 5 V to GPIO.</p>
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Sygnał NanoVNA-H4 / STM32F303</th><th>XIAO ESP32-C3</th><th>XIAO ESP32-C5</th><th>XIAO ESP32-C6</th></tr>
+            <tr><th>NanoVNA-H4 / STM32F303 signal</th><th>XIAO ESP32-C3</th><th>XIAO ESP32-C5</th><th>XIAO ESP32-C6</th></tr>
           </thead>
           <tbody>
             <tr><td>USART1 TX · PA9</td><td>D2 / GPIO4 · RX</td><td>D9 / GPIO9 · RX</td><td>D9 / GPIO20 · RX</td></tr>
@@ -51,37 +92,139 @@
           </tbody>
         </table>
       </div>
-      <p>TX i RX są skrzyżowane: PA9 (TX H4) łączy się z RX XIAO, a PA10 (RX H4) z TX XIAO. Na H4 wybierz <strong>Settings → Serial → Serial</strong> (38400 baud).</p>
+      <p>Cross the TX and RX lines: PA9 (H4 TX) connects to XIAO RX, and PA10 (H4 RX) connects to XIAO TX. On the H4, open <strong>Settings → Serial</strong> and select <strong>Serial</strong> to use USART1. A fresh H4 configuration in this build uses Serial by default; existing saved configurations keep their current USB/Serial selection. The ESP32 UART defaults to 115200 baud. The WebGUI can change it to 9600, 19200, 38400, 57600, or 115200 baud until the ESP32 restarts; configure the H4 to use the same rate.</p>
 
       <div class="photos">
         <figure>
-          <img src="assets/nanovna-xiao-wiring-front.png" alt="Widok NanoVNA-H4 z modułem XIAO ESP32 i przewodami łączącymi płytki" loading="lazy" width="1281" height="961">
-          <figcaption>Prototyp połączenia — widok płytki i przewodów.</figcaption>
+          <img src="assets/nanovna-xiao-wiring-front.png" alt="NanoVNA-H4 with a XIAO ESP32 module and wires connecting the boards" loading="lazy" width="1281" height="961">
+          <figcaption>NanoVNA-H4 connected to a XIAO ESP32 module — board and wiring view.</figcaption>
         </figure>
         <figure>
-          <img src="assets/nanovna-xiao-wiring-back.png" alt="Drugi widok prototypowego połączenia modułu XIAO z płytką NanoVNA-H4" loading="lazy" width="1281" height="961">
-          <figcaption>Ten sam prototyp — odwrotna orientacja. Kolory przewodów są poglądowe; kieruj się tabelą pinów.</figcaption>
+          <img src="assets/nanovna-xiao-wiring-back.png" alt="Back view of the XIAO module connected to the NanoVNA-H4 board" loading="lazy" width="1281" height="961">
+          <figcaption>NanoVNA-H4 connected to a XIAO ESP32 module — reverse view. Wire colors are illustrative; follow the pin table.</figcaption>
         </figure>
       </div>
 
       <aside class="warning">
-        <h3>BOOT0, NRST i zasilanie</h3>
-        <p>Nie łącz GPIO ESP32 bezpośrednio z BOOT0, NRST ani EN. Opcjonalne sterowanie wymaga stopni tranzystorowych i rezystorów jak poniżej; przy błędnym podłączeniu można uszkodzić płytkę.</p>
+        <h3>Direct control wiring used by the tested assembly</h3>
+        <p>These are direct signal connections on the tested NanoVNA-H4 and XIAO setup; no external resistors or transistor stages are inserted between the listed pins.</p>
         <ul>
-          <li><strong>BOOT0 STM32:</strong> XIAO C3 D1/GPIO3, C5 D4/GPIO23, C6 D4/GPIO22 — przez 1 kΩ; dodaj 10 kΩ z BOOT0 do GND.</li>
-          <li><strong>NRST STM32:</strong> XIAO C3 D10/GPIO10, C5 D5/GPIO24, C6 D5/GPIO23 — baza NPN przez 4,7 kΩ, kolektor do NRST, emiter do GND.</li>
-          <li><strong>EN XIAO:</strong> PA4 H4 do osobnego NPN przez 4,7 kΩ na bazę, kolektor do EN, emiter do GND. PA4 jest użyteczne tylko wtedy, gdy jest odizolowane od VBUS na danej rewizji H4.</li>
-          <li>Dodaj 100 kΩ baza–emiter do każdego NPN. Zachowaj podciąganie NRST. Nie łącz ze sobą szyn zasilania płytek; zasilaj je zgodnie z ich dokumentacją.</li>
+          <li><strong>STM32 BOOT0:</strong> XIAO C3 D1/GPIO3, C5 D4/GPIO23, C6 D4/GPIO22 — connect directly; no added series resistor or pull-down.</li>
+          <li><strong>STM32 NRST:</strong> XIAO C3 D10/GPIO10, C5 D5/GPIO24, C6 D5/GPIO23 — connect directly; firmware uses an active-low open-drain GPIO.</li>
+          <li><strong>XIAO EN:</strong> H4 PA4 connects directly to XIAO EN.</li>
+          <li><strong>Ground:</strong> Connect H4 GND directly to XIAO GND. Follow the tested assembly's existing power arrangement; this signal pinout does not prescribe separate power wiring.</li>
         </ul>
-        <p>Szczegółowe pinouty i uwagi dla rewizji płytek są w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/README.md#proposed-wiring-nanovna-h4-and-xiao-esp32-c3c5c6">dokumentacji firmware</a>. Webflasher programuje wyłącznie ESP32; nie wysyła firmware do STM32.</p>
+        <p>These instructions describe the tested H4/XIAO assembly, not generic wiring for other board revisions. Detailed pinouts are in the firmware <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/README.md#tested-wiring-nanovna-h4-and-xiao-esp32-c3c5c6">documentation</a>. The web flasher programs only the ESP32; it does not flash the STM32.</p>
       </aside>
     </section>
 
     <section aria-labelledby="help-title">
-      <h2 id="help-title">Pomoc i kod źródłowy</h2>
-      <p>Problemy z instalacją zgłaszaj w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/issues">zgłoszeniach repozytorium ESP32</a>. Kod źródłowy, pliki wydań i instrukcja budowania są w <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">NanoVNA-DipStick-ESP32-Companion</a>.</p>
+      <h2 id="help-title">Help and source code</h2>
+      <p>Report installation issues in the <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/issues">ESP32 repository issue tracker</a>. Source code, release files, and build instructions are in <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">NanoVNA-DipStick-ESP32-Companion</a>.</p>
     </section>
   </main>
-  <footer class="wrap"><p>Instalujesz firmware na własne ryzyko. Używaj obrazu przeznaczonego dla swojego układu ESP32.</p></footer>
+  <footer class="wrap"><p>Install firmware at your own risk. Use an image built for your ESP32 chip.</p></footer>
+  <script>
+    const themes = [
+      {name: 'DT', scheme: 'dark', colors: {bg: [0, 0, 0], panel: [26, 26, 26], text: [232, 232, 232], strong: [255, 255, 255], muted: [140, 140, 140], para: [207, 207, 207], border: [90, 90, 90], rule: [38, 38, 38], accent: [255, 208, 0], 'accent-text': [255, 208, 0], 'on-accent': [0, 0, 0], good: [46, 224, 127], warn: [255, 158, 27], trace: [255, 208, 0], 'band-fill': [23, 21, 10], 'two-line': [47, 122, 85]}},
+      {name: 'NIGHT', scheme: 'dark', colors: {bg: [0, 0, 0], panel: [22, 4, 4], text: [200, 70, 58], strong: [255, 90, 74], muted: [122, 42, 34], para: [166, 58, 48], border: [74, 20, 16], rule: [34, 8, 6], accent: [200, 40, 28], 'accent-text': [255, 106, 85], 'on-accent': [0, 0, 0], good: [255, 138, 112], warn: [255, 106, 85], trace: [255, 90, 74], 'band-fill': [20, 3, 2], 'two-line': [90, 26, 20]}},
+      {name: 'DAY', scheme: 'light', colors: {bg: [255, 255, 255], panel: [241, 238, 228], text: [26, 26, 26], strong: [0, 0, 0], muted: [94, 94, 94], para: [42, 42, 42], border: [138, 138, 138], rule: [214, 210, 198], accent: [20, 70, 184], 'accent-text': [20, 70, 184], 'on-accent': [255, 255, 255], good: [11, 122, 59], warn: [184, 80, 0], trace: [20, 70, 184], 'band-fill': [227, 234, 248], 'two-line': [74, 154, 108]}},
+      {name: 'PHOSPHOR', scheme: 'dark', colors: {bg: [2, 10, 4], panel: [10, 31, 15], text: [108, 240, 140], strong: [184, 255, 200], muted: [47, 122, 69], para: [88, 200, 116], border: [31, 90, 48], rule: [14, 42, 22], accent: [51, 255, 102], 'accent-text': [51, 255, 102], 'on-accent': [2, 16, 6], good: [184, 255, 200], warn: [51, 255, 102], trace: [51, 255, 102], 'band-fill': [6, 24, 11], 'two-line': [31, 90, 48]}},
+      {name: 'CB SAFE', scheme: 'dark', colors: {bg: [0, 0, 0], panel: [20, 26, 36], text: [232, 232, 232], strong: [255, 255, 255], muted: [140, 148, 158], para: [207, 211, 216], border: [86, 96, 108], rule: [35, 42, 51], accent: [255, 158, 27], 'accent-text': [255, 179, 71], 'on-accent': [0, 0, 0], good: [77, 163, 255], warn: [255, 158, 27], trace: [255, 158, 27], 'band-fill': [26, 20, 10], 'two-line': [44, 92, 140]}}
+    ];
+    function applyTheme(name) {
+      const theme = themes.find(item => item.name === name) || themes[0];
+      const root = document.documentElement;
+      for (const [color, rgb] of Object.entries(theme.colors))
+        root.style.setProperty(`--${color}`, `rgb(${rgb.join(', ')})`);
+      root.style.colorScheme = theme.scheme;
+      document.getElementById('themeSelect').value = theme.name;
+      localStorage.setItem('dipstick-theme', theme.name);
+    }
+    applyTheme(localStorage.getItem('dipstick-theme') || themes[0].name);
+    document.getElementById('themeSelect').addEventListener('change', event => applyTheme(event.target.value));
+
+    const otaForm = document.getElementById('otaForm');
+    const otaStatus = document.getElementById('otaStatus');
+    const otaSubmit = document.getElementById('otaSubmit');
+
+    function otaRequest(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      const targetAddressSpace = url.protocol === 'http:' ? 'local' : undefined;
+      return fetch(url, {
+        ...options,
+        mode: 'cors',
+        signal: controller.signal,
+        ...(targetAddressSpace ? {targetAddressSpace} : {})
+      }).finally(() => clearTimeout(timeout));
+    }
+
+    async function sendOta(event) {
+      event.preventDefault();
+      const file = document.getElementById('otaFirmware').files[0];
+      if (!file || !file.name.toLowerCase().endsWith('.bin')) {
+        otaStatus.textContent = 'Select an application firmware file with a .bin extension.';
+        return;
+      }
+
+      let deviceUrl;
+      try {
+        deviceUrl = new URL(document.getElementById('otaAddress').value.trim());
+        if (!['http:', 'https:'].includes(deviceUrl.protocol) ||
+            deviceUrl.username || deviceUrl.password || deviceUrl.pathname !== '/' ||
+            deviceUrl.search || deviceUrl.hash)
+          throw new Error('Enter the device base address without a path, e.g. http://dipstick.local/.');
+      } catch (error) {
+        otaStatus.textContent = error.message || 'Invalid device address.';
+        return;
+      }
+
+      const firmwareUrl = file.name;
+      if (!window.confirm(`Upload ${firmwareUrl} to ${deviceUrl.origin} and reboot it? Make sure the file matches the ESP32 variant.`))
+        return;
+
+      otaSubmit.disabled = true;
+      otaStatus.textContent = 'Logging in to the device…';
+      try {
+        const credentials = {
+          username: document.getElementById('otaUsername').value,
+          password: document.getElementById('otaPassword').value
+        };
+        const loginResponse = await otaRequest(new URL('/api/v1/auth/login', deviceUrl), {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(credentials)
+        }, 15000);
+        const loginResult = await loginResponse.json().catch(() => ({}));
+        if (!loginResponse.ok || typeof loginResult.token !== 'string')
+          throw new Error(loginResult.error || `Login failed (${loginResponse.status}).`);
+
+        otaStatus.textContent = `Uploading ${firmwareUrl}… Do not close this page or disconnect the device.`;
+        const response = await otaRequest(new URL('/api/v1/ota', deviceUrl), {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${loginResult.token}`,
+            'Content-Type': 'application/octet-stream'
+          },
+          body: file
+        }, 120000);
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok)
+          throw new Error(result.error || `OTA update failed (${response.status}).`);
+
+        document.getElementById('otaPassword').value = '';
+        otaStatus.textContent = 'Firmware uploaded. The ESP32 is restarting; wait a moment before reconnecting.';
+      } catch (error) {
+        otaStatus.textContent = error.name === 'AbortError'
+          ? 'The request timed out. Check the device connection and try again.'
+          : `Update failed: ${error.message}`;
+      } finally {
+        otaSubmit.disabled = false;
+      }
+    }
+
+    otaForm.addEventListener('submit', sendOta);
+  </script>
 </body>
 </html>

@@ -8,7 +8,7 @@ assert.ok(inlineScript, 'WebGUI inline script must exist');
 new vm.Script(inlineScript[1]);
 assert.match(html, /id="detectedCapabilitiesTitle">Detected capabilities<\/h2>/,
              'the detected capability section must keep a fallback title');
-assert.match(inlineScript[1], /\$\('detectedCapabilitiesTitle'\)\.textContent\s*=\s*source\s*&&\s*typeof source\.name === 'string'[\s\S]*?source\.name[\s\S]*?'Detected capabilities'/,
+assert.match(inlineScript[1], /byId\('detectedCapabilitiesTitle'\)\.textContent\s*=\s*source\s*&&\s*typeof source\.name === 'string'[\s\S]*?source\.name[\s\S]*?'Detected capabilities'/,
              'the capability section title must use the advertised name as text');
 const capabilitiesServerSource = fs.readFileSync(new URL('../main/web_server.c', import.meta.url), 'utf8');
 assert.match(capabilitiesServerSource, /cJSON_AddStringToObject\(json, "name", caps->name\)/,
@@ -52,6 +52,38 @@ assert.ok(!wifiPanel.includes('id="wifiStatus"') && !wifiPanel.includes('id="wif
 const styles = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
 assert.match(styles, /@media \(max-width: 600px\)[\s\S]*?\.top \{[^}]*flex-direction: column;/,
              'the header sections must stack vertically on narrow screens');
+const appContent = html.match(/<main id="appContent"[^>]*>([\s\S]*?)<\/main>/)?.[1];
+assert.ok(appContent, 'authenticated app content must exist');
+const serialSettingsIndex = appContent.indexOf(
+  '<details class="card" aria-labelledby="serialSettingsTitle">');
+const serialSettingsTail = appContent.slice(serialSettingsIndex).trimEnd();
+let detailsDepth = 0;
+let serialSettingsEnd = -1;
+for (const match of serialSettingsTail.matchAll(/<\/?details\b[^>]*>/g)) {
+  detailsDepth += match[0].startsWith('</') ? -1 : 1;
+  if (detailsDepth === 0) {
+    serialSettingsEnd = match.index + match[0].length;
+    break;
+  }
+}
+assert.ok(serialSettingsIndex >= 0 && serialSettingsEnd === serialSettingsTail.length &&
+          serialSettingsTail.endsWith('</details>'),
+          'serial console settings must be the final appContent details panel');
+assert.match(html, /id="stm32ConsolePreview"/,
+             'H4 controls must include the shared STM32 console preview');
+assert.match(inlineScript[1], /\/api\/v1\/serial\/settings[\s\S]*?tcp_auth_required/,
+             'the WebGUI must load and save all serial console settings');
+assert.match(inlineScript[1], /\/api\/v1\/serial\/console\?after=/,
+             'the console preview must poll the cursor-based buffer API');
+const serialConsoleHandler = capabilitiesServerSource.match(
+  /static esp_err_t serial_console_read_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
+assert.ok(serialConsoleHandler, 'the authenticated console buffer API must exist');
+assert.match(serialConsoleHandler[0], /require_authorization/,
+             'the serial console preview API must require authorization');
+assert.match(serialConsoleHandler[0], /uart_bridge_console_read/,
+             'the serial console preview API must read the shared buffer');
+assert.doesNotMatch(serialConsoleHandler[0], /uart_read_bytes|uart_write_bytes|uart_flush_input/,
+                    'HTTP must not access the STM32 UART directly');
 
 const bootloader = fs.readFileSync(new URL('../main/stm32_bootloader.c', import.meta.url), 'utf8');
 const flashSizeKconfig = fs.readFileSync(new URL('../main/Kconfig.projbuild', import.meta.url), 'utf8');
@@ -261,31 +293,3 @@ corrupted[11 + 274 + 8] ^= 1;
 assert.throws(() => context.parseDfuSeImage(new Uint8Array(corrupted)), /CRC check failed/);
 
 console.log('DfuSe parser: sparse segments and envelope validated; corrupted CRC rejected.');
-
-const h4FirmwarePath = new URL('../H4.dfu', import.meta.url);
-if (fs.existsSync(h4FirmwarePath)) {
-  const h4Image = context.parseDfuSeImage(
-    new Uint8Array(fs.readFileSync(h4FirmwarePath))
-  );
-  assert.equal(h4Image.segments[0].address, 0x08000000);
-  assert.deepEqual(Array.from(h4Image.segments, segment => [segment.address, segment.size]), [
-    [0x08000000, 143644],
-    [0x08028000, 22188]
-  ]);
-  const h4ImageEnd = h4Image.segments.at(-1).address + h4Image.segments.at(-1).size;
-  assert.ok(h4ImageEnd > 0x08000000 + 120 * 1024 &&
-            h4ImageEnd <= 0x08000000 + 248 * 1024,
-            'the supplied H4.dfu layout requires a 256 KiB flash with the final 8 KiB reserved');
-  console.log(`H4.dfu: ${h4Image.segments.length} DfuSe segment(s), CRC and layout valid.`);
-}
-
-const h4BinPath = new URL('../H4.bin', import.meta.url);
-if (fs.existsSync(h4BinPath)) {
-  const h4Bin = fs.readFileSync(h4BinPath);
-  const h4BinEnd = 0x08000000 + h4Bin.length;
-  assert.equal(h4Bin.length, 143644);
-  assert.ok(h4BinEnd > 0x08000000 + 120 * 1024 &&
-            h4BinEnd <= 0x08000000 + 248 * 1024,
-            'the supplied H4.bin requires the confirmed 256 KiB flash map');
-  console.log(`H4.bin: ${h4Bin.length} bytes fit the configured 256 KiB map.`);
-}

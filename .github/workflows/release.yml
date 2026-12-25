@@ -1,4 +1,4 @@
-name: Build and publish ESP32 firmware
+name: Build and publish NanoVNA DipStick Companion firmware
 
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
       - name: Publish tag release with firmware images
         uses: softprops/action-gh-release@v2
         with:
-          name: NanoVNA DipStick ESP32 ${{ github.ref_name }}
+          name: NanoVNA DipStick Companion ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: release-assets/*.bin

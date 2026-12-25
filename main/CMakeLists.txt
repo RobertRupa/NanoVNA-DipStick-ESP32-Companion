@@ -1,7 +1,33 @@
-idf_component_register(
-  SRCS "main.c" "auth.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "web_server.c" "wifi_config.c" "wifi_manager.c"
-  INCLUDE_DIRS "."
-  EMBED_TXTFILES "webgui.html"
-  PRIV_REQUIRES espressif__cjson
-  REQUIRES app_update esp_app_format esp_driver_gpio esp_driver_uart esp_event esp_http_server esp_netif esp_system esp_timer esp_wifi lwip mdns mbedtls nvs_flash
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(H4_THEME_SYNC_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/../tools/sync_h4_themes.py")
+set(H4_THEME_TEMPLATE "${CMAKE_CURRENT_LIST_DIR}/webgui.html")
+set(H4_THEME_WEBGUI "${CMAKE_CURRENT_BINARY_DIR}/webgui.html")
+
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${H4_THEME_SYNC_SCRIPT}"
+          --template "${H4_THEME_TEMPLATE}" --output "${H4_THEME_WEBGUI}"
+  RESULT_VARIABLE H4_THEME_SYNC_RESULT
+  OUTPUT_VARIABLE H4_THEME_SYNC_OUTPUT
+  ERROR_VARIABLE H4_THEME_SYNC_ERROR
 )
+if(NOT H4_THEME_SYNC_RESULT EQUAL 0)
+  message(FATAL_ERROR "Unable to sync current H4 LCD themes: ${H4_THEME_SYNC_ERROR}")
+endif()
+
+idf_component_register(
+  SRCS "main.c" "auth.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "web_server.c" "wifi_config.c" "wifi_manager.c"
+  INCLUDE_DIRS "."
+  EMBED_TXTFILES "${H4_THEME_WEBGUI}"
+  PRIV_REQUIRES espressif__cjson
+  REQUIRES app_update esp_app_format esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_event esp_http_server esp_netif esp_system esp_timer esp_wifi lwip mdns mbedtls nvs_flash
+)
+
+add_custom_target(sync_h4_themes
+  COMMAND "${Python3_EXECUTABLE}" "${H4_THEME_SYNC_SCRIPT}"
+          --template "${H4_THEME_TEMPLATE}" --output "${H4_THEME_WEBGUI}"
+  BYPRODUCTS "${H4_THEME_WEBGUI}"
+  COMMENT "Syncing current LCD themes from NanoVNA-DipStick"
+  VERBATIM
+)
+add_dependencies(${COMPONENT_LIB} sync_h4_themes)

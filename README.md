@@ -1,10 +1,66 @@
-# ESP32 Wi-Fi coprocessor
+# NanoVNA DipStick Companion
 
 The ESP32 firmware source, release builds, and browser installer live in the
 [NanoVNA-DipStick-ESP32-Companion repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
 To install a release without a local toolchain, open the
 [ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
 in Chrome or Edge and connect the XIAO board over USB.
+
+## Current capabilities
+
+The Companion runs on ESP32-C3, ESP32-C5, and ESP32-C6 boards and connects a
+NanoVNA-H4 to a browser-based control and analysis interface.
+
+- Provides a WPA2 setup/recovery access point, saved router Wi-Fi connections,
+  and mDNS discovery.
+- Offers an authenticated WebGUI and REST API, plus ESP32 firmware updates over
+  Wi-Fi (OTA).
+- Connects to the NanoVNA-H4 over configurable UART pins. The WebGUI provides
+  capability-driven band and mode selection; single- and multi-band scans;
+  charts and tuning; calibration; Cable Check and Coax Test; saved-result
+  comparison; and advanced H4 tools.
+- Supports STM32F303 boot-mode, reset, and firmware-management operations when
+  its control GPIOs are configured. The H4 firmware also provides a persistent
+  **Enable ESP32 module** setting.
+
+**NanoVNA-H4 firmware prerequisite:** H4 operation requires a NanoVNA-H4
+firmware build containing the changes in
+[HamRadioDude/NanoVNA-DipStick PR #443](https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443),
+in addition to the ESP32 Companion firmware. The Companion ESP32 image does not
+replace or update the H4 firmware.
+
+**Default WebGUI credentials:** username `dipstick`, password `dipstick`.
+These are separate from the Wi-Fi setup access point password, which also
+defaults to `dipstick` and can be changed independently in the Companion
+settings.
+
+## Planned capabilities
+
+The following are planned and are not implemented in the current firmware:
+
+- GPS and magnetometer support on the ESP32.
+- Measurement logging.
+- A larger knowledge base available through the WebGUI.
+- Bluetooth Serial and companion-app support.
+- A small language model on newer ESP32 hardware, focused on NanoVNA-H4, radio,
+  and ESP32 topics.
+- Support for custom applications, such as a metal detector.
+
+## WebGUI screenshots
+
+These screenshots show the current scan controls, measurement-analysis panels,
+and TCP Serial settings. Analysis values depend on the connected H4, calibration,
+and measurement setup.
+
+![Band profile, region, mode, sweep-point, and single- and multi-band scan controls](docs/screenshots/band-scan-controls.png)
+
+![Antenna Check analysis panels for SWR, Smith S11, and resistance and reactance](docs/screenshots/antenna-analysis-charts.png)
+
+![TCP Serial console settings with the WebGUI session token masked](docs/screenshots/serial-console-settings.png)
+
+The Serial screenshot shows TCP disabled and token authentication required; the
+session token is masked. Check your own current settings before making changes,
+and use **Save serial settings** to apply them in the WebGUI.
 
 ## Release builds
 
@@ -15,12 +71,10 @@ web flasher to [GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP3
 The images are merged with the project's bootloader, partition table, and
 application; the installer selects the matching chip automatically.
 
-The ESP-IDF 6.1.0 application builds for ESP32-C3, ESP32-C5, and ESP32-C6. It
-runs a WPA2 setup/recovery access point and can connect as a saved router client
-with mDNS, alongside a small WebGUI, authenticated REST controls, OTA, and
-optional STM32F303 BOOT0/NRST control. A separate H4 firmware build enables
-its USART1 shell as the UART coprocessor link and adds a persistent **Enable
-ESP32 module** toggle under **Settings**.
+The ESP-IDF 6.1.0 application builds for ESP32-C3, ESP32-C5, and ESP32-C6. A
+separate NanoVNA-H4 firmware build enables its USART1 shell as the UART
+coprocessor link; it must include the changes in
+[PR #443](https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443).
 
 ## Configure and build
 
@@ -33,17 +87,25 @@ idf.py menuconfig
 idf.py build
 ```
 
+The build downloads the latest H4 LCD theme palette from the original
+[NanoVNA-DipStick repository](https://github.com/HamRadioDude/NanoVNA-DipStick)
+and uses it for the WebGUI theme selector and colors. A network connection is
+required for configuration and each build; if upstream is unavailable, the
+build stops instead of silently embedding stale theme colors. H4 screens are
+drawn by firmware code rather than separate per-theme image assets.
+
 Repeat with `esp32c5` or `esp32c6` to build those variants. These are the ESP-IDF
 chip targets used by the three XIAO board variants. Fresh configurations use
 the defaults from `sdkconfig.defaults` and the target-specific pin defaults in
-`main/Kconfig.projbuild`. The default Wi-Fi access-point
-password and WebGUI login/password are `dipstick`; the WebGUI offers
-an optional prompt to change the default login/password after the first login.
-An old configuration with an empty AP password also falls back to `dipstick`.
-Change the Wi-Fi password separately in **DipStick ESP32 coprocessor** if you
-want to secure the AP with a non-default key. The XIAO defaults are:
+`main/Kconfig.projbuild`. The default WebGUI username and password are both
+`dipstick`; the WebGUI offers an optional prompt to change the default login
+after the first login. The Wi-Fi setup access point password also defaults to
+`dipstick` and is a separate setting. An old configuration with an empty AP
+password also falls back to `dipstick`. Change the AP password separately in
+**NanoVNA DipStick Companion** if you want to secure the AP with a non-default
+key. The XIAO defaults are:
 
-| Board / IDF target | UART RX (H4 TX) | UART TX (H4 RX) | STM32 BOOT0 | STM32 NRST driver |
+| Board / IDF target | UART RX (H4 TX) | UART TX (H4 RX) | STM32 BOOT0 | STM32 NRST GPIO |
 | --- | --- | --- | --- | --- |
 | XIAO ESP32-C3 / `esp32c3` | D2 / GPIO4 | D3 / GPIO5 | D1 / GPIO3 | D10 / GPIO10 |
 | XIAO ESP32-C5 / `esp32c5` | D9 / GPIO9 | D10 / GPIO10 | D4 / GPIO23 | D5 / GPIO24 |
@@ -53,13 +115,13 @@ The UART pins leave the boards' D6/D7 UART0 pins free. On the C3, D2/D3 also
 have JTAG alternate functions; using them for UART means those pins are not
 available for external JTAG. Other ESP32 boards use generic defaults and have
 STM32 control disabled; set their GPIOs in menuconfig only after checking the
-board pinout and wiring suitable transistor drivers. Configured control GPIOs remain
-high-impedance during ESP32 startup; they are initialized to their inactive
-levels only when a reset or boot-mode action is explicitly requested, so the
-default ESP32 firmware does not hold the STM32 in reset or alter its boot mode.
+board pinout and whether the direct wiring described below is appropriate.
+During ESP32 initialization, the configured control GPIOs are set for normal
+operation: BOOT0 is low and NRST is released. The firmware changes these lines
+when an STM32 reset or boot-mode action is requested.
 
 The fixed partition table reserves two 1.875 MB OTA slots and is intended for
-4 MB flash modules. The generated firmware is `build/dipstick_esp32.bin`.
+4 MB flash modules. The generated firmware is `build/nanovna_dipstick_companion.bin`.
 
 ## Flash the ESP32 firmware
 
@@ -78,7 +140,7 @@ idf.py menuconfig
 idf.py build
 ```
 
-In **DipStick ESP32 coprocessor**, the access-point password and WebGUI login
+In **NanoVNA DipStick Companion**, the access-point password and WebGUI login
 default to `dipstick`; change the AP password there if desired. Set the UART
 pins to match the board. Connect the board using a USB data cable and identify its
 serial port (for example, `/dev/ttyACM0` or `/dev/ttyUSB0` on Linux,
@@ -122,11 +184,21 @@ hardware path.
 ### Update over Wi-Fi (OTA)
 
 OTA requires a running ESP32 application and access to its WPA2 access point.
-Build or obtain `build/dipstick_esp32.bin` for the same chip variant as the
+Build or obtain `build/nanovna_dipstick_companion.bin` for the same chip variant as the
 device. Join the configured AP, open `http://192.168.4.1/`, log in with the
 WebGUI account, expand **ESP32 firmware OTA**, choose the `.bin` file, and confirm **Upload and
 restart**. The device writes the image to the inactive OTA slot, validates it,
 switches boot slots, and restarts; reconnect to the AP when it comes back.
+
+The [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)
+also provides OTA from its **Wi-Fi firmware update (OTA)** section.
+Enter `http://dipstick.local/` (or the device's address), use the WebGUI login
+and password, and select the raw application `.bin` for the matching ESP32
+variant. The browser may ask permission to access the local network. CORS does
+not restrict the web page's origin, so the flasher works from changing domains
+or local IP addresses; device login is still required. OTA uses plain HTTP, so
+use it only on a trusted network. Firmware releases predating this integration
+must first be updated once through the device WebGUI or USB.
 
 The authenticated REST equivalent sends the raw application image (not a
 bootloader or merged flash image) to `/api/v1/ota`:
@@ -135,7 +207,7 @@ bootloader or merged flash image) to `/api/v1/ota`:
 curl --fail-with-body --show-error \
   -H "Authorization: Bearer ${TOKEN}" \
   -H 'Content-Type: application/octet-stream' \
-  --data-binary @build/dipstick_esp32.bin \
+  --data-binary @build/nanovna_dipstick_companion.bin \
   http://192.168.4.1/api/v1/ota
 ```
 
@@ -156,13 +228,43 @@ default and saved across restarts. Disabling it holds the ESP32 EN line in reset
 enabling it releases reset and starts the coprocessor. This controls its reset
 line, not its power supply.
 
-These controls do **not** transfer or program an STM32 image. `/api/v1/ota`
-continues to update only the ESP32. H4 firmware updates still require the
-existing USB/DFU procedure; implementing remote STM32 programming would also
-need a bootloader-protocol transport, image validation, verification and a
-recovery design.
+The STM32 firmware update section uploads a raw STM32F303 `.bin` or DfuSe
+`.dfu` image from the ESP32 to the H4 over USART. The WebGUI validates the
+DfuSe structure and CRC, then preserves its segment addresses. The updater
+requires configured BOOT0 and NRST controls; the ROM bootloader and flash size
+are checked before erasing, bytes outside image segments and the final 8 KiB
+are preserved, and every affected page is read back and verified. Keep both
+boards powered throughout the update. If programming fails after erase begins,
+the STM32 stays in its ROM bootloader so the image can be retried. `/api/v1/ota`
+continues to update only the ESP32.
 
-### Proposed wiring: NanoVNA-H4 and XIAO ESP32-C3/C5/C6
+The confirmed H4 test target uses a 256 KiB flash map, configured by
+`CONFIG_DIPSTICK_STM32_FLASH_SIZE_KB=256`; the updater logs both this override
+and the size reported by the STM32 ROM. This is an explicit hardware setting,
+not an automatic conversion of the ROM value. For a different H4, verify its
+flash capacity before using the override; set the option to `0` to use ROM
+auto-detection or to `128` for a verified 128 KiB unit.
+
+### TCP Serial console
+
+The **Serial** settings panel can enable a TCP console shared with the STM32
+UART. TCP is disabled by default; when enabled, the port is configurable from
+1024 through 65535. Session-token authentication is enabled by default and can
+be toggled in the same panel. With authentication enabled, connect to the
+configured port and send `AUTH <session token>` as the first line, using the
+current WebGUI session token shown in **Serial** settings. Then send supported
+H4 console commands as newline-terminated ASCII lines and read their console
+responses. Commands outside the console allowlist are rejected.
+
+This interface lets compatible external applications or add-on hardware
+control the H4 by acting as clients for its supported console command format.
+It is not an unrestricted raw TCP-to-UART bridge. Only one TCP client is served
+at a time; additional connections are closed while that client is active.
+TCP is unencrypted, including the session-token handshake, so use it only on a
+trusted network and do not expose the port to the public internet. Keep the
+session token private.
+
+### Tested wiring: NanoVNA-H4 and XIAO ESP32-C3/C5/C6
 
 The defaults follow Seeed's official pin maps for the [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/), [XIAO ESP32-C5](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/), and [XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). They avoid each board's boot-strapping pins and keep D6/D7 UART0 free. The C3 uses D1 and D10 for STM32 control; C5 and C6 use D4 and D5.
 
@@ -170,26 +272,18 @@ The defaults follow Seeed's official pin maps for the [XIAO ESP32-C3](https://wi
 | --- | --- | --- | --- | --- | --- |
 | UART H4 → ESP32 | USART1 TX, PA9 | D2 / GPIO4 (RX) | D9 / GPIO9 (RX) | D9 / GPIO20 (RX) | Crossed 3.3 V UART |
 | UART ESP32 → H4 | USART1 RX, PA10 | D3 / GPIO5 (TX) | D10 / GPIO10 (TX) | D10 / GPIO18 (TX) | Crossed 3.3 V UART |
-| STM32 boot select | BOOT0 | D1 / GPIO3 | D4 / GPIO23 | D4 / GPIO22 | Through 1 kΩ; add 10 kΩ pull-down from BOOT0 to GND |
-| STM32 reset control | NRST | D10 / GPIO10 | D5 / GPIO24 | D5 / GPIO23 | GPIO drives an NPN base through 4.7 kΩ; collector to NRST, emitter to GND |
-| ESP32 start/reset | PA4 (H4, confirmed free of VBUS on the target board) | XIAO EN | XIAO EN | XIAO EN | Separate NPN: PA4 through 4.7 kΩ to base, collector to EN, emitter to GND |
-| Common reference | GND | GND | GND | GND | Connect grounds |
+| STM32 boot select | BOOT0 | D1 / GPIO3 | D4 / GPIO23 | D4 / GPIO22 | Direct connection; no added series resistor or pull-down |
+| STM32 reset control | NRST | D10 / GPIO10 | D5 / GPIO24 | D5 / GPIO23 | Direct connection; firmware uses active-low open-drain GPIO |
+| ESP32 start/reset | PA4 | XIAO EN | XIAO EN | XIAO EN | Direct connection |
+| Common reference | GND | GND | GND | GND | Direct connection |
 
-Use a 100 kΩ base-to-emitter pull-down on each NPN so the reset transistors
-stay off while either MCU is starting. Preserve the STM32 board's NRST pull-up
-(add 10 kΩ to STM32 3.3 V only if the H4 board lacks one). Do not connect PA4
-or GPIO24 directly to the reset/EN pins; the NPN stages isolate the GPIOs and
-pull the active-low lines down. Do not connect the boards' power rails together
-without checking the exact board power design, and never apply 5 V to a GPIO.
-
-The H4 board definition labels PA4 as USB VBUS (free); use it for ESP32 EN only
-if it is electrically isolated from VBUS on the exact board revision. The
-target board's PA4 was confirmed free. In `DT_ESP32` builds the H4 initializes
-PA4 with a pull-down, while ordinary builds retain its original VBUS input
-configuration. Verify BOOT0 and the STM32F303 boot-option configuration for the
-exact board as well. BOOT0 is sampled during reset; after the boot-mode
-selection delay, the ESP32 returns it low. Resetting with BOOT0 low starts the
-flash application.
+The table describes the direct signal wiring used by the tested assembly; no
+external series resistors, added pull resistors, or transistor stages are
+inserted between these pins. The firmware uses an active-low open-drain GPIO
+for NRST and selects BOOT0 before pulsing NRST to enter the STM32 bootloader.
+This pinout documents the tested H4/XIAO setup, not a generic interface for
+other boards or revisions. It describes signal connections only; follow the
+tested assembly's existing power arrangement. Never apply 5 V to a GPIO.
 
 For browser-based installation and illustrated wiring instructions, see the
 [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
@@ -230,10 +324,11 @@ make TARGET=F303 ESP32=1
 
 On the H4, open **Settings → Serial** and press **CHANGE** until the
 value reads **Serial**. This switches the console to USART1 and saves the
-selection; choose **USB** to return to the H4 USB console. Use the baud rate
-configured for the ESP32 (default 38400). A fresh H4 configuration in this
-build selects Serial by default; an existing saved configuration keeps its
-current USB/Serial selection.
+selection; choose **USB** to return to the H4 USB console. The ESP32 defaults to
+115200 baud; the WebGUI can select 9600, 19200, 38400, 57600, or 115200 baud
+until the ESP32 restarts. Set both ends to the same rate. A fresh H4
+configuration in this build selects Serial by default; an existing saved
+configuration keeps its current USB/Serial selection.
 
 Connect common ground and cross the 3.3 V UART lines:
 
@@ -246,7 +341,7 @@ Connect common ground and cross the 3.3 V UART lines:
 PA9 and PA10 are the USART1 alternate-function pins in the H4 board definition;
 check that the corresponding MCU pads are accessible on the specific unit.
 Do not connect 5 V UART signals. For BOOT0, NRST and the H4-to-ESP32 EN
-control wiring, see [the proposed pinout above](#proposed-wiring-nanovna-h4-and-xiao-esp32-c3c5c6).
+control wiring, see [the tested pinout above](#tested-wiring-nanovna-h4-and-xiao-esp32-c3c5c6).
 
 ESP32 UART transactions are serialized through a dedicated worker and queue,
 so HTTP/H4 request tasks do not read or write the STM32 UART directly. The
@@ -319,6 +414,7 @@ panels from the reported bands, modes, regions, and supported functions.
 | `GET /api/v1/wifi/scan` | Authenticated scan of up to 20 visible networks, strongest duplicate SSID first; returns SSID, RSSI and security type only. Available while the setup AP is active; scan results are not saved. |
 | `POST /api/v1/wifi/connect` | Authenticated router setup: `{"ssid":"Home Wi-Fi","password":"router-secret"}`. Saves credentials only after connection and mDNS succeed; returns the next URL and DHCP IP. An empty password is allowed for open networks. |
 | `POST /api/v1/wifi/forget` | Authenticated removal: `{"confirm":true}` clears saved router credentials and returns to the setup AP after the response. |
+| `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Configure the H4 to match. |
 | `GET /api/v1/capabilities` | H4 band profiles and frequency limits, modes, ITU regions, current selection, calibration state, and supported feature flags. The WebGUI hides feature panels not reported by the H4. |
 | `POST /api/v1/scan` | Single scan: `{"band_id":5,"region_id":2,"mode_id":0,"points":201}`. Optional `start_hz` and `stop_hz` must be supplied together and stay inside the selected band. |
 | `POST /api/v1/scan` | Multi-scan: `{"band_ids":[0,1,2],"region_id":2,"mode_id":0,"points":51}`. Up to 10 band IDs; at most 51 points per band. |
@@ -331,8 +427,9 @@ panels from the reported bands, modes, regions, and supported functions.
 | `POST /api/v1/results` | `{"action":"save","confirm":true}` saves the current valid analysis. The WebGUI asks before writing. |
 | `DELETE /api/v1/results?seq=7&confirm=true` | Deletes the result with sequence 7. The WebGUI asks before deleting. |
 | `POST /api/v1/command` | Advanced raw shell endpoint; accepts `{"command":"version"}` and returns the H4 text response. The command grammar is strictly allow-listed; quick read-only diagnostics have a 5-second transport timeout, while longer operations use the configured limit. |
-| `POST /api/v1/stm32/bootloader` | `{"confirm":true}` selects STM32 system-memory boot mode by setting BOOT0 and pulsing NRST. Does not transfer firmware. |
+| `POST /api/v1/stm32/bootloader` | `{"confirm":true}` selects STM32 system-memory boot mode by setting BOOT0 and pulsing NRST. Use the firmware endpoint below to transfer an image. |
 | `POST /api/v1/stm32/reset` | `{"confirm":true}` resets the STM32 with BOOT0 low so the H4 flash application starts. |
+| `POST /api/v1/stm32/firmware` | Raw application `.bin` body (`application/octet-stream`) or a sparse `H4FW` segment envelope (`X-STM32-Image-Format: sparse-v1`), plus `X-Confirm-STM32-Update: true`. Authenticated; requires the BOOT0/NRST GPIO controls and a supported STM32F303 ROM bootloader. |
 | `POST /api/v1/ota` | Raw ESP32 `.bin` image body; validates and reboots into the new image. |
 
 The server validates band IDs, region/mode IDs, frequencies, scan point
@@ -401,8 +498,31 @@ curl -H "Authorization: Bearer ${TOKEN}" \
 ```
 
 Use the same request body with `/api/v1/stm32/reset` to return the H4 to its
-flash application. Both requests reset the STM32 and interrupt measurements;
-neither sends an image or programs flash.
+flash application. Both requests reset the STM32 and interrupt measurements.
+
+To upload an H4 application image, use the WebGUI confirmation or send the raw
+`.bin` image with the additional explicit confirmation header:
+
+```sh
+curl --fail-with-body --show-error \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H 'Content-Type: application/octet-stream' \
+  -H 'X-Confirm-STM32-Update: true' \
+  --data-binary @h4-firmware.bin \
+  http://192.168.4.1/api/v1/stm32/firmware
+```
+
+The REST endpoint treats a raw `.bin` as one segment starting at `0x08000000`.
+For sparse DfuSe transfers, the body starts with `H4FW`, version `1`, segment
+count, two zero bytes, then little-endian 32-bit address/size pairs followed by
+the segment bytes in table order. Only the WebGUI parses `.dfu` containers; it
+checks the DfuSe CRC before sending this envelope.
+
+Only STM32F303 devices with a 128 or 256 KiB flash size are accepted. The first
+segment must start at `0x08000000` with valid reset vectors; all segments must
+fit below the preserved final 8 KiB (120 KiB or 248 KiB maximum payload,
+respectively). Do not use an ELF or ESP32 image. A failed transfer after
+erasing starts leaves the chip in its ROM bootloader for a retry.
 
 OTA uses HTTP on the private WPA2 access point rather than TLS. Do not expose
 the AP or its control endpoints to an untrusted network.

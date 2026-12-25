@@ -13,4 +13,4 @@ if("${GIT_VERSION_RESULT}" STREQUAL "0" AND NOT GIT_PROJECT_VERSION STREQUAL "")
 endif()
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(dipstick_esp32)
+project(nanovna_dipstick_companion)

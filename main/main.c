@@ -3,6 +3,7 @@
 #include "nvs_flash.h"
 
 #include "auth.h"
+#include "serial_console.h"
 #include "stm32_control.h"
 #include "uart_bridge.h"
 #include "wifi_manager.h"
@@ -20,6 +21,7 @@ void app_main(void)
   ESP_ERROR_CHECK(err);
 
   ESP_ERROR_CHECK(dipstick_auth_init());
+  ESP_ERROR_CHECK(serial_console_init());
   ESP_ERROR_CHECK(stm32_control_init());
   err = wifi_manager_init();
   if (err != ESP_OK) {
@@ -27,5 +29,6 @@ void app_main(void)
     return;
   }
   ESP_ERROR_CHECK(uart_bridge_init());
+  ESP_ERROR_CHECK(serial_console_start());
   ESP_ERROR_CHECK(web_server_start());
 }

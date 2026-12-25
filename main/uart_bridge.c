@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "command_validation.h"
 #include "driver/uart.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -25,11 +26,33 @@ typedef struct {
   char *response;
   size_t response_size;
   uint32_t timeout_ms;
+  uart_bridge_source_t source;
   esp_err_t result;
   SemaphoreHandle_t completed;
 } uart_command_request_t;
 
 static QueueHandle_t command_queue;
+static SemaphoreHandle_t uart_access_lock;
+static portMUX_TYPE bridge_state_lock = portMUX_INITIALIZER_UNLOCKED;
+static bool bootloader_pending;
+static TaskHandle_t bootloader_owner;
+static uart_console_ring_buffer_t console_buffer;
+static portMUX_TYPE console_buffer_lock = portMUX_INITIALIZER_UNLOCKED;
+
+static bool bootloader_is_pending(void)
+{
+  portENTER_CRITICAL(&bridge_state_lock);
+  bool pending = bootloader_pending;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  return pending;
+}
+
+static void console_buffer_append(const uint8_t *data, size_t length)
+{
+  portENTER_CRITICAL(&console_buffer_lock);
+  uart_console_ring_buffer_append(&console_buffer, data, length);
+  portEXIT_CRITICAL(&console_buffer_lock);
+}
 
 static esp_err_t uart_bridge_execute(const char *command, char *response,
                                      size_t response_size,
@@ -56,6 +79,8 @@ static esp_err_t uart_bridge_execute(const char *command, char *response,
   while (esp_timer_get_time() < deadline) {
     int received = uart_read_bytes(VNA_UART_PORT, input, sizeof(input),
                                    pdMS_TO_TICKS(100));
+    if (received > 0)
+      console_buffer_append(input, (size_t)received);
     for (int i = 0; i < received; i++) {
       char ch = (char)input[i];
       if (response_length + 1 < response_size)
@@ -69,10 +94,9 @@ static esp_err_t uart_bridge_execute(const char *command, char *response,
         prompt_match = ch == prompt[0] ? 1 : 0;
       }
       if (prompt_match == prompt_length) {
-        if (!overflow) {
+        if (!overflow)
           response_length -= prompt_length;
-          response[response_length] = '\0';
-        }
+        response[response_length] = '\0';
         return overflow ? ESP_ERR_INVALID_SIZE : ESP_OK;
       }
     }
@@ -88,9 +112,18 @@ static void uart_worker_task(void *context)
   (void)context;
   uart_command_request_t *request;
   while (xQueueReceive(command_queue, &request, portMAX_DELAY) == pdTRUE) {
-    request->result = uart_bridge_execute(request->command, request->response,
-                                          request->response_size,
-                                          request->timeout_ms);
+    if (xSemaphoreTake(uart_access_lock, 0) != pdTRUE) {
+      request->result = ESP_ERR_INVALID_STATE;
+    } else {
+      if (bootloader_is_pending())
+        request->result = ESP_ERR_INVALID_STATE;
+      else
+        request->result = uart_bridge_execute(request->command,
+                                              request->response,
+                                              request->response_size,
+                                              request->timeout_ms);
+      xSemaphoreGive(uart_access_lock);
+    }
     xSemaphoreGive(request->completed);
   }
 }
@@ -119,15 +152,23 @@ esp_err_t uart_bridge_init(void)
   if (err != ESP_OK)
     return err;
 
-  command_queue = xQueueCreate(4, sizeof(uart_command_request_t *));
-  if (command_queue == NULL)
+  uart_access_lock = xSemaphoreCreateMutex();
+  if (uart_access_lock == NULL)
     return ESP_ERR_NO_MEM;
+  command_queue = xQueueCreate(4, sizeof(uart_command_request_t *));
+  if (command_queue == NULL) {
+    vSemaphoreDelete(uart_access_lock);
+    uart_access_lock = NULL;
+    return ESP_ERR_NO_MEM;
+  }
 
   BaseType_t core_id = SOC_CPU_CORES_NUM > 1 ? 1 : 0;
   if (xTaskCreatePinnedToCore(uart_worker_task, "stm32_uart", 4096, NULL, 5,
                               NULL, core_id) != pdPASS) {
     vQueueDelete(command_queue);
     command_queue = NULL;
+    vSemaphoreDelete(uart_access_lock);
+    uart_access_lock = NULL;
     return ESP_ERR_NO_MEM;
   }
   ESP_LOGI(TAG, "UART worker started on CPU core %d", (int)core_id);
@@ -141,41 +182,86 @@ uint32_t uart_bridge_baud(void)
 
 esp_err_t uart_bridge_set_baud(uint32_t baud)
 {
+  if (uart_access_lock == NULL ||
+      xSemaphoreTake(uart_access_lock, 0) != pdTRUE)
+    return ESP_ERR_INVALID_STATE;
+  if (bootloader_is_pending()) {
+    xSemaphoreGive(uart_access_lock);
+    return ESP_ERR_INVALID_STATE;
+  }
   esp_err_t err = uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
   if (err == ESP_OK)
     err = uart_set_baudrate(VNA_UART_PORT, baud);
-  if (err != ESP_OK)
+  if (err != ESP_OK) {
+    xSemaphoreGive(uart_access_lock);
     return err;
+  }
   uart_flush_input(VNA_UART_PORT);
   configured_baud = baud;
+  xSemaphoreGive(uart_access_lock);
+  return ESP_OK;
+}
+
+esp_err_t uart_bridge_bootloader_acquire(void)
+{
+  if (uart_access_lock == NULL)
+    return ESP_ERR_INVALID_STATE;
+  portENTER_CRITICAL(&bridge_state_lock);
+  if (bootloader_pending) {
+    portEXIT_CRITICAL(&bridge_state_lock);
+    return ESP_ERR_INVALID_STATE;
+  }
+  bootloader_pending = true;
+  portEXIT_CRITICAL(&bridge_state_lock);
+
+  xSemaphoreTake(uart_access_lock, portMAX_DELAY);
+  TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
+  portENTER_CRITICAL(&bridge_state_lock);
+  bootloader_owner = current_task;
+  portEXIT_CRITICAL(&bridge_state_lock);
+
   return ESP_OK;
 }
 
 esp_err_t uart_bridge_bootloader_begin(void)
 {
+  TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
+  portENTER_CRITICAL(&bridge_state_lock);
+  bool owns_uart = bootloader_owner == current_task;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  if (!owns_uart)
+    return ESP_ERR_INVALID_STATE;
+
   uart_flush_input(VNA_UART_PORT);
   esp_err_t err = uart_set_baudrate(VNA_UART_PORT, 115200);
   if (err == ESP_OK)
     err = uart_set_parity(VNA_UART_PORT, UART_PARITY_EVEN);
-  if (err != ESP_OK) {
-    uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
-    uart_set_baudrate(VNA_UART_PORT, configured_baud);
-    uart_flush_input(VNA_UART_PORT);
-  }
   return err;
 }
 
 esp_err_t uart_bridge_bootloader_end(uint32_t baud)
 {
+  TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
+  portENTER_CRITICAL(&bridge_state_lock);
+  bool owns_uart = bootloader_owner == current_task;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  if (!owns_uart)
+    return ESP_ERR_INVALID_STATE;
+
   esp_err_t baud_err = uart_set_baudrate(VNA_UART_PORT, baud);
   esp_err_t parity_err = uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
   uart_flush_input(VNA_UART_PORT);
-  if (baud_err != ESP_OK)
-    return baud_err;
-  if (parity_err != ESP_OK)
-    return parity_err;
-  configured_baud = baud;
-  return ESP_OK;
+  if (baud_err == ESP_OK && parity_err != ESP_OK)
+    baud_err = parity_err;
+  if (baud_err == ESP_OK)
+    configured_baud = baud;
+
+  portENTER_CRITICAL(&bridge_state_lock);
+  bootloader_owner = NULL;
+  bootloader_pending = false;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  xSemaphoreGive(uart_access_lock);
+  return baud_err;
 }
 
 esp_err_t uart_bridge_raw_write(const uint8_t *data, size_t length,
@@ -183,6 +269,12 @@ esp_err_t uart_bridge_raw_write(const uint8_t *data, size_t length,
 {
   if (data == NULL || length == 0 || timeout_ms == 0)
     return ESP_ERR_INVALID_ARG;
+  TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
+  portENTER_CRITICAL(&bridge_state_lock);
+  bool owns_uart = bootloader_owner == current_task;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  if (!owns_uart)
+    return ESP_ERR_INVALID_STATE;
   int written = uart_write_bytes(VNA_UART_PORT, data, length);
   if (written != (int)length)
     return ESP_FAIL;
@@ -194,6 +286,12 @@ esp_err_t uart_bridge_raw_read(uint8_t *data, size_t length,
 {
   if (data == NULL || length == 0 || timeout_ms == 0)
     return ESP_ERR_INVALID_ARG;
+  TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
+  portENTER_CRITICAL(&bridge_state_lock);
+  bool owns_uart = bootloader_owner == current_task;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  if (!owns_uart)
+    return ESP_ERR_INVALID_STATE;
 
   size_t received = 0;
   int64_t deadline = esp_timer_get_time() + (int64_t)timeout_ms * 1000;
@@ -218,8 +316,24 @@ esp_err_t uart_bridge_raw_read(uint8_t *data, size_t length,
 esp_err_t uart_bridge_command(const char *command, char *response,
                               size_t response_size, uint32_t timeout_ms)
 {
+  return uart_bridge_console_command(command, response, response_size,
+                                     timeout_ms, UART_BRIDGE_SOURCE_HTTP);
+}
+
+esp_err_t uart_bridge_console_command(const char *command, char *response,
+                                      size_t response_size,
+                                      uint32_t timeout_ms,
+                                      uart_bridge_source_t source)
+{
   if (command == NULL || response == NULL || response_size < 5 ||
       command_queue == NULL)
+    return ESP_ERR_INVALID_ARG;
+  response[0] = '\0';
+  if (source != UART_BRIDGE_SOURCE_HTTP &&
+      source != UART_BRIDGE_SOURCE_USB && source != UART_BRIDGE_SOURCE_TCP)
+    return ESP_ERR_INVALID_ARG;
+  if (source != UART_BRIDGE_SOURCE_HTTP &&
+      !dipstick_command_is_allowed(command))
     return ESP_ERR_INVALID_ARG;
 
   uart_command_request_t request = {
@@ -227,6 +341,7 @@ esp_err_t uart_bridge_command(const char *command, char *response,
     .response = response,
     .response_size = response_size,
     .timeout_ms = timeout_ms,
+    .source = source,
   };
   request.completed = xSemaphoreCreateBinary();
   if (request.completed == NULL)
@@ -240,4 +355,18 @@ esp_err_t uart_bridge_command(const char *command, char *response,
   esp_err_t result = request.result;
   vSemaphoreDelete(request.completed);
   return result;
+}
+
+esp_err_t uart_bridge_console_read(uint64_t after, uint8_t *buffer,
+                                   size_t capacity, size_t *length,
+                                   uint64_t *next_cursor)
+{
+  if (buffer == NULL || capacity == 0 || length == NULL || next_cursor == NULL)
+    return ESP_ERR_INVALID_ARG;
+
+  portENTER_CRITICAL(&console_buffer_lock);
+  *length = uart_console_ring_buffer_read(&console_buffer, after, buffer,
+                                         capacity, next_cursor);
+  portEXIT_CRITICAL(&console_buffer_lock);
+  return ESP_OK;
 }

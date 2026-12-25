@@ -172,6 +172,14 @@ bool dipstick_auth_token_valid(const char *token)
                              DIPSTICK_AUTH_TOKEN_LENGTH);
 }
 
+esp_err_t dipstick_auth_logout(void)
+{
+  if (!initialized)
+    return ESP_ERR_INVALID_STATE;
+  make_token(current_token);
+  return ESP_OK;
+}
+
 bool dipstick_auth_credentials_default(void)
 {
   return credentials_are_default;

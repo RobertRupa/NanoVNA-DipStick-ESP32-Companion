@@ -62,8 +62,8 @@ config DIPSTICK_STM32_BOOT0_GPIO
     default -1
     help
         XIAO ESP32-C3 D1 is GPIO3, C5 D4 is GPIO23, and C6 D4 is GPIO22.
-        Connect directly to STM32 BOOT0 through a series resistor and add a
-        pull-down at STM32 BOOT0.
+        The tested H4/XIAO assembly connects this GPIO directly to STM32 BOOT0,
+        without an added series resistor or pull-down.
 
 config DIPSTICK_STM32_NRST_GPIO
     int "STM32 NRST control GPIO (-1 disables control)"
@@ -74,8 +74,8 @@ config DIPSTICK_STM32_NRST_GPIO
     default -1
     help
         XIAO ESP32-C3 D10 is GPIO10, C5 D5 is GPIO24, and C6 D5 is GPIO23.
-        Direct active-low open-drain control is enabled by default. For an NPN
-        driver that pulls STM32 NRST low, disable the active-low option below.
+        The tested H4/XIAO assembly connects this GPIO directly to STM32 NRST.
+        Active-low open-drain control is enabled by default.
 
 config DIPSTICK_STM32_NRST_ACTIVE_LOW
     bool "STM32 NRST is connected directly to the ESP32 GPIO"
@@ -83,8 +83,7 @@ config DIPSTICK_STM32_NRST_ACTIVE_LOW
     help
         Enable for a direct, active-low connection to the STM32 NRST pin. The
         GPIO uses open-drain mode to pull NRST low and releases it high
-        impedance. Disable when the GPIO drives an NPN transistor that pulls
-        NRST low, because that driver is active high.
+        impedance, as used by the tested H4/XIAO assembly.
 
 config DIPSTICK_COMMAND_TIMEOUT_MS
     int "Maximum wait for a NanoVNA command (ms)"

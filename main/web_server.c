@@ -1,6 +1,7 @@
 #include "web_server.h"
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,6 +20,7 @@
 #include "freertos/task.h"
 #include "stm32_bootloader.h"
 #include "stm32_control.h"
+#include "serial_console.h"
 #include "uart_bridge.h"
 #include "wifi_manager.h"
 
@@ -26,6 +28,7 @@
 #define COMMAND_RESPONSE_MAX 16384
 #define AUTH_HEADER_MAX 64
 #define FEATURE_BODY_MAX 2048
+#define SERIAL_CONSOLE_READ_SIZE 1024U
 #define MULTI_SCAN_BANDS_MAX 10
 #define MULTI_SCAN_POINTS_MAX 51
 #define CAPABILITIES_TIMEOUT_MS 5000
@@ -77,6 +80,33 @@ static esp_err_t send_error(httpd_req_t *request, const char *status,
   httpd_resp_set_type(request, "application/json");
   httpd_resp_set_hdr(request, "Cache-Control", "no-store");
   return httpd_resp_sendstr(request, message);
+}
+
+static void add_ota_cors_headers(httpd_req_t *request)
+{
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Origin", "*");
+}
+
+static esp_err_t ota_cors_preflight_handler(httpd_req_t *request)
+{
+  char requested_method[8];
+  if (httpd_req_get_hdr_value_len(request, "Access-Control-Request-Method") >=
+          sizeof(requested_method) ||
+      httpd_req_get_hdr_value_str(request, "Access-Control-Request-Method",
+                                  requested_method,
+                                  sizeof(requested_method)) != ESP_OK ||
+      strcmp(requested_method, "POST") != 0)
+    return send_error(request, "403 Forbidden",
+                      "{\"error\":\"requested method not allowed\"}");
+
+  add_ota_cors_headers(request);
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Methods", "POST, OPTIONS");
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Headers",
+                     "Authorization, Content-Type");
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Private-Network", "true");
+  httpd_resp_set_hdr(request, "Access-Control-Max-Age", "600");
+  httpd_resp_set_status(request, "204 No Content");
+  return httpd_resp_send(request, NULL, 0);
 }
 
 static esp_err_t send_stm32_request_error(httpd_req_t *request,
@@ -628,9 +658,14 @@ static void stm32_update_task(void *context)
   stm32_update_request_t *work = context;
   uint32_t baud = uart_bridge_baud();
   bool erase_started = false;
+  bool uart_lease = false;
   ESP_LOGI(TAG, "Starting STM32 firmware update: %u bytes in %u segment(s)",
            (unsigned)work->image_size, (unsigned)work->segment_count);
-  esp_err_t err = stm32_control_enter_bootloader();
+  esp_err_t err = uart_bridge_bootloader_acquire();
+  if (err == ESP_OK) {
+    uart_lease = true;
+    err = stm32_control_enter_bootloader();
+  }
   if (err == ESP_OK)
     err = uart_bridge_bootloader_begin();
   if (err == ESP_OK)
@@ -639,14 +674,16 @@ static void stm32_update_task(void *context)
   if (err == ESP_OK && work->remaining != 0)
     err = ESP_FAIL;
 
-  if (err == ESP_OK || !erase_started) {
+  if (uart_lease && (err == ESP_OK || !erase_started)) {
     esp_err_t reset_err = stm32_control_reset_to_application();
     if (err == ESP_OK && reset_err != ESP_OK)
       err = reset_err;
   }
-  esp_err_t restore_err = uart_bridge_bootloader_end(baud);
-  if (err == ESP_OK && restore_err != ESP_OK)
-    err = restore_err;
+  if (uart_lease) {
+    esp_err_t restore_err = uart_bridge_bootloader_end(baud);
+    if (err == ESP_OK && restore_err != ESP_OK)
+      err = restore_err;
+  }
 
   if (err == ESP_OK) {
     ESP_LOGI(TAG, "STM32 firmware update completed and verified (%u bytes)",
@@ -778,6 +815,7 @@ static bool json_string(const cJSON *object, const char *name, const char **valu
 
 static esp_err_t auth_login_handler(httpd_req_t *request)
 {
+  add_ota_cors_headers(request);
   cJSON *body = NULL;
   if (receive_json(request, &body) != DIPSTICK_OK)
     return send_error(request, "400 Bad Request", "{\"error\":\"invalid JSON body\"}");
@@ -803,6 +841,24 @@ static esp_err_t auth_login_handler(httpd_req_t *request)
   cJSON_AddStringToObject(result, "token", token);
   cJSON_AddBoolToObject(result, "credentials_default",
                         dipstick_auth_credentials_default());
+  return send_json(request, result);
+}
+
+static esp_err_t auth_logout_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  esp_err_t err = dipstick_auth_logout();
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not end login session\"}");
+
+  cJSON *result = cJSON_CreateObject();
+  if (result == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(result, "ok", true);
   return send_json(request, result);
 }
 
@@ -876,6 +932,133 @@ static esp_err_t wifi_status_handler(httpd_req_t *request)
     return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
                                "out of memory");
   add_wifi_status(json, &status);
+  return send_json(request, json);
+}
+
+static esp_err_t serial_settings_get_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  serial_console_settings_t settings;
+  esp_err_t err = serial_console_settings_get(&settings);
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not load serial settings\"}");
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(json, "usb_enabled", settings.usb_enabled);
+  cJSON_AddBoolToObject(json, "tcp_enabled", settings.tcp_enabled);
+  cJSON_AddNumberToObject(json, "tcp_port", settings.tcp_port);
+  cJSON_AddBoolToObject(json, "tcp_auth_required",
+                        settings.tcp_auth_required);
+  return send_json(request, json);
+}
+
+static esp_err_t serial_settings_post_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"invalid JSON body\"}");
+
+  serial_console_settings_t settings;
+  uint32_t tcp_port;
+  bool valid = json_bool(body, "usb_enabled", &settings.usb_enabled) &&
+               json_bool(body, "tcp_enabled", &settings.tcp_enabled) &&
+               json_u32(cJSON_GetObjectItemCaseSensitive(body, "tcp_port"),
+                        &tcp_port) &&
+               tcp_port <= UINT16_MAX &&
+               json_bool(body, "tcp_auth_required",
+                         &settings.tcp_auth_required);
+  cJSON_Delete(body);
+  if (!valid || tcp_port < SERIAL_CONSOLE_TCP_PORT_MIN ||
+      tcp_port > SERIAL_CONSOLE_TCP_PORT_MAX)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"invalid serial settings or TCP port\"}");
+
+  settings.tcp_port = tcp_port;
+  esp_err_t err = serial_console_settings_set(&settings);
+  if (err == ESP_ERR_INVALID_ARG)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"TCP port must be between 1024 and 65535\"}");
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not save serial settings\"}");
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(json, "ok", true);
+  return send_json(request, json);
+}
+
+static bool parse_serial_console_cursor(const char *text, uint64_t *cursor)
+{
+  if (text == NULL || cursor == NULL || text[0] == '\0')
+    return false;
+  uint64_t value = 0;
+  for (const char *current = text; *current != '\0'; current++) {
+    if (*current < '0' || *current > '9')
+      return false;
+    uint8_t digit = (uint8_t)(*current - '0');
+    if (value > (UINT64_MAX - digit) / 10)
+      return false;
+    value = value * 10 + digit;
+  }
+  *cursor = value;
+  return true;
+}
+
+static esp_err_t serial_console_read_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  uint64_t after = 0;
+  size_t query_length = httpd_req_get_url_query_len(request);
+  if (query_length > 0) {
+    char query[64];
+    char value[24];
+    if (query_length >= sizeof(query) ||
+        httpd_req_get_url_query_str(request, query, sizeof(query)) != ESP_OK ||
+        httpd_query_key_value(query, "after", value, sizeof(value)) != ESP_OK ||
+        !parse_serial_console_cursor(value, &after))
+      return send_error(request, "400 Bad Request",
+                        "{\"error\":\"invalid serial console cursor\"}");
+  }
+
+  uint8_t output[SERIAL_CONSOLE_READ_SIZE];
+  size_t output_length = 0;
+  uint64_t next_cursor = after;
+  esp_err_t err = uart_bridge_console_read(after, output, sizeof(output),
+                                           &output_length, &next_cursor);
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not read serial console buffer\"}");
+
+  char text[SERIAL_CONSOLE_READ_SIZE + 1];
+  for (size_t i = 0; i < output_length; i++) {
+    uint8_t ch = output[i];
+    text[i] = ch == '\r' || ch == '\n' || ch == '\t' ||
+                      (ch >= 0x20 && ch <= 0x7e)
+                ? (char)ch : '.';
+  }
+  text[output_length] = '\0';
+
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddNumberToObject(json, "cursor", (double)next_cursor);
+  cJSON_AddStringToObject(json, "data", text);
   return send_json(request, json);
 }
 
@@ -1599,6 +1782,7 @@ static esp_err_t results_delete_handler(httpd_req_t *request)
 
 static esp_err_t ota_handler(httpd_req_t *request)
 {
+  add_ota_cors_headers(request);
   if (!require_authorization(request))
     return ESP_OK;
   const esp_partition_t *partition = esp_ota_get_next_update_partition(NULL);
@@ -1704,7 +1888,7 @@ esp_err_t web_server_start(void)
   startup_capabilities_loaded = false;
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = 8192;
-  config.max_uri_handlers = 26;
+  config.max_uri_handlers = 32;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.recv_wait_timeout = 180;
   config.send_wait_timeout = 180;
@@ -1735,12 +1919,17 @@ esp_err_t web_server_start(void)
   const httpd_uri_t routes[] = {
     {.uri = "/", .method = HTTP_GET, .handler = index_handler},
     {.uri = "/api/v1/status", .method = HTTP_GET, .handler = status_handler},
+    {.uri = "/api/v1/auth/login", .method = HTTP_OPTIONS, .handler = ota_cors_preflight_handler},
     {.uri = "/api/v1/auth/login", .method = HTTP_POST, .handler = auth_login_handler},
+    {.uri = "/api/v1/auth/logout", .method = HTTP_POST, .handler = auth_logout_handler},
     {.uri = "/api/v1/auth/credentials", .method = HTTP_POST, .handler = auth_credentials_handler},
     {.uri = "/api/v1/wifi/status", .method = HTTP_GET, .handler = wifi_status_handler},
     {.uri = "/api/v1/wifi/scan", .method = HTTP_GET, .handler = wifi_scan_handler},
     {.uri = "/api/v1/wifi/connect", .method = HTTP_POST, .handler = wifi_connect_handler},
     {.uri = "/api/v1/wifi/forget", .method = HTTP_POST, .handler = wifi_forget_handler},
+    {.uri = "/api/v1/serial/settings", .method = HTTP_GET, .handler = serial_settings_get_handler},
+    {.uri = "/api/v1/serial/settings", .method = HTTP_POST, .handler = serial_settings_post_handler},
+    {.uri = "/api/v1/serial/console", .method = HTTP_GET, .handler = serial_console_read_handler},
     {.uri = "/api/v1/capabilities", .method = HTTP_GET, .handler = capabilities_handler},
     {.uri = "/api/v1/scan", .method = HTTP_POST, .handler = async_h4_handler,
      .user_ctx = &async_scan_route},
@@ -1766,6 +1955,7 @@ esp_err_t web_server_start(void)
     {.uri = "/api/v1/stm32/bootloader", .method = HTTP_POST, .handler = stm32_bootloader_handler},
     {.uri = "/api/v1/stm32/reset", .method = HTTP_POST, .handler = stm32_reset_handler},
     {.uri = "/api/v1/stm32/firmware", .method = HTTP_POST, .handler = stm32_firmware_handler},
+    {.uri = "/api/v1/ota", .method = HTTP_OPTIONS, .handler = ota_cors_preflight_handler},
     {.uri = "/api/v1/ota", .method = HTTP_POST, .handler = ota_handler},
     {.uri = "/*", .method = HTTP_GET, .handler = captive_portal_handler},
     {.uri = "/*", .method = HTTP_HEAD, .handler = captive_portal_handler},

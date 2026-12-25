@@ -588,7 +588,6 @@ static const char *wifi_security_name(wifi_auth_mode_t authmode)
     case WIFI_AUTH_WPA3_ENTERPRISE: return "WPA3-Enterprise";
     case WIFI_AUTH_WPA2_WPA3_ENTERPRISE: return "WPA2/WPA3-Enterprise";
     case WIFI_AUTH_WPA_ENTERPRISE: return "WPA-Enterprise";
-    case WIFI_AUTH_UNKNOWN:
     default: return "Unknown";
   }
 }

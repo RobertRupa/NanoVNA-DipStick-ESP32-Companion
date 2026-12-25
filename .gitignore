@@ -1,3 +1,5 @@
+.idea/
+.junie/
 build/
 build-*/
 build_*
