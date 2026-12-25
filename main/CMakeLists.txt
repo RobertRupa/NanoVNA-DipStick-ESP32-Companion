@@ -20,7 +20,7 @@ idf_component_register(
   INCLUDE_DIRS "."
   EMBED_TXTFILES "${H4_THEME_WEBGUI}"
   PRIV_REQUIRES espressif__cjson
-  REQUIRES app_update esp_app_format esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_event esp_http_server esp_netif esp_system esp_timer esp_wifi lwip mdns mbedtls nvs_flash
+  REQUIRES app_update esp_app_format esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_event esp_http_server esp_hw_support esp_netif esp_system esp_timer esp_wifi lwip mdns mbedtls nvs_flash spi_flash
 )
 
 add_custom_target(sync_h4_themes
