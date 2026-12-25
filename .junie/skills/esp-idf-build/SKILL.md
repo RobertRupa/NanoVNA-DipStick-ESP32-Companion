@@ -11,7 +11,7 @@ Use this skill when configuring, compiling, or checking firmware build artifacts
 
 - Supported XIAO targets are `esp32c3`, `esp32c5`, `esp32c6`, and `esp32s3`.
 - C3/C6 use 4 MiB flash and `partitions.csv` with two `0x1E0000` OTA slots. C5/S3 use 8 MiB flash and `partitions_8mb.csv` with two `0x3E0000` OTA slots.
-- The README describes local ESP-IDF 6.1.0 builds; `.github/workflows/release.yml` currently pins 6.1.1. Follow the version required by the task and call out this mismatch rather than silently changing either source.
+- The README and `.github/workflows/release.yml` use ESP-IDF 6.1.1, and all four supported targets have been verified with that version. Follow the version required by the task and report any intentional mismatch rather than silently changing either source.
 - `idf.py build` runs the H4 theme synchronization from `main/CMakeLists.txt`; it needs network access and should fail visibly if the upstream theme source is unavailable.
 - When adding a board, follow the README's **Add a new ESP32 board target** checklist. In particular, keep the target profile, verified GPIO defaults, release matrix and factory-image package list, web flasher manifest, and this supported-target summary in sync.
 

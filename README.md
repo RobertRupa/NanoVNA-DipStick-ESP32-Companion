@@ -93,20 +93,31 @@ and use **Save serial settings** to apply them in the WebGUI.
 ## Release builds
 
 Pushing a `v*` tag starts the GitHub Actions release workflow. It builds ESP-IDF
-6.1.0 factory images for XIAO ESP32-C3, C5, C6, and S3, attaches all four
+6.1.1 factory images for XIAO ESP32-C3, C5, C6, and S3, attaches all four
 `dipstick-xiao-*-factory.bin` files to the GitHub release, and deploys the
 web flasher to [GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 The images are merged with the project's bootloader, partition table, and
 application; the installer selects the matching chip automatically.
+Using `workflow_dispatch` builds and validates the same four factory images,
+packages a trial web flasher, and uploads a downloadable Actions artifact; it
+does not create a release or deploy GitHub Pages.
+The self-hosted Actions runner must be version 2.327.1 or newer for the
+Node.js 24-based actions used by this workflow.
 
-The ESP-IDF 6.1.0 application builds for ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3. A
+For a local release bundle, activate ESP-IDF 6.1.1 to match the workflow and run
+`bash tools/firmware_release.sh`. The script builds each target with an
+isolated build directory and `sdkconfig`, then writes the four factory images
+and a versioned web flasher ZIP to `release-assets/<tag-or-branch>/`. An optional
+output directory can be passed as the script's first argument.
+
+The ESP-IDF 6.1.1 application builds for ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3. A
 separate NanoVNA-H4 firmware build enables its USART1 shell as the UART
 coprocessor link; it must include the changes in
 [PR #443](https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443).
 
 ## Configure and build
 
-Use ESP-IDF 6.1.0 and a module with at least 4 MB flash. The C5 and S3 targets
+Use ESP-IDF 6.1.1 and a module with at least 4 MB flash. The C5 and S3 targets
 select the 8 MB flash profile; C3 and C6 use the 4 MB profile. From this directory,
 select one target, configure credentials and pins, then build:
 
@@ -220,7 +231,7 @@ it does not update the NanoVNA-H4 firmware.
 
 ### First install or recovery over USB
 
-With ESP-IDF 6.1.0 activated, from this directory configure and build for the
+With ESP-IDF 6.1.1 activated, from this directory configure and build for the
 board's target (replace `esp32c3` with `esp32c5`, `esp32c6`, or `esp32s3` as appropriate):
 
 ```sh
@@ -250,7 +261,7 @@ partition table and application, then requests a full watchdog reset:
 bash tools/esp32/flash_xiao_c5_usb.sh PORT
 ```
 
-Run it from this repository's root with ESP-IDF 6.1.0 activated and replace `PORT` with the
+Run it from this repository's root with ESP-IDF 6.1.1 activated and replace `PORT` with the
 actual port. Release the board's BOOT button and ensure GPIO9 is not held low
 externally. If automatic download mode fails, follow the board vendor's
 BOOT/RESET procedure. Do not select a build made for a different ESP32 variant.
@@ -374,30 +385,14 @@ tested assembly's existing power arrangement. Never apply 5 V to a GPIO.
 For browser-based installation and illustrated wiring instructions, see the
 [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 
-## ESP-IDF 6.1.0 build diagnostics
+## ESP-IDF 6.1.1 build diagnostics
 
-Clean builds for ESP32-C3, ESP32-C5, and ESP32-C6 succeed. The remaining
-configuration notices and CMake warnings originate in ESP-IDF under
-`$IDF_PATH/components`, not in this project:
+Clean builds for ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 succeed. The
+remaining notices originate in ESP-IDF under `$IDF_PATH/components`: Kconfig
+hex-literal deprecations and Bluedroid choice-symbol warnings; CMake also warns
+about private include dependencies between `esp_wifi` and `wpa_supplicant`.
 
-- Kconfig bool defaults written as `0`: `components/bt/host/nimble/Kconfig.in:1428`
-  and `components/fatfs/Kconfig:240,245`.
-- Deprecated hex literal `0` without a `0x` prefix:
-  `components/bootloader/Kconfig.projbuild:383,423`,
-  `components/bt/common/Kconfig.in:136`,
-  `components/bt/host/nimble/Kconfig.in:1023`,
-  `components/bt/controller/esp32c3/Kconfig.in:652`,
-  `components/esp_hw_support/lowpower/port/esp32p4/Kconfig.p4_rev3_mspi_workaround:6`,
-  `components/esp_mm/Kconfig:20`, and `components/openthread/Kconfig:106`.
-- ESP32-C3 duplicate Bluetooth rename mappings:
-  `components/bt/sdkconfig.rename.esp32c3:4-5`.
-- CMake private-include ownership checks in
-  `tools/cmake/component_validation.cmake:106,130` report cross-use between
-  `components/esp_wifi/wifi_apps/{roaming_app/include,roaming_app/src,include/apps_private}`
-  and `components/wpa_supplicant/{src,esp_supplicant/src}`.
-
-These are upstream diagnostics; the project does not patch ESP-IDF or suppress
-them globally.
+These are upstream diagnostics; the project does not patch ESP-IDF or suppress them globally.
 
 ## H4 UART connection
 
