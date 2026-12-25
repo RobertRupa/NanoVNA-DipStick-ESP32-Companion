@@ -70,18 +70,42 @@ jobs:
           pattern: dipstick-xiao-*
           path: release-assets
           merge-multiple: true
-      - name: Publish tag release with firmware images
-        uses: softprops/action-gh-release@v2
-        with:
-          name: NanoVNA DipStick Companion ${{ github.ref_name }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: release-assets/*.bin
       - name: Set the web flasher release version
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: >-
           python3 -c 'import json, os; path="webflasher/manifest.json"; data=json.load(open(path, encoding="utf-8")); data["version"]=os.environ["RELEASE_TAG"]; open(path,"w",encoding="utf-8").write(json.dumps(data, indent=2)+"\n")'
+      - name: Package standalone web flasher
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          package_dir=release-assets/webflasher
+          mkdir -p "$package_dir/firmware"
+          cp webflasher/index.html webflasher/style.css webflasher/manifest.json "$package_dir/"
+          cp -R webflasher/assets "$package_dir/"
+          cp release-assets/dipstick-xiao-esp32c{3,5,6}-factory.bin "$package_dir/firmware/"
+          python3 - "$package_dir/manifest.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          manifest_path = Path(sys.argv[1])
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          for build in manifest["builds"]:
+              for part in build["parts"]:
+                  part["path"] = f"firmware/{Path(part['path']).name}"
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          PY
+          (cd release-assets && zip -rq "nanovna-dipstick-webflasher-${RELEASE_TAG}.zip" webflasher)
+      - name: Publish tag release with firmware and web flasher package
+        uses: softprops/action-gh-release@v2
+        with:
+          name: NanoVNA DipStick Companion ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.bin
+            release-assets/*.zip
       - uses: actions/configure-pages@v5
       - name: Upload web flasher site
         uses: actions/upload-pages-artifact@v3

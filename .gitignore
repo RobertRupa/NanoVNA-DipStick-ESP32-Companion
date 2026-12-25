@@ -3,6 +3,9 @@
 build/
 build-*/
 build_*
+release/
+release-*/
+release_*
 sdkconfig
 sdkconfig.old
 managed_components/
