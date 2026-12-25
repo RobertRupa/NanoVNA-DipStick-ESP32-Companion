@@ -7,6 +7,8 @@ description: Perform safe, authenticated smoke checks of the NanoVNA DipStick Co
 
 Use this skill to inspect API availability, authentication, reported device state, or read-only diagnostics. Use only a device and network the user authorized.
 
+Keep all documentation and project files created or edited for this repository in English, including comments, user-facing text, and generated release notes.
+
 ## Safe check sequence
 
 1. Set the base URL to the user's local device address (the setup AP defaults to `http://192.168.4.1`). The API is plain HTTP; stay on a trusted local network.

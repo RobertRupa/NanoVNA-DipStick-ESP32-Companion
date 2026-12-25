@@ -14,148 +14,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build XIAO ${{ matrix.target }}
+  release:
+    name: Build and publish all XIAO release assets
     runs-on: [self-hosted, linux, x64, esp32-builder]
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [esp32c3, esp32c5, esp32c6, esp32s3]
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
-      - name: Build application and merged factory image
+      - name: Build and validate all release assets
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v6.1.1
-          target: ${{ matrix.target }}
+          target: esp32c3
           path: .
           command: >-
-            idf.py build
-            && idf.py merge-bin -o dipstick-xiao-${{ matrix.target }}-factory.bin
-      - name: Upload firmware image
-        uses: actions/upload-artifact@v7
+            bash tools/firmware_release.sh release-assets/${{ github.ref_name }}
+      - name: Publish tag release with all firmware and web flasher assets
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
         with:
-          name: dipstick-xiao-${{ matrix.target }}
-          path: build/dipstick-xiao-${{ matrix.target }}-factory.bin
-          if-no-files-found: error
-          retention-days: 7
+          name: NanoVNA DipStick Companion ${{ github.ref_name }}
+          generate_release_notes: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32c3-factory.bin
+            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32c5-factory.bin
+            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32c6-factory.bin
+            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32s3-factory.bin
+            release-assets/${{ github.ref_name }}/nanovna-dipstick-webflasher-${{ github.ref_name }}.zip
 
-  package:
-    name: Validate firmware and package web flasher
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Download all board images
-        uses: actions/download-artifact@v7
-        with:
-          pattern: dipstick-xiao-*
-          path: release-assets
-          merge-multiple: true
-      - name: Validate images and build standalone web flasher package
-        env:
-          RELEASE_VERSION: ${{ github.event_name == 'push' && github.ref_name || format('pre-release-{0}', github.run_number) }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import shutil
-          import zipfile
-          from pathlib import Path, PurePosixPath
-          from urllib.parse import urlparse
-
-          expected = {
-              "ESP32-C3": "dipstick-xiao-esp32c3-factory.bin",
-              "ESP32-C5": "dipstick-xiao-esp32c5-factory.bin",
-              "ESP32-C6": "dipstick-xiao-esp32c6-factory.bin",
-              "ESP32-S3": "dipstick-xiao-esp32s3-factory.bin",
-          }
-          release_assets = Path("release-assets")
-          for filename in expected.values():
-              image = release_assets / filename
-              if not image.is_file() or image.stat().st_size == 0:
-                  raise SystemExit(f"Missing or empty factory image: {image}")
-
-          source_manifest = json.loads(Path("webflasher/manifest.json").read_text(encoding="utf-8"))
-          builds = source_manifest.get("builds", [])
-          targets = [build.get("chipFamily") for build in builds]
-          if len(targets) != len(set(targets)) or set(targets) != set(expected):
-              raise SystemExit(f"Manifest targets differ from expected targets: {targets}")
-          for build in builds:
-              target = build["chipFamily"]
-              parts = build.get("parts", [])
-              if not parts:
-                  raise SystemExit(f"Manifest has no firmware parts for {target}")
-              for part in parts:
-                  filename = PurePosixPath(urlparse(part["path"]).path).name
-                  if filename != expected[target] or not (release_assets / filename).is_file():
-                      raise SystemExit(f"Manifest firmware is missing or mismatched: {target}: {part['path']}")
-
-          package_dir = release_assets / "webflasher"
-          firmware_dir = package_dir / "firmware"
-          firmware_dir.mkdir(parents=True, exist_ok=True)
-          for filename in ("index.html", "style.css", "manifest.json"):
-              source = Path("webflasher") / filename
-              if not source.is_file():
-                  raise SystemExit(f"Missing web flasher file: {source}")
-              shutil.copy2(source, package_dir / filename)
-          assets_source = Path("webflasher/assets")
-          if not assets_source.is_dir():
-              raise SystemExit(f"Missing web flasher assets directory: {assets_source}")
-          shutil.copytree(assets_source, package_dir / "assets", dirs_exist_ok=True)
-          for filename in expected.values():
-              shutil.copy2(release_assets / filename, firmware_dir / filename)
-
-          package_manifest_path = package_dir / "manifest.json"
-          package_manifest = json.loads(package_manifest_path.read_text(encoding="utf-8"))
-          package_manifest["version"] = os.environ["RELEASE_VERSION"]
-          for build in package_manifest["builds"]:
-              for part in build["parts"]:
-                  filename = PurePosixPath(urlparse(part["path"]).path).name
-                  part["path"] = f"firmware/{filename}"
-          package_manifest_path.write_text(json.dumps(package_manifest, indent=2) + "\n", encoding="utf-8")
-
-          archive_path = release_assets / f"nanovna-dipstick-webflasher-{os.environ['RELEASE_VERSION']}.zip"
-          with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-              for path in sorted(package_dir.rglob("*")):
-                  if path.is_file():
-                      archive.write(path, path.relative_to(release_assets).as_posix())
-
-          with zipfile.ZipFile(archive_path) as archive:
-              names = set(archive.namelist())
-              required = {
-                  "webflasher/index.html",
-                  "webflasher/style.css",
-                  "webflasher/manifest.json",
-              }
-              if not required.issubset(names) or not any(name.startswith("webflasher/assets/") for name in names):
-                  raise SystemExit("Web flasher ZIP is missing required site files or assets")
-              zipped_manifest = json.loads(archive.read("webflasher/manifest.json"))
-              zipped_targets = [build.get("chipFamily") for build in zipped_manifest.get("builds", [])]
-              if len(zipped_targets) != len(set(zipped_targets)) or set(zipped_targets) != set(expected):
-                  raise SystemExit(f"Packaged manifest targets differ from expected targets: {zipped_targets}")
-              for build in zipped_manifest["builds"]:
-                  for part in build["parts"]:
-                      relative_path = part["path"]
-                      if not relative_path.startswith("firmware/") or f"webflasher/{relative_path}" not in names:
-                          raise SystemExit(f"Packaged manifest path does not exist in ZIP: {relative_path}")
-          print(f"Validated four factory images and {archive_path}")
-          PY
-      - name: Upload validated release bundle
-        uses: actions/upload-artifact@v7
-        with:
-          name: validated-release-bundle
-          path: release-assets/
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish release and web flasher
+  deploy-webflasher:
+    name: Deploy web flasher site
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: package
+    needs: release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -163,20 +58,6 @@ jobs:
       url: ${{ steps.deploy-pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Download all board images
-        uses: actions/download-artifact@v7
-        with:
-          name: validated-release-bundle
-          path: release-assets
-      - name: Publish tag release with firmware and web flasher package
-        uses: softprops/action-gh-release@v3
-        with:
-          name: NanoVNA DipStick Companion ${{ github.ref_name }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: |
-            release-assets/*.bin
-            release-assets/*.zip
       - uses: actions/configure-pages@v6
       - name: Upload web flasher site
         uses: actions/upload-pages-artifact@v5

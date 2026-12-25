@@ -41,6 +41,8 @@
     <section aria-labelledby="ota-title" class="ota-section">
       <h2 id="ota-title">Wi-Fi firmware update (OTA)</h2>
       <p>Use this option to update a running ESP32 over Wi-Fi without a USB cable. The device must already be connected to the same network as your computer. When connected directly to the DipStick access point, enter <code>http://192.168.4.1/</code> instead of <code>dipstick.local</code>. Select the raw application <code>.bin</code> for the correct ESP32-C3, C5, C6, or S3 chip; the factory images used by the USB installer are not for OTA.</p>
+      <p>Enter the device's WebGUI username and password (the factory defaults are <code>dipstick</code> and <code>dipstick</code>, unless changed). The flasher signs in and obtains the OTA session token automatically; do not enter the separate TCP Serial console token here.</p>
+      <p>Login and firmware upload use HTTP on your local network. Use this feature only on a trusted network, and do not expose the device or its WebGUI to the public internet.</p>
       <p>Older firmware must first be updated once through the device WebGUI or USB before using OTA here.</p>
       <form id="otaForm">
         <div class="ota-grid">

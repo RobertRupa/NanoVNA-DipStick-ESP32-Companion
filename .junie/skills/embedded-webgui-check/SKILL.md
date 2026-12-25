@@ -7,6 +7,8 @@ description: Inspect and smoke-test the firmware-hosted NanoVNA DipStick Compani
 
 Use this skill when changing or checking the WebGUI served by the ESP32 firmware.
 
+Keep all documentation and project files created or edited for this repository in English, including comments, user-facing text, and generated release notes.
+
 ## Identify the page under test
 
 - The embedded device page source is `main/webgui.html`; `main/CMakeLists.txt` synchronizes H4 theme data and embeds the resulting HTML in the firmware. A UI change must be rebuilt before validating the device-served page.

@@ -7,6 +7,8 @@ description: Safely select and install the matching NanoVNA DipStick Companion f
 
 Use this skill only when the user asks to flash, recover, or update an ESP32 board.
 
+Keep all documentation and project files created or edited for this repository in English, including comments, user-facing text, and generated release notes.
+
 ## Choose the correct image and method
 
 1. Identify the physical chip/board, serial port or network address, current firmware state, and whether the requested update changes only the app or also the bootloader/partition table. Never infer the target from an old build-directory name.
@@ -24,7 +26,7 @@ Use this skill only when the user asks to flash, recover, or update an ESP32 boa
 
 - OTA requires the device's running app, its trusted local Wi-Fi network, a valid session token, and an app image that fits the board's OTA slot (1.875 MiB on C3/C6; 3.875 MiB on C5/S3). Check the target and size before upload.
 - The authenticated endpoint is `POST /api/v1/ota` with `Content-Type: application/octet-stream` and the raw app image. Treat OTA as a state-changing operation and do not send it as a smoke test.
-- For the browser web flasher, inspect `webflasher/manifest.json` and confirm its selected board/image before authorizing a write. Release factory images are merged with their bootloader, partition table, and app; do not substitute them for OTA images.
+- For the browser web flasher, inspect `webflasher/manifest.json` and confirm its selected board/image before authorizing a write. A complete tagged release contains `dipstick-xiao-esp32c3-factory.bin`, `dipstick-xiao-esp32c5-factory.bin`, `dipstick-xiao-esp32c6-factory.bin`, `dipstick-xiao-esp32s3-factory.bin`, and `nanovna-dipstick-webflasher-<tag>.zip`; the ZIP includes the standalone site and all four factory images. Release factory images are merged with their bootloader, partition table, and app; do not substitute them for the raw app image required by OTA.
 - OTA and the local WebGUI/API use plain HTTP on the private network. Do not expose them or the TCP serial port to an untrusted network; never print or save a session token in logs.
 
 ## Verify and report

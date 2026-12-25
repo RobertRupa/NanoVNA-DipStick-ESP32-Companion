@@ -1,6 +1,6 @@
 <section id="dipstick-companion" aria-labelledby="dipstick-companion-title">
   <h2 id="dipstick-companion-title">NanoVNA DipStick Companion — features and operation</h2>
-  <p><strong>DipStick Companion</strong> is firmware for an ESP32 module that works with the NanoVNA-H4. The ESP32 provides the WebGUI, Wi-Fi connectivity, and a bridge to the H4 serial port; the NanoVNA-H4 still performs the RF measurements. Companion does not replace H4 firmware, and updating the ESP32 does not update the analyzer's STM32.</p>
+  <p><strong>DipStick Companion</strong> runs on supported XIAO ESP32-C3, C5, C6, and S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, ESP32 OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4. The H4 performs the RF measurements, and the available measurement tools depend on its firmware capabilities. Companion does not replace H4 firmware, and updating the ESP32 does not update the analyzer's STM32.</p>
 
   <h3>Hardware requirements and compatibility</h3>
   <p>Supported Seeed Studio XIAO board profiles are ESP32-C3, C5, C6, and S3. The H4 connection uses UART at 115200 bit/s by default. Connect ESP32 TX to H4 RX and ESP32 RX to H4 TX; wiring, logic levels, and power must match your DipStick version and the hardware documentation.</p>

@@ -7,6 +7,8 @@ description: Diagnose ESP32 USB serial, the ESP32-to-NanoVNA-H4 UART link, and t
 
 Use this skill to diagnose serial logs, H4 command timeouts, the WebGUI serial settings, or the optional TCP console. First determine which of the three interfaces is being tested; they are not interchangeable.
 
+Keep all documentation and project files created or edited for this repository in English, including comments, user-facing text, and generated release notes.
+
 ## Identify and check the link
 
 1. **ESP32 USB serial/JTAG:** use the board's actual port and matching ESP-IDF target for boot logs or the monitor. Do not write flash just to collect logs; unplug/replug or reset only when the user authorized it.
