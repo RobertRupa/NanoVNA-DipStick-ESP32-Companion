@@ -36,6 +36,7 @@ esp_err_t uart_bridge_console_read(uint64_t after, uint8_t *buffer,
                                    uint64_t *next_cursor);
 uint32_t uart_bridge_baud(void);
 esp_err_t uart_bridge_set_baud(uint32_t baud);
+esp_err_t uart_bridge_set_baud_persistent(uint32_t baud);
 esp_err_t uart_bridge_bootloader_acquire(void);
 esp_err_t uart_bridge_bootloader_begin(void);
 esp_err_t uart_bridge_bootloader_end(uint32_t baud);

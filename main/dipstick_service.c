@@ -13,6 +13,8 @@
 #define H4_SCAN_POINTS_MAX 201U
 #define H4_CAL_SLOTS_MAX 7
 #define CAL_RANGE_COUNT 4
+#define H4_LONG_COMMAND_TIMEOUT_MS 180000U
+#define H4_SD_COMMAND_TIMEOUT_MS 30000U
 
 static dipstick_transport_fn service_transport;
 static void *service_context;
@@ -78,6 +80,14 @@ static int execute_command_timeout(const char *command, char **response_out,
 static int execute_command(const char *command, char **response_out)
 {
   return execute_command_timeout(command, response_out, service_timeout_ms);
+}
+
+static int execute_long_command(const char *command, char **response_out)
+{
+  uint32_t timeout_ms = service_timeout_ms;
+  if (timeout_ms < H4_LONG_COMMAND_TIMEOUT_MS)
+    timeout_ms = H4_LONG_COMMAND_TIMEOUT_MS;
+  return execute_command_timeout(command, response_out, timeout_ms);
 }
 
 static char *next_line(char **cursor)
@@ -240,6 +250,10 @@ static uint32_t capability_feature_bit(const char *name)
   if (strcmp(name, "config") == 0) return DIPSTICK_FEATURE_CONFIG;
   if (strcmp(name, "chart") == 0) return DIPSTICK_FEATURE_CHART;
   if (strcmp(name, "advanced") == 0) return DIPSTICK_FEATURE_ADVANCED;
+  if (strcmp(name, "loss") == 0) return DIPSTICK_FEATURE_LOSS;
+  if (strcmp(name, "filter") == 0) return DIPSTICK_FEATURE_FILTER;
+  if (strcmp(name, "choke") == 0) return DIPSTICK_FEATURE_CHOKE;
+  if (strcmp(name, "sd_files") == 0) return DIPSTICK_FEATURE_SD_FILES;
   return 0;
 }
 
@@ -628,6 +642,404 @@ int dipstick_service_tune(uint32_t frequency_hz, dipstick_tune_result_t *result)
   result->swr100 = (uint16_t)swr;
   free(response);
   return DIPSTICK_OK;
+}
+
+static bool valid_sweep(uint32_t start_hz, uint32_t stop_hz, uint16_t points)
+{
+  return start_hz >= H4_FREQUENCY_MIN && stop_hz > start_hz &&
+         stop_hz <= H4_FREQUENCY_MAX && points >= 2 &&
+         points <= H4_SCAN_POINTS_MAX;
+}
+
+static int parse_chart_point_fields(char **fields, int count,
+                                    uint16_t expected_index,
+                                    uint32_t start_hz, uint32_t stop_hz,
+                                    uint32_t previous_hz,
+                                    dipstick_chart_point_t *point)
+{
+  if (count != 4 || strcmp(fields[0], "P") != 0 ||
+      !parse_u16(fields[1], &point->index) ||
+      point->index != expected_index ||
+      !parse_u32(fields[2], &point->frequency_hz) ||
+      point->frequency_hz < start_hz || point->frequency_hz > stop_hz ||
+      (expected_index > 0 && point->frequency_hz <= previous_hz) ||
+      !parse_i32(fields[3], &point->value_hundredths))
+    return DIPSTICK_ERR_PROTOCOL;
+  return DIPSTICK_OK;
+}
+
+static int parse_chart(char *response, uint32_t start_hz, uint32_t stop_hz,
+                       uint16_t points, dipstick_chart_result_t *result)
+{
+  char *cursor = response;
+  int status = protocol_start(&cursor, "LOSS");
+  if (status != DIPSTICK_OK)
+    return status;
+  char *line = next_line(&cursor);
+  char *fields[3];
+  int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
+  if (count != 2 || strcmp(fields[0], "T") != 0 ||
+      strcmp(fields[1], "loss") != 0)
+    return DIPSTICK_ERR_PROTOCOL;
+
+  memset(result, 0, sizeof(*result));
+  bool ended = false;
+  while ((line = next_line(&cursor)) != NULL) {
+    if (is_end(line)) { ended = true; break; }
+    if (result->point_count >= points)
+      return DIPSTICK_ERR_PROTOCOL;
+    uint32_t previous_hz = result->point_count == 0 ? 0 :
+      result->points[result->point_count - 1].frequency_hz;
+    char *point_fields[5];
+    int point_count = split_fields(line, point_fields,
+                                   sizeof(point_fields) / sizeof(point_fields[0]));
+    status = parse_chart_point_fields(point_fields, point_count,
+                                      result->point_count, start_hz, stop_hz,
+                                      previous_hz,
+                                      &result->points[result->point_count]);
+    if (status != DIPSTICK_OK)
+      return status;
+    result->point_count++;
+  }
+  return ended && result->point_count == points &&
+         protocol_end(&cursor) == DIPSTICK_OK ? DIPSTICK_OK :
+         DIPSTICK_ERR_PROTOCOL;
+}
+
+int dipstick_service_chart(const char *kind, uint32_t start_hz,
+                           uint32_t stop_hz, uint16_t points,
+                           dipstick_chart_result_t *result)
+{
+  if (kind == NULL || result == NULL || strcmp(kind, "loss") != 0 ||
+      !valid_sweep(start_hz, stop_hz, points))
+    return DIPSTICK_ERR_INVALID;
+  char command[H4_COMMAND_MAX];
+  snprintf(command, sizeof(command), "dtapi chart %s %lu %lu %u", kind,
+           (unsigned long)start_hz, (unsigned long)stop_hz, points);
+  char *response = NULL;
+  int status = execute_long_command(command, &response);
+  if (status == DIPSTICK_OK)
+    status = parse_chart(response, start_hz, stop_hz, points, result);
+  free(response);
+  return status;
+}
+
+static int parse_filter(char *response, uint32_t start_hz, uint32_t stop_hz,
+                        uint16_t points, dipstick_filter_result_t *result)
+{
+  char *cursor = response;
+  int status = protocol_start(&cursor, "FILTER");
+  if (status != DIPSTICK_OK)
+    return status;
+  memset(result, 0, sizeof(*result));
+  bool have_summary = false, ended = false;
+  char *line;
+  while ((line = next_line(&cursor)) != NULL) {
+    if (is_end(line)) { ended = true; break; }
+    char *fields[8];
+    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
+    if (count < 0)
+      return DIPSTICK_ERR_PROTOCOL;
+    if (strcmp(fields[0], "F") == 0) {
+      if (count != 7 || have_summary ||
+          !parse_u16(fields[1], &result->filter_type) ||
+          !parse_i32(fields[2], &result->peak_hundredths) ||
+          !parse_u32(fields[3], &result->peak_hz) ||
+          !parse_u32(fields[4], &result->notch_hz) ||
+          !parse_u32(fields[5], &result->pass_low_hz) ||
+          !parse_u32(fields[6], &result->pass_high_hz) ||
+          result->pass_high_hz < result->pass_low_hz)
+        return DIPSTICK_ERR_PROTOCOL;
+      have_summary = true;
+    } else if (strcmp(fields[0], "P") == 0) {
+      if (!have_summary || result->point_count >= points)
+        return DIPSTICK_ERR_PROTOCOL;
+      uint32_t previous_hz = result->point_count == 0 ? 0 :
+        result->points[result->point_count - 1].frequency_hz;
+      status = parse_chart_point_fields(fields, count, result->point_count,
+                                        start_hz, stop_hz, previous_hz,
+                                        &result->points[result->point_count]);
+      if (status != DIPSTICK_OK)
+        return status;
+      result->point_count++;
+    } else {
+      return DIPSTICK_ERR_PROTOCOL;
+    }
+  }
+  return ended && have_summary && result->point_count == points &&
+         protocol_end(&cursor) == DIPSTICK_OK ? DIPSTICK_OK :
+         DIPSTICK_ERR_PROTOCOL;
+}
+
+int dipstick_service_filter(uint32_t start_hz, uint32_t stop_hz,
+                            uint16_t points,
+                            dipstick_filter_result_t *result)
+{
+  if (result == NULL || !valid_sweep(start_hz, stop_hz, points))
+    return DIPSTICK_ERR_INVALID;
+  char command[H4_COMMAND_MAX];
+  snprintf(command, sizeof(command), "dtapi filter %lu %lu %u",
+           (unsigned long)start_hz, (unsigned long)stop_hz, points);
+  char *response = NULL;
+  int status = execute_long_command(command, &response);
+  if (status == DIPSTICK_OK)
+    status = parse_filter(response, start_hz, stop_hz, points, result);
+  free(response);
+  return status;
+}
+
+int dipstick_service_choke(dipstick_choke_result_t *result)
+{
+  if (result == NULL)
+    return DIPSTICK_ERR_INVALID;
+  char *response = NULL;
+  int status = execute_long_command("dtapi choke", &response);
+  if (status != DIPSTICK_OK)
+    return status;
+  memset(result, 0, sizeof(*result));
+  char *cursor = response;
+  status = protocol_start(&cursor, "CHOKE");
+  bool ended = false;
+  char *line;
+  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
+    if (is_end(line)) { ended = true; break; }
+    char *fields[7];
+    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
+    dipstick_choke_band_t *band;
+    uint16_t index;
+    uint32_t valid;
+    int32_t blocking_hundredths, impedance_ohms;
+    if (count != 6 || strcmp(fields[0], "P") != 0 ||
+        result->count == DIPSTICK_MAX_CHOKE_BANDS ||
+        !parse_u16(fields[1], &index) || index != result->count ||
+        !copy_field(result->bands[result->count].name,
+                    sizeof(result->bands[result->count].name), fields[2]) ||
+        !parse_u32(fields[3], &valid) || valid > 1 ||
+        !parse_i32(fields[4], &blocking_hundredths) ||
+        !parse_i32(fields[5], &impedance_ohms)) {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+    band = &result->bands[result->count++];
+    band->valid = valid != 0;
+    if ((!band->valid && (blocking_hundredths != 0 || impedance_ohms != 0)) ||
+        (band->valid && impedance_ohms < 0)) {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+    band->blocking_hundredths = blocking_hundredths;
+    band->impedance_ohms = impedance_ohms;
+  }
+  if (status == DIPSTICK_OK &&
+      (!ended || result->count == 0 || protocol_end(&cursor) != DIPSTICK_OK))
+    status = DIPSTICK_ERR_PROTOCOL;
+  free(response);
+  return status;
+}
+
+bool dipstick_service_sd_filename_valid(const char *name)
+{
+  if (name == NULL || *name == '\0' || strcmp(name, ".") == 0 ||
+      strcmp(name, "..") == 0 ||
+      strlen(name) > DIPSTICK_SD_FILENAME_MAX_LEN)
+    return false;
+  for (const unsigned char *p = (const unsigned char *)name; *p; p++)
+    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+          (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == '.'))
+      return false;
+  return true;
+}
+
+static int execute_sd_command(const char *command, char **response_out)
+{
+  uint32_t timeout_ms = service_timeout_ms;
+  if (timeout_ms < H4_SD_COMMAND_TIMEOUT_MS)
+    timeout_ms = H4_SD_COMMAND_TIMEOUT_MS;
+  return execute_command_timeout(command, response_out, timeout_ms);
+}
+
+int dipstick_service_sd_list(dipstick_sd_list_t *result)
+{
+  if (result == NULL)
+    return DIPSTICK_ERR_INVALID;
+  memset(result, 0, sizeof(*result));
+  char *response = NULL;
+  int status = execute_sd_command("dtapi sd list", &response);
+  if (status != DIPSTICK_OK)
+    return status;
+
+  char *cursor = response;
+  status = protocol_start(&cursor, "SDFILES");
+  bool ended = false;
+  char *line;
+  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
+    if (is_end(line)) {
+      ended = true;
+      break;
+    }
+    char *fields[4];
+    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
+    uint32_t size;
+    if (count != 3 || strcmp(fields[0], "F") != 0 ||
+        !dipstick_service_sd_filename_valid(fields[1]) ||
+        !parse_u32(fields[2], &size) ||
+        result->count >= DIPSTICK_SD_MAX_FILES) {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+    for (size_t i = 0; i < result->count; i++) {
+      if (strcmp(result->files[i].name, fields[1]) == 0) {
+        status = DIPSTICK_ERR_PROTOCOL;
+        break;
+      }
+    }
+    if (status != DIPSTICK_OK)
+      break;
+    dipstick_sd_entry_t *entry = &result->files[result->count++];
+    if (!copy_field(entry->name, sizeof(entry->name), fields[1])) {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+    entry->size = size;
+  }
+  if (status == DIPSTICK_OK &&
+      (!ended || protocol_end(&cursor) != DIPSTICK_OK))
+    status = DIPSTICK_ERR_PROTOCOL;
+  free(response);
+  if (status != DIPSTICK_OK)
+    memset(result, 0, sizeof(*result));
+  return status;
+}
+
+typedef struct {
+  uint8_t quartet[4];
+  size_t quartet_length;
+  size_t written;
+  size_t expected;
+  uint8_t *output;
+  size_t capacity;
+  bool finished;
+} sd_base64_decoder_t;
+
+static void secure_clear(void *buffer, size_t length)
+{
+  volatile uint8_t *bytes = buffer;
+  while (length-- > 0)
+    *bytes++ = 0;
+}
+
+static int base64_digit(char ch)
+{
+  if (ch >= 'A' && ch <= 'Z') return ch - 'A';
+  if (ch >= 'a' && ch <= 'z') return ch - 'a' + 26;
+  if (ch >= '0' && ch <= '9') return ch - '0' + 52;
+  if (ch == '+') return 62;
+  if (ch == '/') return 63;
+  if (ch == '=') return 64;
+  return -1;
+}
+
+static bool decode_sd_base64(const char *text, sd_base64_decoder_t *decoder)
+{
+  if (text == NULL || *text == '\0' || decoder == NULL)
+    return false;
+  for (const char *p = text; *p; p++) {
+    int digit = base64_digit(*p);
+    if (digit < 0 || decoder->finished ||
+        (digit == 64 && decoder->quartet_length < 2))
+      return false;
+    decoder->quartet[decoder->quartet_length++] = (uint8_t)digit;
+    if (decoder->quartet_length != 4)
+      continue;
+    uint8_t *q = decoder->quartet;
+    if (q[0] == 64 || q[1] == 64 || (q[2] == 64 && q[3] != 64))
+      return false;
+    size_t produced = q[2] == 64 ? 1 : q[3] == 64 ? 2 : 3;
+    if (decoder->written > decoder->capacity ||
+        produced > decoder->capacity - decoder->written ||
+        decoder->written > decoder->expected ||
+        produced > decoder->expected - decoder->written)
+      return false;
+    decoder->output[decoder->written++] = (uint8_t)((q[0] << 2) | (q[1] >> 4));
+    if (produced > 1)
+      decoder->output[decoder->written++] =
+        (uint8_t)((q[1] << 4) | (q[2] >> 2));
+    if (produced > 2)
+      decoder->output[decoder->written++] =
+        (uint8_t)((q[2] << 6) | q[3]);
+    if (produced < 3)
+      decoder->finished = true;
+    decoder->quartet_length = 0;
+  }
+  return true;
+}
+
+int dipstick_service_sd_read(const char *name, uint8_t *data,
+                             size_t capacity, size_t *length)
+{
+  if (!dipstick_service_sd_filename_valid(name) || data == NULL ||
+      length == NULL)
+    return DIPSTICK_ERR_INVALID;
+  *length = 0;
+  char command[H4_COMMAND_MAX];
+  int command_length = snprintf(command, sizeof(command),
+                                "dtapi sd read %s", name);
+  if (command_length < 0 || (size_t)command_length >= sizeof(command))
+    return DIPSTICK_ERR_INVALID;
+  char *response = NULL;
+  int status = execute_sd_command(command, &response);
+  if (status != DIPSTICK_OK)
+    return status;
+
+  char returned_name[DIPSTICK_SD_FILENAME_MAX_LEN + 1] = {0};
+  char *cursor = response;
+  status = protocol_start(&cursor, "SDFILE");
+  bool have_name = false, have_size = false, ended = false;
+  uint32_t expected_size = 0;
+  sd_base64_decoder_t decoder = {
+    .output = data,
+    .capacity = capacity,
+  };
+  char *line;
+  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
+    if (is_end(line)) {
+      ended = true;
+      break;
+    }
+    char *fields[3];
+    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
+    if (count == 2 && strcmp(fields[0], "N") == 0 && !have_name &&
+        dipstick_service_sd_filename_valid(fields[1]) &&
+        copy_field(returned_name, sizeof(returned_name), fields[1]) &&
+        strcmp(returned_name, name) == 0) {
+      have_name = true;
+    } else if (count == 2 && strcmp(fields[0], "S") == 0 && have_name &&
+               !have_size && parse_u32(fields[1], &expected_size)) {
+      if (expected_size > DIPSTICK_SD_FILE_MAX_BYTES ||
+          expected_size > capacity) {
+        status = DIPSTICK_ERR_OVERFLOW;
+        break;
+      }
+      decoder.expected = expected_size;
+      have_size = true;
+    } else if (count == 2 && strcmp(fields[0], "D") == 0 && have_size &&
+               decode_sd_base64(fields[1], &decoder)) {
+    } else {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+  }
+  if (status == DIPSTICK_OK &&
+      (!ended || !have_name || !have_size || decoder.quartet_length != 0 ||
+       decoder.written != expected_size || protocol_end(&cursor) != DIPSTICK_OK))
+    status = DIPSTICK_ERR_PROTOCOL;
+  if (status == DIPSTICK_OK)
+    *length = decoder.written;
+  else
+    secure_clear(data, decoder.written);
+  secure_clear(response, H4_RESPONSE_MAX);
+  free(response);
+  return status;
 }
 
 static int parse_calibration(char *response, dipstick_calibration_t *calibration)

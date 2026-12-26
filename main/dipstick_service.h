@@ -12,6 +12,10 @@
 #define DIPSTICK_MAX_SCAN_POINTS 201
 #define DIPSTICK_MAX_SAVED 16
 #define DIPSTICK_MAX_RESULT_CURVE 201
+#define DIPSTICK_MAX_CHOKE_BANDS 32
+#define DIPSTICK_SD_MAX_FILES 32
+#define DIPSTICK_SD_FILENAME_MAX_LEN 48
+#define DIPSTICK_SD_FILE_MAX_BYTES 4096
 
 enum {
   DIPSTICK_FEATURE_SCAN = 1U << 0,
@@ -23,8 +27,12 @@ enum {
   DIPSTICK_FEATURE_CONFIG = 1U << 6,
   DIPSTICK_FEATURE_CHART = 1U << 7,
   DIPSTICK_FEATURE_ADVANCED = 1U << 8,
+  DIPSTICK_FEATURE_LOSS = 1U << 9,
+  DIPSTICK_FEATURE_FILTER = 1U << 10,
+  DIPSTICK_FEATURE_CHOKE = 1U << 11,
+  DIPSTICK_FEATURE_SD_FILES = 1U << 12,
   DIPSTICK_FEATURE_LEGACY = (1U << 6) - 1,
-  DIPSTICK_FEATURE_ALL = (1U << 9) - 1,
+  DIPSTICK_FEATURE_ALL = (1U << 13) - 1,
 };
 
 enum {
@@ -125,6 +133,46 @@ typedef struct {
 } dipstick_loss_point_t;
 
 typedef struct {
+  uint16_t index;
+  uint32_t frequency_hz;
+  int32_t value_hundredths;
+} dipstick_chart_point_t;
+
+typedef struct {
+  uint16_t point_count;
+  dipstick_chart_point_t points[DIPSTICK_MAX_SCAN_POINTS];
+} dipstick_chart_result_t;
+
+typedef struct {
+  uint16_t filter_type;
+  int32_t peak_hundredths;
+  uint32_t peak_hz, notch_hz, pass_low_hz, pass_high_hz;
+  uint16_t point_count;
+  dipstick_chart_point_t points[DIPSTICK_MAX_SCAN_POINTS];
+} dipstick_filter_result_t;
+
+typedef struct {
+  char name[DIPSTICK_NAME_MAX_LEN];
+  bool valid;
+  int32_t blocking_hundredths, impedance_ohms;
+} dipstick_choke_band_t;
+
+typedef struct {
+  size_t count;
+  dipstick_choke_band_t bands[DIPSTICK_MAX_CHOKE_BANDS];
+} dipstick_choke_result_t;
+
+typedef struct {
+  char name[DIPSTICK_SD_FILENAME_MAX_LEN + 1];
+  uint32_t size;
+} dipstick_sd_entry_t;
+
+typedef struct {
+  size_t count;
+  dipstick_sd_entry_t files[DIPSTICK_SD_MAX_FILES];
+} dipstick_sd_list_t;
+
+typedef struct {
   uint16_t flags;
   int32_t delay_ps, loss_low_hundredths, loss_high_hundredths;
   uint32_t low_hz, high_hz;
@@ -169,6 +217,17 @@ int dipstick_service_capabilities_timeout(dipstick_capabilities_t *capabilities,
 int dipstick_service_scan(const dipstick_scan_request_t *request,
                           dipstick_scan_result_t *scan);
 int dipstick_service_tune(uint32_t frequency_hz, dipstick_tune_result_t *result);
+int dipstick_service_chart(const char *kind, uint32_t start_hz,
+                           uint32_t stop_hz, uint16_t points,
+                           dipstick_chart_result_t *result);
+int dipstick_service_filter(uint32_t start_hz, uint32_t stop_hz,
+                            uint16_t points,
+                            dipstick_filter_result_t *result);
+int dipstick_service_choke(dipstick_choke_result_t *result);
+int dipstick_service_sd_list(dipstick_sd_list_t *result);
+int dipstick_service_sd_read(const char *name, uint8_t *data,
+                             size_t capacity, size_t *length);
+bool dipstick_service_sd_filename_valid(const char *name);
 int dipstick_service_calibration(const char *action, int range,
                                  dipstick_calibration_t *calibration);
 int dipstick_service_cable(dipstick_cable_result_t *result);
