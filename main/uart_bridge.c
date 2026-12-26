@@ -11,12 +11,15 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "nvs.h"
 #include "soc/soc_caps.h"
 
 #define VNA_UART_PORT UART_NUM_1
 #define UART_RX_BUFFER_SIZE 4096
 #define UART_TX_BUFFER_SIZE 1024
 #define UART_PROMPT "ch> "
+#define UART_SETTINGS_NAMESPACE "uart_bridge"
+#define UART_SETTINGS_BAUD_KEY "baud"
 
 static const char *TAG = "uart_bridge";
 static uint32_t configured_baud;
@@ -74,6 +77,41 @@ static void console_buffer_append(const uint8_t *data, size_t length)
   portENTER_CRITICAL(&console_buffer_lock);
   uart_console_ring_buffer_append(&console_buffer, data, length);
   portEXIT_CRITICAL(&console_buffer_lock);
+}
+
+static bool supported_uart_baud(uint32_t baud)
+{
+  static const uint32_t rates[] = {9600, 19200, 38400, 57600, 115200};
+  for (size_t i = 0; i < sizeof(rates) / sizeof(rates[0]); i++)
+    if (rates[i] == baud)
+      return true;
+  return false;
+}
+
+static uint32_t load_uart_baud(void)
+{
+  nvs_handle_t nvs;
+  uint32_t baud = CONFIG_DIPSTICK_UART_BAUD;
+  if (nvs_open(UART_SETTINGS_NAMESPACE, NVS_READONLY, &nvs) != ESP_OK)
+    return baud;
+  uint32_t stored_baud;
+  if (nvs_get_u32(nvs, UART_SETTINGS_BAUD_KEY, &stored_baud) == ESP_OK &&
+      supported_uart_baud(stored_baud))
+    baud = stored_baud;
+  nvs_close(nvs);
+  return baud;
+}
+
+static esp_err_t apply_uart_baud(uint32_t baud)
+{
+  esp_err_t err = uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
+  if (err == ESP_OK)
+    err = uart_set_baudrate(VNA_UART_PORT, baud);
+  if (err == ESP_OK) {
+    uart_flush_input(VNA_UART_PORT);
+    configured_baud = baud;
+  }
+  return err;
 }
 
 static esp_err_t uart_bridge_execute(const char *command, char *response,
@@ -158,9 +196,9 @@ static void uart_worker_task(void *context)
 
 esp_err_t uart_bridge_init(void)
 {
-  configured_baud = CONFIG_DIPSTICK_UART_BAUD;
+  configured_baud = load_uart_baud();
   const uart_config_t config = {
-    .baud_rate = CONFIG_DIPSTICK_UART_BAUD,
+    .baud_rate = configured_baud,
     .data_bits = UART_DATA_8_BITS,
     .parity = UART_PARITY_DISABLE,
     .stop_bits = UART_STOP_BITS_1,
@@ -208,8 +246,10 @@ uint32_t uart_bridge_baud(void)
   return configured_baud;
 }
 
-esp_err_t uart_bridge_set_baud(uint32_t baud)
+static esp_err_t set_uart_baud(uint32_t baud, bool persist)
 {
+  if (!supported_uart_baud(baud))
+    return ESP_ERR_INVALID_ARG;
   if (uart_access_lock == NULL ||
       xSemaphoreTake(uart_access_lock, 0) != pdTRUE)
     return ESP_ERR_INVALID_STATE;
@@ -217,17 +257,32 @@ esp_err_t uart_bridge_set_baud(uint32_t baud)
     xSemaphoreGive(uart_access_lock);
     return ESP_ERR_INVALID_STATE;
   }
-  esp_err_t err = uart_set_parity(VNA_UART_PORT, UART_PARITY_DISABLE);
-  if (err == ESP_OK)
-    err = uart_set_baudrate(VNA_UART_PORT, baud);
-  if (err != ESP_OK) {
-    xSemaphoreGive(uart_access_lock);
-    return err;
+  uint32_t previous_baud = configured_baud;
+  esp_err_t err = apply_uart_baud(baud);
+  if (err == ESP_OK && persist) {
+    nvs_handle_t nvs;
+    err = nvs_open(UART_SETTINGS_NAMESPACE, NVS_READWRITE, &nvs);
+    if (err == ESP_OK) {
+      err = nvs_set_u32(nvs, UART_SETTINGS_BAUD_KEY, baud);
+      if (err == ESP_OK)
+        err = nvs_commit(nvs);
+      nvs_close(nvs);
+    }
+    if (err != ESP_OK)
+      apply_uart_baud(previous_baud);
   }
-  uart_flush_input(VNA_UART_PORT);
-  configured_baud = baud;
   xSemaphoreGive(uart_access_lock);
-  return ESP_OK;
+  return err;
+}
+
+esp_err_t uart_bridge_set_baud(uint32_t baud)
+{
+  return set_uart_baud(baud, false);
+}
+
+esp_err_t uart_bridge_set_baud_persistent(uint32_t baud)
+{
+  return set_uart_baud(baud, true);
 }
 
 esp_err_t uart_bridge_bootloader_acquire(void)

@@ -10,7 +10,7 @@ int main(void)
     "DTAPI/1 CAPS\r\n"
     "N,DipStick\r\n"
     "S,1,3,0,3700000,2,865,1500000,31000000\r\n"
-    "F,scan,tune,calibration,cable,coax,results,config,chart,advanced\r\n"
+    "F,scan,tune,calibration,cable,coax,results,config,chart,advanced,loss,filter,choke,sd_files\r\n"
     "B,0,1800000,2000000,0,160m\r\n"
     "B,1,3500000,3900000,0,80m\r\n"
     "B,2,5330500,5406500,0,60m\r\n"
@@ -61,7 +61,7 @@ int main(void)
   if (strcmp(capabilities.name, "DipStick") != 0 ||
       capabilities.band_count != 24 || capabilities.mode_count != 6 ||
       capabilities.region_count != DIPSTICK_MAX_REGIONS ||
-      capabilities.features != 0x1ffU ||
+      capabilities.features != DIPSTICK_FEATURE_ALL ||
       capabilities.band_id != 1 || capabilities.region_id != 3 ||
       capabilities.mode_id != 0 || capabilities.advanced_count != 7 ||
       strcmp(capabilities.advanced[0].id, "swr") != 0 ||

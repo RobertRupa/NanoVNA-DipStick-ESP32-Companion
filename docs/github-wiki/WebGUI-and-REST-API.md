@@ -94,11 +94,17 @@ panels from the reported bands, modes, regions, and supported functions.
 | `GET /api/v1/wifi/scan` | Authenticated scan of up to 20 visible networks, strongest duplicate SSID first; returns SSID, RSSI and security type only. Available while the setup AP is active; scan results are not saved. |
 | `POST /api/v1/wifi/connect` | Authenticated router setup: `{"ssid":"Home Wi-Fi","password":"router-secret"}`. Saves credentials only after connection and mDNS succeed; returns the next URL and DHCP IP. An empty password is allowed for open networks. |
 | `POST /api/v1/wifi/forget` | Authenticated removal: `{"confirm":true}` clears saved router credentials and returns to the setup AP after the response. |
-| `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Configure the H4 to match. |
-| `GET /api/v1/capabilities` | H4 band profiles and frequency limits, modes, ITU regions, current selection, calibration state, and supported feature flags. The WebGUI hides feature panels not reported by the H4. |
+| `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Optional `"persist":true` saves it across restarts. Configure the H4 to match. |
+| `GET /api/v1/capabilities` | H4 band profiles and frequency limits, modes, ITU regions, current selection, calibration state, and supported feature flags, including `loss`, `filter`, `choke`, and `sd_files`. |
+| `GET /api/v1/sd/files` | Lists files from an H4 SD card when its `DTAPI/1 CAPS` advertises `sd_files`. |
+| `POST /api/v1/sd/read` | `{"name":"ESP32.INI"}` downloads a safe-named file as `application/octet-stream`; files over 4096 bytes are rejected. |
+| `POST /api/v1/sd/import` | `{"confirm":true}` reads and validates `ESP32.INI`, then applies Wi-Fi credentials and/or a persistent UART baud rate. The response never includes credentials. |
 | `POST /api/v1/scan` | Single scan: `{"band_id":5,"region_id":2,"mode_id":0,"points":201}`. Optional `start_hz` and `stop_hz` must be supplied together and stay inside the selected band. |
 | `POST /api/v1/scan` | Multi-scan: `{"band_ids":[0,1,2],"region_id":2,"mode_id":0,"points":51}`. Up to 10 band IDs; at most 51 points per band. |
 | `POST /api/v1/tune` | `{"frequency_hz":14200000}` returns SWR and R/X at the requested frequency. |
+| `POST /api/v1/chart` | DipDesk S21 loss/gain: `{"kind":"loss","start_hz":1000000,"stop_hz":30000000,"points":201}`. Returns indexed `frequency_hz` / `loss_db` samples. |
+| `POST /api/v1/filter` | DipDesk filter check: `{"start_hz":1000000,"stop_hz":30000000,"points":201}`. Returns filter summary and indexed `frequency_hz` / `level_db` samples. |
+| `POST /api/v1/choke` | DipDesk choke check; no body required. Returns the measured bands and blocking/impedance values, with null readings for unavailable bands. |
 | `GET /api/v1/calibration` | Current calibration range, step, completion and active state. |
 | `POST /api/v1/calibration` | `{"action":"begin","range":0,"confirm":true}`; collect with `action` equal to `open`, `short`, or `load`, or cancel with `abort`. The WebGUI explicitly confirms every calibration action. Range IDs are 0–3. |
 | `POST /api/v1/cable` | No body required. Returns Cable Check metrics and the frequency/loss table. |
@@ -118,6 +124,76 @@ Errors use JSON and appropriate HTTP status codes (including `400` for invalid
 input, `409` when there is no current analysis to save, and `504` for UART
 timeouts). Raw `scan` is limited to output mask 7; the restricted `dtapi`
 command family exposes the same typed operations for diagnostics.
+
+#### DipDesk DTAPI measurement contract
+
+The three DipDesk endpoints use the authenticated, serialized H4 operation
+queue and allow up to 180 seconds for a measurement. The ESP32 validates every
+response before returning JSON: sample counts and zero-based indices must match
+the request, frequencies must be strictly increasing and remain in range, and
+each response must terminate with `END` and no trailing data. The H4 should
+advertise `loss`, `filter`, and `choke` in its `DTAPI/1 CAPS` feature list.
+
+The H4 command and response records expected by the ESP32 are:
+
+- `dtapi chart loss <start_hz> <stop_hz> <points>` returns `DTAPI/1 LOSS`,
+  `T,loss`, then `P,<index>,<frequency_hz>,<loss_db_x100>` records and `END`.
+- `dtapi filter <start_hz> <stop_hz> <points>` returns `DTAPI/1 FILTER`, one
+  `F,<type>,<peak_db_x100>,<peak_hz>,<notch_hz>,<pass_low_hz>,<pass_high_hz>`
+  summary record, then `P,<index>,<frequency_hz>,<level_db_x100>` records and
+  `END`.
+- `dtapi choke` returns `DTAPI/1 CHOKE`, then one
+  `P,<index>,<band_name>,<valid>,<blocking_db_x100>,<impedance_ohms>` record
+  per band and `END`. `valid` is `0` or `1`; invalid readings use zero numeric
+  placeholders and become JSON nulls.
+
+All frequency and index fields are unsigned decimal integers; dB values are
+signed decimal hundredths. The filter type and impedance are decimal integers.
+Malformed, truncated, out-of-order, or extra records are reported as an H4
+protocol error instead of being presented as measurement data.
+
+#### H4 SD-card DTAPI contract
+
+The SD routes are authenticated and available only when the H4 advertises
+`sd_files`. They use the serialized H4 operation queue and allow at least 30
+seconds for each SD operation. File names are restricted to 1–48 ASCII letters,
+digits, periods, underscores, or hyphens; directory separators and `.`/`..`
+are rejected. The listing is limited to 32 entries. Downloads are limited to
+4096 bytes and are not cached by the browser or ESP32 response.
+
+The H4 commands and responses are:
+
+- `dtapi sd list` returns `DTAPI/1 SDFILES`, zero or more
+  `F,<filename>,<size_bytes>` records, and `END`.
+- `dtapi sd read <filename>` returns `DTAPI/1 SDFILE`, `N,<filename>`,
+  `S,<size_bytes>`, one or more `D,<base64_chunk>` records for non-empty files,
+  and `END`. Chunks are concatenated before Base64 decoding. The decoded byte
+  count must exactly match `S`; padding is allowed only at the end. Empty files
+  have no `D` record. No trailing records are accepted.
+
+`ESP32.INI` is a UTF-8/ASCII-compatible, 1024-byte maximum file with this
+supported subset (comments begin with `#` or `;`):
+
+```ini
+[wifi]
+ssid=Home Wi-Fi
+password=router-secret
+
+[serial]
+uart_baud=115200
+```
+
+The `[wifi]` section is optional, but `ssid` and `password` must appear
+together; an empty password selects an open network. The `[serial]` section is
+optional; `uart_baud` accepts 9600, 19200, 38400, 57600, or 115200. Unknown,
+duplicate, malformed, or invalid fields reject the entire file before changes
+are applied. Wi-Fi credentials are stored through the normal Wi-Fi connection
+flow and are never included in the import response. A baud value is saved in
+ESP32 NVS and changes the UART immediately; configure the H4 to the same rate.
+If the Wi-Fi connection fails after the baud change, the ESP32 restores the
+previous baud. These routes do not change the WebGUI login or access-point
+password.
+
 When feature discovery fails, expand **NanoVNA-H4 controls** and use **Test H4
 serial link** to send the read-only `version` command independently of the
 capabilities parser. A timeout means no valid shell response arrived; verify

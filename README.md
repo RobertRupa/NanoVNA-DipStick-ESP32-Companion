@@ -2,7 +2,9 @@
 
 ## Current capabilities
 
-The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4; the H4 performs the RF measurements, and available tools depend on its firmware capabilities.
+The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4; the H4 performs the RF measurements, and available tools depend on its firmware capabilities. With matching H4 DTAPI support, the WebGUI can list and download files from the H4 SD card and import Wi-Fi credentials plus a persistent ESP32 UART baud rate from `ESP32.INI`.
+
+After signing in to the Companion WebGUI, select **DipDesk** in the top navigation or open [`/dipdesk`](http://dipstick.local/dipdesk) directly for the embedded DipDesk-style measurement workbench. This is a Companion port inspired by the [original DipDesk project](https://github.com/myqrplife/DipDesk); it reuses the authenticated H4 API for S11 scans and charts, calibrated antenna trim guidance, logarithmic multi-band SWR comparisons, live tune, S21/filter and choke checks, cable loss normalized by length, coax velocity-factor estimation from a known length, saved results, calibration, S1P/CSV export, and local Touchstone references with S21 phase plots for S2P files.
 
 Install or update the ESP32 firmware with the [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/). Compatibility, setup, wiring, security, build, and API documentation is in the [project GitHub Wiki](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki), including the [full project documentation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Project-Documentation). The firmware source is in the [project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
 

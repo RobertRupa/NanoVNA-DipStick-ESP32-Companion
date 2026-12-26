@@ -71,6 +71,16 @@ assert.ok(serialSettingsIndex >= 0 && serialSettingsEnd === serialSettingsTail.l
           'serial console settings must be the final appContent details panel');
 assert.match(html, /id="stm32ConsolePreview"/,
              'H4 controls must include the shared STM32 console preview');
+assert.match(html, /id="h4DeviceInfo"[\s\S]*?id="h4Stm32Info"[\s\S]*?id="h4SdInfo"/,
+             'H4 controls must show STM32 and SD-card device information');
+assert.match(inlineScript[1], /function renderH4DeviceInfo\(source, firmwareVersion\)[\s\S]*?source\.protocol[\s\S]*?stm32_control_available/,
+             'device info must include the H4 firmware, DTAPI, UART and STM32 control state');
+assert.match(inlineScript[1], /function renderSdDeviceInfo\(state, files = \[\], totalBytes = 0, detail = ''\)[\s\S]*?Listed file sizes[\s\S]*?total card capacity and free space are not exposed/,
+             'SD info must summarize listed files without claiming card capacity');
+assert.match(inlineScript[1], /byId\('h4DeviceInfoRefresh'\)\.addEventListener\('click',[\s\S]*?loadCapabilities\(true\)/,
+             'device info refresh must reload H4 capabilities and read-only information');
+assert.match(inlineScript[1], /function showCapabilitiesError\([\s\S]*?byId\('sdCardPanel'\)\.classList\.add\('hidden'\)/,
+             'stale SD card files must be hidden if the H4 capabilities refresh fails');
 assert.match(inlineScript[1], /\/api\/v1\/serial\/settings[\s\S]*?tcp_auth_required/,
              'the WebGUI must load and save all serial console settings');
 assert.match(inlineScript[1], /\/api\/v1\/serial\/console\?after=/,
