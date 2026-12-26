@@ -13,6 +13,7 @@
 #include "dipstick_service.h"
 #include "mcp_server.h"
 #include "mcp_settings.h"
+#include "sd_file_transfer.h"
 #include "auth.h"
 #include "battery_monitor.h"
 #include "captive_http_policy.h"
@@ -786,16 +787,6 @@ static esp_err_t stm32_reset_handler(httpd_req_t *request)
   return stm32_control_action(request, false);
 }
 
-static bool supported_uart_baud(uint32_t baud)
-{
-  static const uint32_t rates[] = {9600, 19200, 38400, 57600, 115200};
-  for (size_t i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
-    if (rates[i] == baud)
-      return true;
-  }
-  return false;
-}
-
 static esp_err_t uart_baud_handler(httpd_req_t *request)
 {
   if (!require_authorization(request))
@@ -811,7 +802,7 @@ static esp_err_t uart_baud_handler(httpd_req_t *request)
   if (persist_item != NULL && !json_bool(body, "persist", &persist))
     valid = false;
   cJSON_Delete(body);
-  if (!valid || !supported_uart_baud(baud))
+  if (!valid || !uart_bridge_baud_supported(baud))
     return send_error(request, "400 Bad Request", "{\"error\":\"unsupported UART baud rate\"}");
   if (h4_operation_lock == NULL ||
       xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
@@ -2774,6 +2765,15 @@ esp_err_t web_server_start(void)
   static h4_async_route_t async_results_delete_route = {
     .handler = results_delete_handler
   };
+  static h4_async_route_t async_sd_list_route = {
+    .handler = sd_file_list_handler
+  };
+  static h4_async_route_t async_sd_download_route = {
+    .handler = sd_file_download_handler
+  };
+  static h4_async_route_t async_sd_upload_route = {
+    .handler = sd_file_upload_handler
+  };
   const httpd_uri_t routes[] = {
     {.uri = "/", .method = HTTP_GET, .handler = index_handler},
     {.uri = "/dipdesk*", .method = HTTP_GET, .handler = dipdesk_handler},
@@ -2826,6 +2826,12 @@ esp_err_t web_server_start(void)
      .user_ctx = &async_results_post_route},
     {.uri = "/api/v1/results", .method = HTTP_DELETE, .handler = async_h4_handler,
      .user_ctx = &async_results_delete_route},
+    {.uri = "/api/v1/sd/files", .method = HTTP_GET, .handler = async_h4_handler,
+     .user_ctx = &async_sd_list_route},
+    {.uri = "/api/v1/sd/file", .method = HTTP_GET, .handler = async_h4_handler,
+     .user_ctx = &async_sd_download_route},
+    {.uri = "/api/v1/sd/file", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_sd_upload_route},
     {.uri = "/api/v1/command", .method = HTTP_POST, .handler = async_h4_handler,
      .user_ctx = &async_command_route},
     {.uri = "/api/v1/uart/baud", .method = HTTP_POST, .handler = uart_baud_handler},

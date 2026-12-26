@@ -94,7 +94,7 @@
           </tbody>
         </table>
       </div>
-      <p>Cross the TX and RX lines: PA9 (NanoVNA-H4 TX) connects to XIAO RX, and PA10 (NanoVNA-H4 RX) connects to XIAO TX. On the NanoVNA-H4, open <strong>Settings → Serial</strong> and select <strong>Serial</strong> to use USART1. A fresh NanoVNA-H4 configuration in this build uses Serial by default; existing saved configurations keep their current USB/Serial selection. The ESP32 UART defaults to 115200 baud. The WebGUI can change it to 9600, 19200, 38400, 57600, or 115200 baud until the ESP32 restarts; configure the NanoVNA-H4 to use the same rate.</p>
+      <p>Cross the TX and RX lines: PA9 (NanoVNA-H4 TX) connects to XIAO RX, and PA10 (NanoVNA-H4 RX) connects to XIAO TX. On the NanoVNA-H4, open <strong>Settings → Serial</strong> and select <strong>Serial</strong> to use USART1. A fresh NanoVNA-H4 configuration in this build uses Serial by default; existing saved configurations keep their current USB/Serial selection. The ESP32 UART defaults to 921600 baud when no rate has been saved. The WebGUI offers 24 supported rates from 300 to 3,000,000 baud; changes are temporary unless saved through the REST API. Configure the NanoVNA-H4 to use the same rate.</p>
 
       <div class="photos">
         <figure>

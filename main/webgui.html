@@ -82,8 +82,10 @@
     .multi { min-height: 9rem; width: 100%; }
     .results-table-scroll { max-width: 100%; overflow-x: auto; }
     .results-list { width: 100%; min-width: 34rem; border-collapse: collapse; }
+    .sd-files-list { width: 100%; min-width: 24rem; border-collapse: collapse; }
     .dipstick-config-table { min-width: 28rem; }
     .results-list th, .results-list td { border-bottom: 1px solid var(--rule); padding: .45rem; text-align: left; }
+    .sd-files-list th, .sd-files-list td { border-bottom: 1px solid var(--rule); padding: .45rem; text-align: left; }
     .results-list td:last-child { white-space: nowrap; }
     .serial-setting-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem 1rem; }
     .serial-toggle { display: flex; align-items: center; gap: .5rem; }
@@ -185,15 +187,34 @@
     <details id="h4Controls" class="card">
       <summary>NanoVNA-H4 controls</summary>
       <details class="card" aria-labelledby="uartBaudTitle">
-        <summary id="uartBaudTitle">STM32 serial baud rate</summary>
+        <summary id="uartBaudTitle">ESP32 UART baud rate</summary>
         <div class="actions">
           <label for="uartBaud">Baud rate</label>
           <select id="uartBaud">
+            <option value="300">300</option>
+            <option value="600">600</option>
+            <option value="1200">1200</option>
+            <option value="2400">2400</option>
+            <option value="4800">4800</option>
             <option value="9600">9600</option>
+            <option value="14400">14400</option>
             <option value="19200">19200</option>
+            <option value="28800">28800</option>
             <option value="38400">38400</option>
             <option value="57600">57600</option>
+            <option value="76800">76800</option>
             <option value="115200">115200</option>
+            <option value="230400">230400</option>
+            <option value="460800">460800</option>
+            <option value="500000">500000</option>
+            <option value="576000">576000</option>
+            <option value="921600">921600</option>
+            <option value="1000000">1000000</option>
+            <option value="1152000">1152000</option>
+            <option value="1500000">1500000</option>
+            <option value="2000000">2000000</option>
+            <option value="2500000">2500000</option>
+            <option value="3000000">3000000</option>
           </select>
           <button id="uartBaudApply" class="action-button" type="button">Apply baud rate</button>
         </div>
@@ -389,6 +410,22 @@
       </details>
     </template>
 
+    <details id="sdFilesPanel" class="card" aria-labelledby="sdFilesTitle">
+      <summary id="sdFilesTitle">NanoVNA-H4 SD card files</summary>
+      <p class="hint">Browse, download, or upload files on the NanoVNA-H4 SD card. Requires H4 firmware built with DTAPI/1 and SD assets; uploads are limited to 8 MiB and overwrite requires confirmation.</p>
+      <div class="actions">
+        <button id="sdFilesParent" class="action-button" type="button" disabled>Parent directory</button>
+        <button id="sdFilesRefresh" class="action-button" type="button">Refresh</button>
+        <label for="sdFileInput">Upload file</label>
+        <input id="sdFileInput" type="file">
+        <button id="sdFileUpload" class="action-button" type="button" disabled>Upload</button>
+        <button id="sdFilesMore" class="action-button hidden" type="button">Load more</button>
+      </div>
+      <p id="sdFilesPath" class="hint">Directory: /</p>
+      <p id="sdFilesStatus" class="hint" role="status" aria-live="polite">Open this section to browse the NanoVNA-H4 SD card.</p>
+      <div class="results-table-scroll"><table class="sd-files-list"><thead><tr><th>Name</th><th>Size</th><th>Action</th></tr></thead><tbody id="sdFilesBody"></tbody></table></div>
+    </details>
+
     <details class="card" aria-labelledby="serialSettingsTitle">
       <summary id="serialSettingsTitle">Settings</summary>
       <details id="boardInfoPanel" class="card" aria-labelledby="boardInfoTitle">
@@ -566,9 +603,15 @@
     let serialConsolePollTimer = null;
     let serialConsolePollInFlight = false;
     let capabilityLoadInFlight = false;
+    let sdDirectory = '';
+    let sdNextOffset = 0;
+    let sdHasMore = false;
+    let sdFilesLoaded = false;
+    let sdBusy = false;
     const DEFAULT_API_TIMEOUT_MS = 15000;
     const CAPABILITY_REQUEST_TIMEOUT_MS = 3000;
     const H4_REQUEST_TIMEOUT_MS = 190000;
+    const SD_FILE_TIMEOUT_MS = 190000;
     const WIFI_SCAN_TIMEOUT_MS = 30000;
     const WIFI_CONNECT_TIMEOUT_MS = 45000;
     const STM32_MAX_IMAGE_SIZE = 248 * 1024;
@@ -614,6 +657,13 @@
     function setAuthenticatedContent(visible) {
       byId('connectForm').classList.toggle('hidden', visible);
       byId('appContent').classList.toggle('hidden', !visible);
+      if (!visible) {
+        sdFilesLoaded = false;
+        sdDirectory = '';
+        sdNextOffset = 0;
+        byId('sdFilesBody').replaceChildren();
+        byId('sdFilesPath').textContent = 'Directory: /';
+      }
       byId('serialSessionToken').value = visible ? authToken : '';
       if (!visible) {
         byId('serialSessionToken').type = 'password';
@@ -690,6 +740,153 @@
 
     function h4Api(path, method = 'GET', body, timeoutMs = H4_REQUEST_TIMEOUT_MS) {
       return api(path, method, body, timeoutMs);
+    }
+
+    async function sdRequest(path, options = {}, expectBlob = false,
+                             timeoutMs = SD_FILE_TIMEOUT_MS) {
+      if (!authToken) throw new Error('Log in before using SD card files.');
+      const headers = {'Authorization': `Bearer ${authToken}`, ...(options.headers || {})};
+      const response = await fetchWithTimeout(path, {...options, headers}, timeoutMs);
+      if (response.status === 401) {
+        authToken = '';
+        sessionStorage.removeItem('dipstick-token');
+        setAuthenticatedContent(false);
+      }
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        const error = new Error(payload.error || `SD file request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+      return expectBlob ? response.blob() : response.json();
+    }
+
+    function sdTransferTimeout(bytes) {
+      const baud = Number(byId('uartBaud').value) || 921600;
+      const estimate = Math.ceil(bytes * 30000 / baud) + 60000;
+      return Math.min(2140000000, Math.max(SD_FILE_TIMEOUT_MS, estimate));
+    }
+
+    function updateSdControls() {
+      byId('sdFilesParent').disabled = sdBusy || !sdDirectory;
+      byId('sdFilesRefresh').disabled = sdBusy;
+      byId('sdFilesMore').disabled = sdBusy;
+      byId('sdFilesMore').classList.toggle('hidden', !sdHasMore);
+      byId('sdFileInput').disabled = sdBusy;
+      byId('sdFileUpload').disabled = sdBusy || byId('sdFileInput').files.length === 0;
+      byId('sdFilesBody').querySelectorAll('button').forEach(button => {
+        button.disabled = sdBusy;
+      });
+    }
+
+    async function withSdBusy(operation) {
+      if (sdBusy) return;
+      sdBusy = true;
+      updateSdControls();
+      try {
+        await operation();
+      } catch (error) {
+        byId('sdFilesStatus').textContent = error.message;
+        notice(error.message, 'error');
+      } finally {
+        sdBusy = false;
+        updateSdControls();
+      }
+    }
+
+    function appendSdEntry(entry) {
+      const row = document.createElement('tr');
+      const nameCell = document.createElement('td');
+      if (entry.directory) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'action-button';
+        open.textContent = `${entry.name}/`;
+        open.addEventListener('click', () => withSdBusy(() => {
+          sdDirectory = sdDirectory ? `${sdDirectory}/${entry.name}` : entry.name;
+          return loadSdFiles(false);
+        }));
+        nameCell.append(open);
+      } else {
+        nameCell.textContent = entry.name;
+      }
+      const sizeCell = document.createElement('td');
+      sizeCell.textContent = entry.directory ? 'Directory' : `${entry.size} bytes`;
+      const actionCell = document.createElement('td');
+      if (!entry.directory) {
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.className = 'action-button';
+        download.textContent = 'Download';
+        download.addEventListener('click', () => withSdBusy(() => downloadSdFile(entry.name)));
+        actionCell.append(download);
+      }
+      row.append(nameCell, sizeCell, actionCell);
+      byId('sdFilesBody').append(row);
+    }
+
+    async function loadSdFiles(append = false) {
+      if (!append) {
+        sdNextOffset = 0;
+        sdHasMore = false;
+        byId('sdFilesBody').replaceChildren();
+      }
+      const query = `path=${encodeURIComponent(sdDirectory)}&offset=${sdNextOffset}`;
+      byId('sdFilesStatus').textContent = `Reading ${sdDirectory || 'SD root'}…`;
+      const data = await sdRequest(`/api/v1/sd/files?${query}`);
+      if (!Array.isArray(data.entries) || !Number.isInteger(data.next_offset))
+        throw new Error('NanoVNA-H4 returned an invalid SD directory listing.');
+      data.entries.forEach(appendSdEntry);
+      sdNextOffset = data.next_offset;
+      sdHasMore = data.complete !== true;
+      sdFilesLoaded = true;
+      byId('sdFilesPath').textContent = `Directory: /${sdDirectory}`;
+      byId('sdFilesStatus').textContent = `${data.entries.length} item(s) loaded${sdHasMore ? '; more are available.' : '.'}`;
+      updateSdControls();
+    }
+
+    async function downloadSdFile(name) {
+      const path = sdDirectory ? `${sdDirectory}/${name}` : name;
+      byId('sdFilesStatus').textContent = `Downloading ${path}…`;
+      const blob = await sdRequest(`/api/v1/sd/file?path=${encodeURIComponent(path)}`, {}, true,
+                                   sdTransferTimeout(8 * 1024 * 1024));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      byId('sdFilesStatus').textContent = `Downloaded ${path} (${blob.size} bytes).`;
+    }
+
+    async function uploadSdFile() {
+      const file = byId('sdFileInput').files[0];
+      if (!file) throw new Error('Choose a file to upload first.');
+      if (file.size > 8 * 1024 * 1024) throw new Error('SD uploads are limited to 8 MiB.');
+      const path = sdDirectory ? `${sdDirectory}/${file.name}` : file.name;
+      const upload = overwrite => sdRequest(
+        `/api/v1/sd/file?path=${encodeURIComponent(path)}&overwrite=${overwrite}`,
+        {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file},
+        false, sdTransferTimeout(file.size)
+      );
+      byId('sdFilesStatus').textContent = `Uploading ${path}…`;
+      try {
+        await upload(false);
+      } catch (error) {
+        if (error.status !== 409 ||
+            !window.confirm(`${path} already exists. Replace it on the NanoVNA-H4 SD card?`))
+          throw error;
+        await upload(true);
+      }
+      byId('sdFileInput').value = '';
+      await loadSdFiles(false);
+      byId('sdFilesStatus').textContent = `Uploaded ${path} (${file.size} bytes).`;
+    }
+
+    async function goToSdParent() {
+      const separator = sdDirectory.lastIndexOf('/');
+      sdDirectory = separator < 0 ? '' : sdDirectory.slice(0, separator);
+      await loadSdFiles(false);
     }
 
     async function loadDeviceStatus() {
@@ -2253,6 +2450,19 @@
     });
     byId('serialSessionTokenCopy').addEventListener('click', copySerialSessionToken);
     byId('stm32ConsoleRefresh').addEventListener('click', refreshSerialConsolePreview);
+    byId('sdFilesPanel').addEventListener('toggle', () => {
+      if (byId('sdFilesPanel').open && authToken && !sdFilesLoaded)
+        withSdBusy(() => loadSdFiles(false));
+    });
+    byId('sdFilesRefresh').addEventListener('click', () =>
+      withSdBusy(() => loadSdFiles(false)));
+    byId('sdFilesParent').addEventListener('click', () =>
+      withSdBusy(goToSdParent));
+    byId('sdFilesMore').addEventListener('click', () =>
+      withSdBusy(() => loadSdFiles(true)));
+    byId('sdFileInput').addEventListener('change', updateSdControls);
+    byId('sdFileUpload').addEventListener('click', () =>
+      withSdBusy(uploadSdFile));
     byId('stm32ConsoleClear').addEventListener('click', () => {
       byId('stm32ConsolePreview').textContent = '';
       byId('stm32ConsoleStatus').textContent = 'Preview cleared; new STM32 output will appear here.';

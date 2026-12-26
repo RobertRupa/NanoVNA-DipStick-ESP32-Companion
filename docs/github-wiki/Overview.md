@@ -52,6 +52,17 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
   capability-driven band and mode selection; single- and multi-band scans;
   charts and tuning; calibration; Cable Check and Coax Test; saved-result
   comparison; and advanced NanoVNA-H4 tools.
+- Provides a configurable ESP32-to-NanoVNA-H4 UART rate. It defaults to
+  `921600` baud when no rate is saved, offers 24 values from `300` to
+  `3000000`, and lets the REST API persist a selected rate. Configure the
+  analyzer to use the same rate; see [UART baud rate and connection
+  details](H4-Connection-and-Wiring#uart-baud-rate).
+- With a supported SD card and NanoVNA-H4 firmware that includes the
+  `DTAPI/1` file service and SD assets support, provides authenticated SD
+  directory browsing, file download, and upload up to 8 MiB. The card stays
+  attached to the NanoVNA-H4; overwriting a file requires confirmation. See
+  [SD card file access](H4-Connection-and-Wiring#sd-card-file-access) and the
+  [file API reference and examples](WebGUI-and-REST-API#sd-card-file-api).
 - Supports STM32F303 boot-mode, reset, and firmware-management operations when
   its control GPIOs are configured. The NanoVNA-H4 firmware also provides a persistent
   **Enable ESP32 module** setting.

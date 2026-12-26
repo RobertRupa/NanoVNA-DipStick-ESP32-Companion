@@ -46,8 +46,15 @@ assert.match(capabilitiesRefreshTask[0],
              'capability refresh must stop waiting for a busy NanoVNA-H4 operation instead of staying loading forever');
 assert.match(capabilitiesServerSource, /cJSON_AddStringToObject\(json, "name", caps->name\)/,
              'the capabilities API must expose the NanoVNA-H4-advertised name');
-assert.doesNotMatch(capabilitiesServerSource, /\/api\/v1\/sd\/|sd_files|sd_info|sd_transfer_v2/,
-                    'the Companion API must not expose SD routes or capability flags');
+assert.match(capabilitiesServerSource,
+             /\.uri = "\/api\/v1\/sd\/files", \.method = HTTP_GET, \.handler = async_h4_handler/,
+             'the authenticated NanoVNA-H4 API must expose SD directory listing');
+assert.match(capabilitiesServerSource,
+             /\.uri = "\/api\/v1\/sd\/file", \.method = HTTP_GET, \.handler = async_h4_handler/,
+             'the authenticated NanoVNA-H4 API must expose SD downloads');
+assert.match(capabilitiesServerSource,
+             /\.uri = "\/api\/v1\/sd\/file", \.method = HTTP_POST, \.handler = async_h4_handler/,
+             'the authenticated NanoVNA-H4 API must expose SD uploads');
 const commandHandler = capabilitiesServerSource.match(
   /static esp_err_t command_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
 assert.ok(commandHandler, 'the authenticated NanoVNA-H4 command API must exist');
@@ -212,8 +219,8 @@ assert.equal(boot0LowAfterRelease, -1,
              'STM32 BOOT0 must remain asserted after reset until the bootloader operation explicitly resets to application');
 
 const kconfig = fs.readFileSync(new URL('../main/Kconfig.projbuild', import.meta.url), 'utf8');
-assert.match(kconfig, /config DIPSTICK_UART_BAUD[\s\S]*?default 115200/,
-             'fresh configurations must default the NanoVNA-H4 UART to 115200 baud');
+assert.match(kconfig, /config DIPSTICK_UART_BAUD[\s\S]*?default 921600/,
+             'fresh configurations must default the NanoVNA-H4 UART to 921600 baud');
 assert.match(kconfig, /config DIPSTICK_STM32_NRST_ACTIVE_LOW[\s\S]*?default y/,
              'fresh configurations must default direct STM32 NRST wiring to active-low');
 assert.match(kconfig, /config DIPSTICK_STM32_NRST_GPIO[\s\S]*?default 24 if IDF_TARGET_ESP32C5/,
@@ -227,6 +234,8 @@ assert.ok(updateHandler, 'STM32 firmware update handler must exist');
 const defaults = fs.readFileSync(new URL('../sdkconfig.defaults', import.meta.url), 'utf8');
 assert.match(defaults, /^CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y$/m,
              'fresh builds must route the ESP-IDF console to native USB Serial/JTAG');
+assert.match(defaults, /^CONFIG_DIPSTICK_UART_BAUD=921600$/m,
+             'fresh builds must default the NanoVNA-H4 UART to 921600 baud');
 assert.match(updateHandler[0], /if \(!require_authorization\(request\)\)\s*\{\s*ESP_LOGW\(TAG, "STM32 firmware update request rejected: unauthorized"\);/,
              'STM32 update authorization rejections must be logged before returning');
 assert.match(updateTask[0], /ESP_LOGI\(TAG, "Starting STM32 firmware update/,

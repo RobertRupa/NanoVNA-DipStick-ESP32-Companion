@@ -37,6 +37,8 @@ The project documentation is split into focused pages. Start with the overview, 
   - [TCP Serial console](H4-Connection-and-Wiring#tcp-serial-console)
   - [Tested NanoVNA-H4 and XIAO wiring](H4-Connection-and-Wiring#tested-wiring-nanovna-h4-and-xiao-esp32-c3c5c6)
   - [NanoVNA-H4 UART connection](H4-Connection-and-Wiring#nanovna-h4-uart-connection)
+    - [UART baud rate](H4-Connection-and-Wiring#uart-baud-rate)
+    - [SD card file access](H4-Connection-and-Wiring#sd-card-file-access)
 
 ## WebGUI and API
 
@@ -46,6 +48,8 @@ The project documentation is split into focused pages. Start with the overview, 
   - [Router Wi-Fi setup](WebGUI-and-REST-API#router-wi-fi-setup)
   - [Security considerations](WebGUI-and-REST-API#security-considerations)
   - [REST API reference and endpoints](WebGUI-and-REST-API#rest-api-reference)
+    - [SD card file API](WebGUI-and-REST-API#sd-card-file-api)
   - [API request examples](WebGUI-and-REST-API#request-examples)
+    - [SD card file examples](WebGUI-and-REST-API#sd-card-file-examples)
 
 [Back to Wiki home](Home) · [Project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion) · [ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)

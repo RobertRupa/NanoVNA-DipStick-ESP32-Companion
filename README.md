@@ -2,11 +2,21 @@
 
 ## Current capabilities
 
-The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4; the NanoVNA-H4 performs the RF measurements, and available tools depend on its firmware capabilities. STM32 firmware can be uploaded through the authenticated WebGUI when the board's bootloader controls are available.
+The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4; the NanoVNA-H4 performs the RF measurements, and available tools depend on its firmware capabilities. With compatible NanoVNA-H4 DTAPI/1 firmware and SD assets, the WebGUI can browse, download, and upload files on the analyzer's SD card. STM32 firmware can be uploaded through the authenticated WebGUI when the board's bootloader controls are available.
 
 After signing in to the Companion WebGUI, select **DipDesk** in the top navigation or open [`/dipdesk`](http://dipstick.local/dipdesk) directly for the embedded DipDesk-style measurement workbench. This is a Companion port inspired by the [original DipDesk project](https://github.com/myqrplife/DipDesk); it reuses the authenticated NanoVNA-H4 API for S11 scans and charts, calibrated antenna trim guidance, logarithmic multi-band SWR comparisons, live tune, S21/filter and choke checks, cable loss normalized by length, coax velocity-factor estimation from a known length, saved results, calibration, S1P/CSV export, and local Touchstone references with S21 phase plots for S2P files.
 
 Install or update the ESP32 firmware with the [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/). Compatibility, setup, wiring, security, build, and API documentation is in the [project GitHub Wiki](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki), including the [full project documentation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Project-Documentation). The firmware source is in the [project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
+
+## NanoVNA-H4 UART baud rate
+
+The ESP32-to-NanoVNA-H4 UART defaults to `921600` baud when no baud rate has been saved. The authenticated WebGUI offers 24 supported rates: `300`, `600`, `1200`, `2400`, `4800`, `9600`, `14400`, `19200`, `28800`, `38400`, `57600`, `76800`, `115200`, `230400`, `460800`, `500000`, `576000`, `921600`, `1000000`, `1152000`, `1500000`, `2000000`, `2500000`, and `3000000` baud. A rate changed in the WebGUI applies immediately but is temporary; `POST /api/v1/uart/baud` can save a selected rate across restarts with `{"persist":true}`. Configure the NanoVNA-H4 to use the same rate; changing the ESP32 setting does not change the analyzer's setting.
+
+## NanoVNA-H4 SD card files
+
+The authenticated WebGUI's **NanoVNA-H4 SD card files** panel lists directories and files on the analyzer's SD card, downloads files, and uploads files up to 8 MiB. Open the panel in the WebGUI to browse folders, select a file to download, or choose a local file to upload into the current folder. Uploading an existing path requires explicit overwrite confirmation. Transfers use the analyzer's `DTAPI/1` framed file service and do not access an SD card attached to the ESP32; this interface does not format the card or delete files.
+
+This feature requires a supported SD card in the NanoVNA-H4 and analyzer firmware built with the `dtapi file` service and SD assets support (the documented build enables `DTAPI=1 SD_ASSETS=1`). See [NanoVNA-H4 connection and serial](docs/github-wiki/H4-Connection-and-Wiring.md#sd-card-file-access) for firmware/build prerequisites and [WebGUI and REST API](docs/github-wiki/WebGUI-and-REST-API.md#sd-card-file-examples) for authenticated API examples and limits.
 
 ## Optional MCP server
 

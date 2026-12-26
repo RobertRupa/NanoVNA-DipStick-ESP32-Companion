@@ -29,7 +29,7 @@ config DIPSTICK_PASSWORD
 config DIPSTICK_UART_BAUD
     int "NanoVNA-H4 UART baud rate"
     range 9600 3000000
-    default 115200
+    default 921600
 
 config DIPSTICK_STM32_FLASH_SIZE_KB
     int "STM32 flash-size override (0 uses the ROM-reported size)"

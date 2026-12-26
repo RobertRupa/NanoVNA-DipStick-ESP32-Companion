@@ -3,18 +3,22 @@ import {readFile} from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
-const [html, rootHtml, server, service, serviceHeader, mcp, validation] = await Promise.all([
+const [html, rootHtml, server, service, serviceHeader, mcp, validation,
+       sdTransfer, sdProtocol, sdProtocolHeader] = await Promise.all([
   read('main/webgui.html'), read('webgui.html'), read('main/web_server.c'),
   read('main/dipstick_service.c'), read('main/dipstick_service.h'),
-  read('main/mcp_server.c'), read('main/command_validation.c')
+  read('main/mcp_server.c'), read('main/command_validation.c'),
+  read('main/sd_file_transfer.c'), read('main/sd_file_protocol.c'),
+  read('main/sd_file_protocol.h')
 ]);
 
 for (const source of [html, rootHtml]) {
   for (const diagnostic of ['DTAPI protocol', 'NanoVNA-H4 UART link', 'STM32 reset controls',
                             'STM32 identity', 'STM32 device ID', 'STM32 unique ID'])
     assert.ok(!source.includes(diagnostic), `${diagnostic} must not be displayed`);
-  assert.doesNotMatch(source, /sdCardPanel|sd_transfer_v2|sd_files|sd_info|\/api\/v1\/sd\//,
-    'WebGUI must not expose SD support');
+  assert.ok(source.includes('id="sdFilesPanel"'), 'WebGUI must expose the SD card panel');
+  assert.ok(source.includes('/api/v1/sd/files'), 'WebGUI must use the authenticated SD listing route');
+  assert.ok(source.includes('/api/v1/sd/file'), 'WebGUI must use the authenticated SD file route');
   assert.ok(source.includes('id="uartBaud"'), 'UART baud setting control must remain available');
   assert.ok(source.includes('id="stm32FlashButton"'), 'STM32 flashing must remain available');
   assert.ok(source.includes('id="stm32Bootloader"'), 'STM32 bootloader operation must remain available');
@@ -46,8 +50,18 @@ function functionBody(source, name) {
   return source.slice(start, end === -1 ? source.length : end);
 }
 
-assert.doesNotMatch(server, /\/api\/v1\/sd\/|\/api\/v1\/stm32\/info|sd_files|sd_info|sd_transfer_v2|stm32_info/,
-  'REST routes and capability JSON must omit SD and STM32 identity');
+assert.match(server, /\.uri = "\/api\/v1\/sd\/files", \.method = HTTP_GET, \.handler = async_h4_handler/,
+  'SD listing must use the authenticated serialized NanoVNA-H4 route');
+assert.match(server, /\.uri = "\/api\/v1\/sd\/file", \.method = HTTP_GET, \.handler = async_h4_handler/,
+  'SD downloads must use the authenticated serialized NanoVNA-H4 route');
+assert.match(server, /\.uri = "\/api\/v1\/sd\/file", \.method = HTTP_POST, \.handler = async_h4_handler/,
+  'SD uploads must use the authenticated serialized NanoVNA-H4 route');
+assert.match(sdTransfer, /uart_bridge_raw_session_acquire\(\)/,
+  'SD transfers must hold an exclusive UART session');
+assert.match(sdTransfer, /sd_file_protocol_path_valid\(/,
+  'SD file paths must be validated before UART requests');
+assert.match(sdProtocolHeader, /SD_FILE_OP_PUT_BEGIN/,
+  'DTAPI file protocol operations must be defined');
 assert.doesNotMatch(service + serviceHeader + mcp + validation,
   /dipstick_service_sd|sd_files|sd_info|sd_transfer_v2|stm32_info|get_stm32_info|dtapi sd|dtapi stm32/,
   'service, MCP, and command validation must omit info-only DTAPI features');
@@ -62,4 +76,4 @@ assert.match(server, /\{\.uri = "\/api\/v1\/command", \.method = HTTP_POST, \.ha
 assert.match(functionBody(server, 'async_h4_handler'), /xSemaphoreTake\(h4_operation_lock, 0\)/,
   'NanoVNA-H4 command route must acquire the shared operation lock');
 
-console.log('Removed diagnostics and SD integration checks passed.');
+console.log('SD route, WebGUI, and diagnostic exposure checks passed.');

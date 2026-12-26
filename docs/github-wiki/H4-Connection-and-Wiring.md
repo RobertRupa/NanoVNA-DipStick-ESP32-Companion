@@ -126,16 +126,39 @@ Build the companion NanoVNA-H4 image from the root of the
 [NanoVNA-DipStick repository](https://github.com/RobertRupa/NanoVNA-DipStick):
 
 ```sh
-make TARGET=F303 ESP32=1 DTAPI=1
+make TARGET=F303 ESP32=1 DTAPI=1 SD_ASSETS=1
 ```
+
+### SD card file access
+
+With a supported SD card fitted to the NanoVNA-H4, build and install analyzer
+firmware that includes the `DTAPI/1` file service and SD assets support. The
+tested implementation is available in the
+[`feature/serial-dtapi-with-sd-assets` branch](https://github.com/RobertRupa/NanoVNA-DipStick/tree/feature/serial-dtapi-with-sd-assets).
+The documented NanoVNA-H4 build enables both with `DTAPI=1 SD_ASSETS=1` in the
+command shown above. The SD card remains attached to the NanoVNA-H4; the ESP32
+acts as a WebGUI/API bridge and does not mount local storage.
+
+After connecting to the Companion WebGUI, open **NanoVNA-H4 SD card files** to
+browse directories, download a selected file, or upload a local file into the
+current directory. Uploads are limited to 8 MiB, and replacing an existing file
+requires explicit confirmation. The interface does not format the card or
+delete files. File operations use the binary `dtapi file` session and share the
+NanoVNA-H4 UART with other operations. See [WebGUI and REST API](WebGUI-and-REST-API#sd-card-file-api)
+for authenticated routes, request examples, and path constraints.
+
+### UART baud rate
 
 On the NanoVNA-H4, open **Settings → Serial** and press **CHANGE** until the
 value reads **Serial**. This switches the console to USART1 and saves the
 selection; choose **USB** to return to the NanoVNA-H4 USB console. The ESP32 defaults to
-115200 baud; the WebGUI can select 9600, 19200, 38400, 57600, or 115200 baud
-until the ESP32 restarts. Set both ends to the same rate. A fresh NanoVNA-H4
+921600 baud when no baud rate has been saved; the WebGUI offers 24 rates from
+300 through 3,000,000 baud. A rate selected in the WebGUI applies immediately
+but is temporary; the REST API can save it across restarts with
+`"persist":true`. Set both ends to the same rate. A fresh NanoVNA-H4
 configuration in this build selects Serial by default; an existing saved
-configuration keeps its current USB/Serial selection.
+configuration keeps its current USB/Serial selection. See [WebGUI and REST API](WebGUI-and-REST-API#endpoints)
+for the complete list of supported rates.
 
 Connect common ground and cross the 3.3 V UART lines:
 

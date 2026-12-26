@@ -38,8 +38,8 @@ typedef struct {
 static QueueHandle_t command_queue;
 static SemaphoreHandle_t uart_access_lock;
 static portMUX_TYPE bridge_state_lock = portMUX_INITIALIZER_UNLOCKED;
-static bool bootloader_pending;
-static TaskHandle_t bootloader_owner;
+static bool raw_session_pending;
+static TaskHandle_t raw_session_owner;
 static uart_console_ring_buffer_t console_buffer;
 static portMUX_TYPE console_buffer_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool serial_busy;
@@ -51,7 +51,7 @@ static void *activity_callback_context;
 static bool bootloader_is_pending(void)
 {
   portENTER_CRITICAL(&bridge_state_lock);
-  bool pending = bootloader_pending;
+  bool pending = raw_session_pending;
   portEXIT_CRITICAL(&bridge_state_lock);
   return pending;
 }
@@ -94,9 +94,13 @@ static void console_buffer_append(const uint8_t *data, size_t length)
   portEXIT_CRITICAL(&console_buffer_lock);
 }
 
-static bool supported_uart_baud(uint32_t baud)
+bool uart_bridge_baud_supported(uint32_t baud)
 {
-  static const uint32_t rates[] = {9600, 19200, 38400, 57600, 115200};
+  static const uint32_t rates[] = {
+      300,    600,     1200,    2400,    4800,    9600,
+      14400,  19200,   28800,   38400,   57600,   76800,
+      115200, 230400,  460800,  500000,  576000,  921600,
+      1000000, 1152000, 1500000, 2000000, 2500000, 3000000};
   for (size_t i = 0; i < sizeof(rates) / sizeof(rates[0]); i++)
     if (rates[i] == baud)
       return true;
@@ -111,7 +115,7 @@ static uint32_t load_uart_baud(void)
     return baud;
   uint32_t stored_baud;
   if (nvs_get_u32(nvs, UART_SETTINGS_BAUD_KEY, &stored_baud) == ESP_OK &&
-      supported_uart_baud(stored_baud))
+      uart_bridge_baud_supported(stored_baud))
     baud = stored_baud;
   nvs_close(nvs);
   return baud;
@@ -269,7 +273,7 @@ uint32_t uart_bridge_baud(void)
 
 static esp_err_t set_uart_baud(uint32_t baud, bool persist)
 {
-  if (!supported_uart_baud(baud))
+  if (!uart_bridge_baud_supported(baud))
     return ESP_ERR_INVALID_ARG;
   if (uart_access_lock == NULL ||
       xSemaphoreTake(uart_access_lock, 0) != pdTRUE)
@@ -309,32 +313,39 @@ esp_err_t uart_bridge_set_baud_persistent(uint32_t baud)
   return set_uart_baud(baud, true);
 }
 
-esp_err_t uart_bridge_bootloader_acquire(void)
+esp_err_t uart_bridge_raw_session_acquire(void)
 {
   if (uart_access_lock == NULL)
     return ESP_ERR_INVALID_STATE;
   portENTER_CRITICAL(&bridge_state_lock);
-  if (bootloader_pending) {
+  if (raw_session_pending) {
     portEXIT_CRITICAL(&bridge_state_lock);
     return ESP_ERR_INVALID_STATE;
   }
-  bootloader_pending = true;
+  raw_session_pending = true;
   portEXIT_CRITICAL(&bridge_state_lock);
 
   xSemaphoreTake(uart_access_lock, portMAX_DELAY);
   TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
   portENTER_CRITICAL(&bridge_state_lock);
-  bootloader_owner = current_task;
+  raw_session_owner = current_task;
   portEXIT_CRITICAL(&bridge_state_lock);
+  set_serial_activity(true, UART_BRIDGE_SOURCE_HTTP);
+  uart_flush_input(VNA_UART_PORT);
 
   return ESP_OK;
+}
+
+esp_err_t uart_bridge_bootloader_acquire(void)
+{
+  return uart_bridge_raw_session_acquire();
 }
 
 esp_err_t uart_bridge_bootloader_begin(void)
 {
   TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
   portENTER_CRITICAL(&bridge_state_lock);
-  bool owns_uart = bootloader_owner == current_task;
+  bool owns_uart = raw_session_owner == current_task;
   portEXIT_CRITICAL(&bridge_state_lock);
   if (!owns_uart)
     return ESP_ERR_INVALID_STATE;
@@ -346,11 +357,11 @@ esp_err_t uart_bridge_bootloader_begin(void)
   return err;
 }
 
-esp_err_t uart_bridge_bootloader_end(uint32_t baud)
+static esp_err_t raw_session_end(uint32_t baud)
 {
   TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
   portENTER_CRITICAL(&bridge_state_lock);
-  bool owns_uart = bootloader_owner == current_task;
+  bool owns_uart = raw_session_owner == current_task;
   portEXIT_CRITICAL(&bridge_state_lock);
   if (!owns_uart)
     return ESP_ERR_INVALID_STATE;
@@ -364,12 +375,23 @@ esp_err_t uart_bridge_bootloader_end(uint32_t baud)
     configured_baud = baud;
 
   portENTER_CRITICAL(&bridge_state_lock);
-  bootloader_owner = NULL;
-  bootloader_pending = false;
+  raw_session_owner = NULL;
+  raw_session_pending = false;
   last_non_status_activity_us = esp_timer_get_time();
   portEXIT_CRITICAL(&bridge_state_lock);
   xSemaphoreGive(uart_access_lock);
+  set_serial_activity(false, UART_BRIDGE_SOURCE_HTTP);
   return baud_err;
+}
+
+esp_err_t uart_bridge_raw_session_release(void)
+{
+  return raw_session_end(configured_baud);
+}
+
+esp_err_t uart_bridge_bootloader_end(uint32_t baud)
+{
+  return raw_session_end(baud);
 }
 
 esp_err_t uart_bridge_raw_write(const uint8_t *data, size_t length,
@@ -379,7 +401,7 @@ esp_err_t uart_bridge_raw_write(const uint8_t *data, size_t length,
     return ESP_ERR_INVALID_ARG;
   TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
   portENTER_CRITICAL(&bridge_state_lock);
-  bool owns_uart = bootloader_owner == current_task;
+  bool owns_uart = raw_session_owner == current_task;
   portEXIT_CRITICAL(&bridge_state_lock);
   if (!owns_uart)
     return ESP_ERR_INVALID_STATE;
@@ -396,7 +418,7 @@ esp_err_t uart_bridge_raw_read(uint8_t *data, size_t length,
     return ESP_ERR_INVALID_ARG;
   TaskHandle_t current_task = xTaskGetCurrentTaskHandle();
   portENTER_CRITICAL(&bridge_state_lock);
-  bool owns_uart = bootloader_owner == current_task;
+  bool owns_uart = raw_session_owner == current_task;
   portEXIT_CRITICAL(&bridge_state_lock);
   if (!owns_uart)
     return ESP_ERR_INVALID_STATE;

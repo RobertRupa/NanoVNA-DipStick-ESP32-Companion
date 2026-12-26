@@ -169,9 +169,12 @@ panels from the reported bands, modes, regions, and supported functions.
 | `GET /api/v1/wifi/scan` | Authenticated scan of up to 20 visible networks, strongest duplicate SSID first; returns SSID, RSSI and security type only. Available while the setup AP is active; scan results are not saved. |
 | `POST /api/v1/wifi/connect` | Authenticated router setup: `{"ssid":"Home Wi-Fi","password":"router-secret"}`. Saves credentials only after connection and mDNS succeed; returns the next URL and DHCP IP. An empty password is allowed for open networks. |
 | `POST /api/v1/wifi/forget` | Authenticated removal: `{"confirm":true}` clears saved router credentials and returns to the setup AP after the response. |
-| `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Optional `"persist":true` saves it across restarts. Configure the NanoVNA-H4 to match. |
+| `POST /api/v1/uart/baud` | `{"baud":921600}` changes the ESP32 UART to one of `300`, `600`, `1200`, `2400`, `4800`, `9600`, `14400`, `19200`, `28800`, `38400`, `57600`, `76800`, `115200`, `230400`, `460800`, `500000`, `576000`, `921600`, `1000000`, `1152000`, `1500000`, `2000000`, `2500000`, or `3000000` baud. The default is 921600 when no rate is saved. Optional `"persist":true` saves the selected rate across restarts. Configure the NanoVNA-H4 to match. |
 | `GET /api/v1/serial/settings` | Returns serial console settings and the current UART baud setting for the Settings control. |
 | `GET /api/v1/capabilities` | NanoVNA-H4 bands, modes, regions, current selection, calibration state, and supported RF features. |
+| `GET /api/v1/sd/files?path=assets&offset=0` | Lists up to 100 entries from the NanoVNA-H4 SD directory; omit `path` for the root and use `next_offset` while `complete` is `false`. Requires NanoVNA-H4 firmware with the `DTAPI/1` file service and SD assets support. |
+| `GET /api/v1/sd/file?path=assets%2Fconfig.ini` | Downloads a file from the NanoVNA-H4 SD card as `application/octet-stream`; file paths are limited to 126 bytes and downloads to 8 MiB. |
+| `POST /api/v1/sd/file?path=assets%2Fconfig.ini&overwrite=false` | Uploads a raw `application/octet-stream` body to the NanoVNA-H4 SD card (maximum 8 MiB). Existing files return `409 Conflict` unless `overwrite=true`; path traversal and the root-level `DTAPhhhh.TMP` / `DTAPhhhh.BAK` staging names are rejected. |
 | `POST /api/v1/scan` | Single scan: `{"band_id":5,"region_id":2,"mode_id":0,"points":201}`. Optional `start_hz` and `stop_hz` must be supplied together and stay inside the selected band. |
 | `POST /api/v1/scan` | Multi-scan: `{"band_ids":[0,1,2],"region_id":2,"mode_id":0,"points":51}`. Up to 10 band IDs; at most 51 points per band. |
 | `POST /api/v1/tune` | `{"frequency_hz":14200000}` returns SWR and R/X at the requested frequency. |
@@ -200,6 +203,33 @@ Errors use JSON and appropriate HTTP status codes (including `400` for invalid
 input, `409` when there is no current analysis to save, and `504` for UART
 timeouts). Raw `scan` is limited to output mask 7; the restricted `dtapi`
 command family exposes the same typed operations for diagnostics.
+
+#### SD card file API
+
+SD file operations use the NanoVNA-H4's separate binary `dtapi file` session,
+not the allow-listed text command endpoint. The DTAPI file protocol uses
+CRC-checked COBS frames and stop-and-wait acknowledgements. Uploads are staged
+and committed by the NanoVNA-H4 firmware; the ESP32 accepts only validated
+relative paths and aborts interrupted sessions. This interface does not format
+the SD card or delete files. A supported card and NanoVNA-H4 firmware built
+with the `DTAPI/1` file service and SD assets support are required; the
+documented upstream build uses `DTAPI=1 SD_ASSETS=1`.
+
+`GET /api/v1/sd/files` returns JSON with `entries` (`name`, `size`, and
+`directory` for each entry), the requested `path` and `offset`, `next_offset`,
+and `complete`. Each page contains at most 100 entries; omit `path` for the
+root directory and request the returned `next_offset` while `complete` is
+`false`. Paths are relative, URL-encoded in the query, and limited to 126
+UTF-8 bytes. Absolute paths, traversal components, and invalid path separators
+are rejected.
+
+`GET /api/v1/sd/file` returns the selected file as
+`application/octet-stream`. `POST /api/v1/sd/file` accepts a raw
+`application/octet-stream` body up to 8 MiB. Without `overwrite=true`, an
+existing file returns `409 Conflict`; a successful upload returns JSON with
+`ok`, `bytes`, and `overwritten` and uses `201 Created` for a new file or
+`200 OK` when replacing one. All three routes require the WebGUI session
+Bearer token. The matching routes are listed in [Endpoints](#endpoints).
 
 #### DipDesk DTAPI measurement contract
 
@@ -244,6 +274,43 @@ curl -H "Authorization: Bearer ${TOKEN}" \
   --data '{"band_id":5,"region_id":2,"mode_id":0,"points":201}' \
   http://192.168.4.1/api/v1/scan
 ```
+
+#### SD card file examples
+
+Use the session token from the login example above. List the root directory or
+one relative folder; the returned `next_offset` can be used to fetch another
+page when `complete` is `false`:
+
+```sh
+curl --fail-with-body --show-error \
+  -H "Authorization: Bearer ${TOKEN}" \
+  'http://192.168.4.1/api/v1/sd/files'
+
+curl --fail-with-body --show-error \
+  -H "Authorization: Bearer ${TOKEN}" \
+  'http://192.168.4.1/api/v1/sd/files?path=assets&offset=0'
+```
+
+Download a file or upload a local file. URL-encode the relative path; add
+`overwrite=true` only when intentionally replacing an existing file:
+
+```sh
+curl --fail-with-body --show-error \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -o config.ini \
+  'http://192.168.4.1/api/v1/sd/file?path=assets%2Fconfig.ini'
+
+curl --fail-with-body --show-error \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H 'Content-Type: application/octet-stream' \
+  --data-binary @config.ini \
+  'http://192.168.4.1/api/v1/sd/file?path=assets%2Fconfig.ini'
+```
+
+The upload above creates a new file; if that path already exists, the server
+returns `409 Conflict`. To replace it, append `&overwrite=true` to the upload
+URL after confirming that replacement is intended. These endpoints do not
+provide file deletion or SD-card formatting.
 
 Configure the router connection from the setup AP with the session token:
 
