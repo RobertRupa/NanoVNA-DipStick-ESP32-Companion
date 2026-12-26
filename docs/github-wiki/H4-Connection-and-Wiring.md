@@ -113,8 +113,10 @@ For browser-based installation and illustrated wiring instructions, see the
 
 After startup, the ESP32 waits for 15 seconds without other UART activity before
 sending its initial status command. Later state changes are coalesced and sent
-only after 15 seconds without another UART operation or status report. The
-CR-terminated command follows the NanoVNA-H4 DTAPI form
+only after 15 seconds without another UART operation or status report. If the
+status has not otherwise changed, the ESP32 sends a refresh after 25 seconds
+without a successful report, once the UART has also been idle for 15 seconds.
+The CR-terminated command follows the NanoVNA-H4 DTAPI form
 `dtapi status <wifi-mode> <rssi-percent> <idle|busy> <source>`; its field
 semantics, example, and signal thresholds are documented in [the
 ESP32-to-NanoVNA-H4 status protocol specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
@@ -153,9 +155,9 @@ On the NanoVNA-H4, open **Settings → Serial** and press **CHANGE** until the
 value reads **Serial**. This switches the console to USART1 and saves the
 selection; choose **USB** to return to the NanoVNA-H4 USB console. The ESP32 defaults to
 921600 baud when no baud rate has been saved; the WebGUI offers 24 rates from
-300 through 3,000,000 baud. A rate selected in the WebGUI applies immediately
-but is temporary; the REST API can save it across restarts with
-`"persist":true`. Set both ends to the same rate. A fresh NanoVNA-H4
+300 through 3,000,000 baud. A rate selected in the WebGUI is saved to ESP32 NVS
+and restored across restarts. Direct REST API changes are temporary by default;
+include `"persist":true` to save a rate across restarts. Set both ends to the same rate. A fresh NanoVNA-H4
 configuration in this build selects Serial by default; an existing saved
 configuration keeps its current USB/Serial selection. See [WebGUI and REST API](WebGUI-and-REST-API#endpoints)
 for the complete list of supported rates.

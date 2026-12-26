@@ -54,7 +54,8 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
   comparison; and advanced NanoVNA-H4 tools.
 - Provides a configurable ESP32-to-NanoVNA-H4 UART rate. It defaults to
   `921600` baud when no rate is saved, offers 24 values from `300` to
-  `3000000`, and lets the REST API persist a selected rate. Configure the
+  `3000000`, saves rates selected in the WebGUI across restarts, and lets direct
+  REST API calls persist a selected rate with `"persist":true`. Configure the
   analyzer to use the same rate; see [UART baud rate and connection
   details](H4-Connection-and-Wiring#uart-baud-rate).
 - With a supported SD card and NanoVNA-H4 firmware that includes the
@@ -76,8 +77,9 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
 - Sends Wi-Fi mode, quantized signal strength, and serial activity/source to the
   NanoVNA-H4 as `dtapi status <wifi-mode> <rssi-percent> <idle|busy> <source>`
   after at least 15 seconds without other UART activity or a prior status
-  report; state changes during that interval are coalesced. The Companion
-  implements the sender only; use NanoVNA-H4 firmware with the matching DTAPI
+  report; state changes during that interval are coalesced, and an unchanged
+  status is refreshed after 25 seconds without a successful report. The
+  Companion implements the sender only; use NanoVNA-H4 firmware with the matching DTAPI
   receiver. See [the status protocol
   specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
 

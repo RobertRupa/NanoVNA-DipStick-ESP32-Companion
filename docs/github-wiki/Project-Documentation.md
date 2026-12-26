@@ -39,6 +39,7 @@ The project documentation is split into focused pages. Start with the overview, 
   - [NanoVNA-H4 UART connection](H4-Connection-and-Wiring#nanovna-h4-uart-connection)
     - [UART baud rate](H4-Connection-and-Wiring#uart-baud-rate)
     - [SD card file access](H4-Connection-and-Wiring#sd-card-file-access)
+  - [ESP32-to-NanoVNA-H4 status protocol](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md)
 
 ## WebGUI and API
 

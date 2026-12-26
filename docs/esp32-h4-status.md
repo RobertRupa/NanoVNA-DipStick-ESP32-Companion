@@ -41,15 +41,18 @@ The RSSI bucket boundaries are:
 ## Reporting behavior and compatibility
 
 The ESP32 samples Wi-Fi status about once per second and observes UART activity
-through the serial bridge. It coalesces changes and sends only when a reported
-value differs from the last successful report and the UART has been idle for at
-least 15 seconds. The same 15-second minimum interval applies after the previous
+through the serial bridge. It coalesces changes and sends when a reported value
+differs from the last successful report and the UART has been idle for at least
+15 seconds. The same 15-second minimum interval applies after the previous
 status report, so frequent state changes produce one latest-state report after
-the quiet period instead of a burst. The first report is sent after the initial
-15 seconds of quiet. Failed sends are retried after about five seconds, subject
-to the same quiet-period checks. The serialized UART worker checks the idle
-period again immediately before sending, preventing a queued command from being
-followed by a status report too soon.
+the quiet period instead of a burst. If the state is unchanged, a refresh report
+is sent 25 seconds after the last successful report, provided the UART has been
+idle for at least 15 seconds; recent UART activity postpones either kind of
+report. The first report is sent after the initial 15 seconds of quiet. Failed
+sends are retried after about five seconds, subject to the same quiet-period
+checks. The serialized UART worker checks the idle period again immediately
+before sending, preventing a queued command from being followed by a status
+report too soon.
 
 The ESP32 firmware in this repository implements only the sender. Use
 NanoVNA-H4 firmware whose DTAPI includes the `dtapi status` receiver; the
