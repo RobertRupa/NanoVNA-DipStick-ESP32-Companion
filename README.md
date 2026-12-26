@@ -8,6 +8,27 @@ After signing in to the Companion WebGUI, select **DipDesk** in the top navigati
 
 Install or update the ESP32 firmware with the [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/). Compatibility, setup, wiring, security, build, and API documentation is in the [project GitHub Wiki](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki), including the [full project documentation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Project-Documentation). The firmware source is in the [project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
 
+## Optional MCP server
+
+Firmware with NanoVNA-H4 DipStick (`DTAPI/1`) support includes an MCP Streamable HTTP server at `http://<device-address>/mcp`. It is **disabled by default**. Enable it in the authenticated WebGUI **Settings → MCP**, generate a separate Bearer key, and configure an HTTP MCP client to send `Authorization: Bearer <key>`; MCP clients must be configured manually because this static key does not provide OAuth discovery. The WebGUI session token is not the MCP key.
+
+The single-message JSON transport supports `initialize`, `ping`, `tools/list`, and `tools/call` over `POST`; `GET /mcp` returns `405`, and the server does not keep sessions or stream SSE. The `tools/list` catalog follows capabilities reported by H4 (call `get_device_capabilities` first if only that tool is listed):
+
+| Tool | Arguments and effect |
+| --- | --- |
+| `get_device_capabilities` | `{}`; reads H4 identity, selection, calibration state, feature flags, bands, regions, modes, and advanced actions. |
+| `scan` | Required `band_id`, `region_id`, and `mode_id` from H4 capabilities; optional `points` (2–201, default 201) and paired `start_hz`/`stop_hz` (integer Hz, 50 kHz–3 GHz, within the advertised band); changes the H4 selection and measures, but does not save. |
+| `tune` | `frequency_hz` (integer Hz, 50,000–3,000,000,000); measures at one frequency. |
+| `calibration` | `action`: `status`, `begin`, `open`, `short`, `load`, or `abort`; `begin` requires `range` 0–3. Every non-`status` action requires `confirm:true`; connect the requested OPEN/SHORT/LOAD standard to PORT 1 before its step. Changes calibration state/data. |
+| `cable_check` | `{}`; runs Cable Check and returns delay in ps, loss in dB, and its frequency points. |
+| `coax_test` | `action` is `open` or `short`; measure the same cable with both terminations. |
+| `saved_results` | `action` is `list`, `get`, `compare`, `save`, or `delete`; IDs are 1–65535. `get` needs `sequence`; `compare` needs distinct `sequence` and `other_sequence`; `delete` needs `sequence`. `save` stores the current valid analysis and `delete` removes a stored result; both require `confirm:true`. |
+| `get_h4_configuration`, `set_h4_configuration` | Read supported settings; updates require an advertised field (`theme`, `brightness`, `screen`, `jog`, `reference`, `region`, `generator`, `connection`, or `serial_speed`), an unsigned 32-bit `value`, and `confirm:true`; H4 persists the setting. |
+| `sd_files` | Only if H4 advertises SD files: `action` is `list` or `read`; `read` requires a 1–48 character basename containing only ASCII letters, digits, `.`, `_`, or `-` (not `.` or `..`). Read-only, but may expose file contents. |
+| `run_advanced` | Only H4-advertised actions: `swr`, `smith`, `rx`, `loss`, `filter`, or `choke`. Chart actions and `filter` require `start_hz`, `stop_hz` (integer Hz, 50 kHz–3 GHz), and `points` (2–201); `choke` takes only `action`. Runs a measurement but does not save. |
+
+The exact allowed browser `Origin` values are configured one per line in **Settings → MCP**; wildcards and paths are not accepted. An empty list rejects browser Origins, while native clients without an `Origin` header may connect with the key. Key reads reveal only whether one is configured; generation or rotation shows a new key once, and rotation invalidates the old key. HTTP is unencrypted and NVS encryption is not enabled by this project, so use MCP only on a trusted local network. The MCP catalog does not expose an unrestricted UART command or STM32 reset, bootloader, or firmware-update operations. See [WebGUI and REST API](docs/github-wiki/WebGUI-and-REST-API.md#mcp-server) for client and transport details.
+
 ## XIAO ESP32-C5 power and battery monitoring
 
 For live H4 battery-voltage readings, connect the NanoVNA-H4's switched battery-level `VCC` to the XIAO ESP32-C5 `BAT+` pad and connect `GND` to `GND`. On the H4 revision described in the [wiring guide](docs/github-wiki/H4-Connection-and-Wiring.md#power-options-and-c5-battery-monitoring), `VCC` follows the analyzer's battery through its power switch, so the XIAO powers on and off with the H4. The C5's battery-sense circuit can then report pack voltage in the WebGUI; charging state is not exposed to the ESP32. Verify the H4 and XIAO board revisions, polarity, and voltage before wiring. Do not apply 5 V to `BAT+` or connect multiple power sources together unless the board power paths are confirmed safe.

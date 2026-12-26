@@ -12,6 +12,19 @@
 #define LONG_COMMAND_TIMEOUT_MS 180000U
 #define SD_COMMAND_TIMEOUT_MS 30000U
 
+static bool valid_sd_filename(const char *filename)
+{
+  size_t length = strlen(filename);
+  if (length == 0 || length > 48 || strcmp(filename, ".") == 0 ||
+      strcmp(filename, "..") == 0)
+    return false;
+  for (const char *p = filename; *p; p++)
+    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+          (*p >= '0' && *p <= '9') || *p == '.' || *p == '_' || *p == '-'))
+      return false;
+  return true;
+}
+
 static bool is_config_field(const char *field)
 {
   static const char *const fields[] = {
@@ -105,7 +118,7 @@ bool dipstick_command_is_allowed(const char *command)
     char ch = line[i];
     if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
           (ch >= '0' && ch <= '9') || ch == ' ' || ch == '_' ||
-          ch == '-' || ch == '.'))
+          ch == '.' || ch == '-'))
       return false;
   }
 
@@ -180,6 +193,15 @@ bool dipstick_command_is_allowed(const char *command)
     if (count == 5 && strcmp(args[1], "filter") == 0)
       return parse_sweep_range(args, count, 2);
     if (count == 2 && strcmp(args[1], "choke") == 0)
+      return true;
+    if (count == 3 && strcmp(args[1], "sd") == 0 &&
+        strcmp(args[2], "list") == 0)
+      return true;
+    if (count == 3 && strcmp(args[1], "sd") == 0 &&
+        strcmp(args[2], "info") == 0)
+      return true;
+    if (count == 4 && strcmp(args[1], "sd") == 0 &&
+        strcmp(args[2], "read") == 0 && valid_sd_filename(args[3]))
       return true;
     if (count == 3 && strcmp(args[1], "sd") == 0 &&
         strcmp(args[2], "list") == 0)

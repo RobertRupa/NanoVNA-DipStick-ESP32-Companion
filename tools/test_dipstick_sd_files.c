@@ -44,6 +44,31 @@ int main(void)
                      strcmp(list.files[1].name, "notes_1.txt") == 0 &&
                      list.files[1].size == 5, "valid directory listing");
 
+  dipstick_sd_info_t info;
+  test_command = "dtapi sd info";
+  test_response = "DTAPI/1 SDINFO\nP,1,FAT32\nEND\n";
+  status = dipstick_service_sd_info(&info);
+  failures += expect(status == DIPSTICK_OK && info.present &&
+                     strcmp(info.filesystem, "FAT32") == 0,
+                     "present card with filesystem");
+
+  test_response = "DTAPI/1 SDINFO\r\nP,0,none\r\nEND\r\n";
+  status = dipstick_service_sd_info(&info);
+  failures += expect(status == DIPSTICK_OK && !info.present &&
+                     strcmp(info.filesystem, "none") == 0,
+                     "absent card response");
+
+  test_response = "DTAPI/1 SDINFO\nP,0,FAT32\nEND\n";
+  status = dipstick_service_sd_info(&info);
+  failures += expect(status == DIPSTICK_ERR_PROTOCOL,
+                     "absent card cannot claim a filesystem");
+
+  test_response = "DTAPI/1 SDINFO\nP,1,FAT32\nP,1,FAT16\nEND\n";
+  status = dipstick_service_sd_info(&info);
+  failures += expect(status == DIPSTICK_ERR_PROTOCOL,
+                     "duplicate card information record");
+
+  test_command = "dtapi sd list";
   test_response =
     "DTAPI/1 SDFILES\nF,../private.ini,15\nEND\n";
   status = dipstick_service_sd_list(&list);
