@@ -18,17 +18,25 @@ uint8_t h4_status_rssi_percent(int8_t rssi)
   return 0;
 }
 
-bool h4_status_idle_period_elapsed(int64_t now_us, int64_t since_us)
+static bool period_elapsed(int64_t now_us, int64_t since_us,
+                           int64_t period_us)
 {
   return now_us >= since_us &&
-         now_us - since_us >= H4_STATUS_MIN_IDLE_PERIOD_US;
+         now_us - since_us >= period_us;
+}
+
+bool h4_status_idle_period_elapsed(int64_t now_us, int64_t since_us)
+{
+  return period_elapsed(now_us, since_us, H4_STATUS_MIN_IDLE_PERIOD_US);
 }
 
 bool h4_status_update_due(bool has_pending_update, bool serial_busy,
                           int64_t now_us, int64_t last_activity_us,
                           int64_t last_report_us)
 {
-  return has_pending_update && !serial_busy &&
+  bool refresh_due = period_elapsed(now_us, last_report_us,
+                                    H4_STATUS_REFRESH_INTERVAL_US);
+  return (has_pending_update || refresh_due) && !serial_busy &&
          h4_status_idle_period_elapsed(now_us, last_activity_us) &&
          h4_status_idle_period_elapsed(now_us, last_report_us);
 }

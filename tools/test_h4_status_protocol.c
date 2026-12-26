@@ -25,6 +25,7 @@ static int check_rssi(void)
 static int check_update_quiet_period(void)
 {
   const int64_t quiet_period_us = 15000000;
+  const int64_t refresh_interval_us = 25000000;
   if (h4_status_update_due(true, false, quiet_period_us - 1, 0, 0)) {
     fputs("status update was sent before the 15-second quiet period\n", stderr);
     return 1;
@@ -38,10 +39,6 @@ static int check_update_quiet_period(void)
     fputs("status update was allowed while the UART was busy\n", stderr);
     return 1;
   }
-  if (h4_status_update_due(false, false, quiet_period_us * 2, 0, 0)) {
-    fputs("unchanged status was sent without a pending update\n", stderr);
-    return 1;
-  }
   if (h4_status_update_due(true, false, quiet_period_us * 2,
                            quiet_period_us + 1, 0)) {
     fputs("recent UART activity did not restart the quiet period\n", stderr);
@@ -50,6 +47,35 @@ static int check_update_quiet_period(void)
   if (h4_status_update_due(true, false, quiet_period_us * 2,
                            0, quiet_period_us + 1)) {
     fputs("recent status report did not restart the quiet period\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(false, false, refresh_interval_us - 1, 0, 0)) {
+    fputs("unchanged status was refreshed before 25 seconds\n", stderr);
+    return 1;
+  }
+  if (!h4_status_update_due(false, false, refresh_interval_us, 0, 0)) {
+    fputs("unchanged status was not refreshed after 25 seconds\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(false, false, refresh_interval_us * 2 - 1,
+                           0, refresh_interval_us)) {
+    fputs("status was refreshed before 25 seconds from the previous report\n",
+          stderr);
+    return 1;
+  }
+  if (!h4_status_update_due(false, false, refresh_interval_us * 2,
+                            0, refresh_interval_us)) {
+    fputs("status was not refreshed 25 seconds after the previous report\n",
+          stderr);
+    return 1;
+  }
+  if (h4_status_update_due(false, false, refresh_interval_us,
+                           refresh_interval_us - 1, 0)) {
+    fputs("status refresh ignored recent UART activity\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(false, true, refresh_interval_us, 0, 0)) {
+    fputs("status refresh was allowed while the UART was busy\n", stderr);
     return 1;
   }
   return 0;

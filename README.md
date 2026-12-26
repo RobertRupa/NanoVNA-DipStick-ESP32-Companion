@@ -10,13 +10,17 @@ Install or update the ESP32 firmware with the [web flasher](https://robertrupa.g
 
 ## NanoVNA-H4 UART baud rate
 
-The ESP32-to-NanoVNA-H4 UART defaults to `921600` baud when no baud rate has been saved. The authenticated WebGUI offers 24 supported rates: `300`, `600`, `1200`, `2400`, `4800`, `9600`, `14400`, `19200`, `28800`, `38400`, `57600`, `76800`, `115200`, `230400`, `460800`, `500000`, `576000`, `921600`, `1000000`, `1152000`, `1500000`, `2000000`, `2500000`, and `3000000` baud. A rate changed in the WebGUI applies immediately but is temporary; `POST /api/v1/uart/baud` can save a selected rate across restarts with `{"persist":true}`. Configure the NanoVNA-H4 to use the same rate; changing the ESP32 setting does not change the analyzer's setting.
+The ESP32-to-NanoVNA-H4 UART defaults to `921600` baud when no baud rate has been saved. The authenticated WebGUI offers 24 supported rates: `300`, `600`, `1200`, `2400`, `4800`, `9600`, `14400`, `19200`, `28800`, `38400`, `57600`, `76800`, `115200`, `230400`, `460800`, `500000`, `576000`, `921600`, `1000000`, `1152000`, `1500000`, `2000000`, `2500000`, and `3000000` baud. A rate changed in the WebGUI is saved to ESP32 NVS and restored across restarts. Direct REST API changes are temporary by default; `POST /api/v1/uart/baud` saves a selected rate across restarts when passed `{"persist":true}`. Configure the NanoVNA-H4 to use the same rate; changing the ESP32 setting does not change the analyzer's setting.
 
 ## NanoVNA-H4 SD card files
 
 The authenticated WebGUI's **NanoVNA-H4 SD card files** panel lists directories and files on the analyzer's SD card, downloads files, and uploads files up to 8 MiB. Open the panel in the WebGUI to browse folders, select a file to download, or choose a local file to upload into the current folder. Uploading an existing path requires explicit overwrite confirmation. Transfers use the analyzer's `DTAPI/1` framed file service and do not access an SD card attached to the ESP32; this interface does not format the card or delete files.
 
 This feature requires a supported SD card in the NanoVNA-H4 and analyzer firmware built with the `dtapi file` service and SD assets support (the documented build enables `DTAPI=1 SD_ASSETS=1`). See [NanoVNA-H4 connection and serial](docs/github-wiki/H4-Connection-and-Wiring.md#sd-card-file-access) for firmware/build prerequisites and [WebGUI and REST API](docs/github-wiki/WebGUI-and-REST-API.md#sd-card-file-examples) for authenticated API examples and limits.
+
+## NanoVNA-H4 status updates
+
+The ESP32 reports Wi-Fi mode, signal strength, and serial activity to compatible NanoVNA-H4 firmware through the `dtapi status` receiver. State changes are coalesced and sent after at least 15 seconds without UART activity; if the status stays unchanged, it is refreshed 25 seconds after the last successful report, provided the UART has also been idle for 15 seconds. This requires NanoVNA-H4 firmware with the matching DTAPI receiver. See the [status protocol specification](docs/esp32-h4-status.md) for field meanings and timing details.
 
 ## Optional MCP server
 

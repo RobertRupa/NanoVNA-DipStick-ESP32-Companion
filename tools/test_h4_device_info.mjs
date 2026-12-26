@@ -20,6 +20,8 @@ for (const source of [html, rootHtml]) {
   assert.ok(source.includes('/api/v1/sd/files'), 'WebGUI must use the authenticated SD listing route');
   assert.ok(source.includes('/api/v1/sd/file'), 'WebGUI must use the authenticated SD file route');
   assert.ok(source.includes('id="uartBaud"'), 'UART baud setting control must remain available');
+  assert.match(source, /async function changeUartBaud\(\)[\s\S]*?api\('\/api\/v1\/uart\/baud', 'POST', \{baud, persist: true\}\)/,
+    'WebGUI baud changes must be saved across ESP32 restarts');
   assert.ok(source.includes('id="stm32FlashButton"'), 'STM32 flashing must remain available');
   assert.ok(source.includes('id="stm32Bootloader"'), 'STM32 bootloader operation must remain available');
   assert.ok(source.includes('id="serialTest"'), 'NanoVNA-H4 serial test control must remain available');

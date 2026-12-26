@@ -1831,10 +1831,10 @@
 
     async function changeUartBaud() {
       const baud = Number(byId('uartBaud').value);
-      const result = await api('/api/v1/uart/baud', 'POST', {baud});
+      const result = await api('/api/v1/uart/baud', 'POST', {baud, persist: true});
       byId('uartBaud').value = String(result.uart_baud);
-      byId('uartBaudStatus').textContent = 'ESP32 UART setting changed; make sure it matches the NanoVNA-H4.';
-      notice('ESP32 UART setting updated; ensure that it matches the NanoVNA-H4.', 'good');
+      byId('uartBaudStatus').textContent = 'ESP32 UART setting saved across restarts; make sure it matches the NanoVNA-H4.';
+      notice('ESP32 UART setting saved; ensure that it matches the NanoVNA-H4.', 'good');
       await loadCapabilities(true);
     }
 
