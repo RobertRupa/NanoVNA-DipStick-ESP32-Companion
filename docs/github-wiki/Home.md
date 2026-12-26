@@ -7,7 +7,7 @@ jump directly to a topic.
 - [Project overview and capabilities](Overview)
 - [Build and release](Build-and-Release)
 - [Firmware installation and OTA updates](Flashing-and-OTA)
-- [H4 connection, wiring and serial](H4-Connection-and-Wiring)
+- [NanoVNA-H4 connection, wiring and serial](H4-Connection-and-Wiring)
 - [WebGUI and REST API](WebGUI-and-REST-API)
 - [Project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion)
 - [ESP32 web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/)

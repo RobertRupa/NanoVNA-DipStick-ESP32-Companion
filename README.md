@@ -2,9 +2,9 @@
 
 ## Current capabilities
 
-The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4; the H4 performs the RF measurements, and available tools depend on its firmware capabilities. With matching H4 DTAPI support, the WebGUI can list and download files from the H4 SD card and import Wi-Fi credentials plus a persistent ESP32 UART baud rate from `ESP32.INI`.
+The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards. It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF wiki, and a UART bridge to the NanoVNA-H4; the NanoVNA-H4 performs the RF measurements, and available tools depend on its firmware capabilities. STM32 firmware can be uploaded through the authenticated WebGUI when the board's bootloader controls are available.
 
-After signing in to the Companion WebGUI, select **DipDesk** in the top navigation or open [`/dipdesk`](http://dipstick.local/dipdesk) directly for the embedded DipDesk-style measurement workbench. This is a Companion port inspired by the [original DipDesk project](https://github.com/myqrplife/DipDesk); it reuses the authenticated H4 API for S11 scans and charts, calibrated antenna trim guidance, logarithmic multi-band SWR comparisons, live tune, S21/filter and choke checks, cable loss normalized by length, coax velocity-factor estimation from a known length, saved results, calibration, S1P/CSV export, and local Touchstone references with S21 phase plots for S2P files.
+After signing in to the Companion WebGUI, select **DipDesk** in the top navigation or open [`/dipdesk`](http://dipstick.local/dipdesk) directly for the embedded DipDesk-style measurement workbench. This is a Companion port inspired by the [original DipDesk project](https://github.com/myqrplife/DipDesk); it reuses the authenticated NanoVNA-H4 API for S11 scans and charts, calibrated antenna trim guidance, logarithmic multi-band SWR comparisons, live tune, S21/filter and choke checks, cable loss normalized by length, coax velocity-factor estimation from a known length, saved results, calibration, S1P/CSV export, and local Touchstone references with S21 phase plots for S2P files.
 
 Install or update the ESP32 firmware with the [web flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/). Compatibility, setup, wiring, security, build, and API documentation is in the [project GitHub Wiki](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki), including the [full project documentation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Project-Documentation). The firmware source is in the [project repository](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion).
 
@@ -12,28 +12,27 @@ Install or update the ESP32 firmware with the [web flasher](https://robertrupa.g
 
 Firmware with NanoVNA-H4 DipStick (`DTAPI/1`) support includes an MCP Streamable HTTP server at `http://<device-address>/mcp`. It is **disabled by default**. Enable it in the authenticated WebGUI **Settings → MCP**, generate a separate Bearer key, and configure an HTTP MCP client to send `Authorization: Bearer <key>`; MCP clients must be configured manually because this static key does not provide OAuth discovery. The WebGUI session token is not the MCP key.
 
-The single-message JSON transport supports `initialize`, `ping`, `tools/list`, and `tools/call` over `POST`; `GET /mcp` returns `405`, and the server does not keep sessions or stream SSE. The `tools/list` catalog follows capabilities reported by H4 (call `get_device_capabilities` first if only that tool is listed):
+The single-message JSON transport supports `initialize`, `ping`, `tools/list`, and `tools/call` over `POST`; `GET /mcp` returns `405`, and the server does not keep sessions or stream SSE. The `tools/list` catalog follows capabilities reported by NanoVNA-H4 (call `get_device_capabilities` first if only that tool is listed):
 
 | Tool | Arguments and effect |
 | --- | --- |
-| `get_device_capabilities` | `{}`; reads H4 identity, selection, calibration state, feature flags, bands, regions, modes, and advanced actions. |
-| `scan` | Required `band_id`, `region_id`, and `mode_id` from H4 capabilities; optional `points` (2–201, default 201) and paired `start_hz`/`stop_hz` (integer Hz, 50 kHz–3 GHz, within the advertised band); changes the H4 selection and measures, but does not save. |
+| `get_device_capabilities` | `{}`; reads selection, calibration state, feature flags, bands, regions, modes, and advanced actions. |
+| `scan` | Required `band_id`, `region_id`, and `mode_id` from NanoVNA-H4 capabilities; optional `points` (2–201, default 201) and paired `start_hz`/`stop_hz` (integer Hz, 50 kHz–3 GHz, within the advertised band); changes the NanoVNA-H4 selection and measures, but does not save. |
 | `tune` | `frequency_hz` (integer Hz, 50,000–3,000,000,000); measures at one frequency. |
 | `calibration` | `action`: `status`, `begin`, `open`, `short`, `load`, or `abort`; `begin` requires `range` 0–3. Every non-`status` action requires `confirm:true`; connect the requested OPEN/SHORT/LOAD standard to PORT 1 before its step. Changes calibration state/data. |
 | `cable_check` | `{}`; runs Cable Check and returns delay in ps, loss in dB, and its frequency points. |
 | `coax_test` | `action` is `open` or `short`; measure the same cable with both terminations. |
 | `saved_results` | `action` is `list`, `get`, `compare`, `save`, or `delete`; IDs are 1–65535. `get` needs `sequence`; `compare` needs distinct `sequence` and `other_sequence`; `delete` needs `sequence`. `save` stores the current valid analysis and `delete` removes a stored result; both require `confirm:true`. |
-| `get_h4_configuration`, `set_h4_configuration` | Read supported settings; updates require an advertised field (`theme`, `brightness`, `screen`, `jog`, `reference`, `region`, `generator`, `connection`, or `serial_speed`), an unsigned 32-bit `value`, and `confirm:true`; H4 persists the setting. |
-| `sd_files` | Only if H4 advertises SD files: `action` is `list` or `read`; `read` requires a 1–48 character basename containing only ASCII letters, digits, `.`, `_`, or `-` (not `.` or `..`). Read-only, but may expose file contents. |
-| `run_advanced` | Only H4-advertised actions: `swr`, `smith`, `rx`, `loss`, `filter`, or `choke`. Chart actions and `filter` require `start_hz`, `stop_hz` (integer Hz, 50 kHz–3 GHz), and `points` (2–201); `choke` takes only `action`. Runs a measurement but does not save. |
+| `get_h4_configuration`, `set_h4_configuration` | Read supported settings; updates require an advertised field (`theme`, `brightness`, `screen`, `jog`, `reference`, `region`, `generator`, `connection`, or `serial_speed`), an unsigned 32-bit `value`, and `confirm:true`; NanoVNA-H4 persists the setting. |
+| `run_advanced` | Only actions advertised by NanoVNA-H4: `swr`, `smith`, `rx`, `loss`, `filter`, or `choke`. Chart actions and `filter` require `start_hz`, `stop_hz` (integer Hz, 50 kHz–3 GHz), and `points` (2–201); `choke` takes only `action`. Runs a measurement but does not save. |
 
 The exact allowed browser `Origin` values are configured one per line in **Settings → MCP**; wildcards and paths are not accepted. An empty list rejects browser Origins, while native clients without an `Origin` header may connect with the key. Key reads reveal only whether one is configured; generation or rotation shows a new key once, and rotation invalidates the old key. HTTP is unencrypted and NVS encryption is not enabled by this project, so use MCP only on a trusted local network. The MCP catalog does not expose an unrestricted UART command or STM32 reset, bootloader, or firmware-update operations. See [WebGUI and REST API](docs/github-wiki/WebGUI-and-REST-API.md#mcp-server) for client and transport details.
 
 ## XIAO ESP32-C5 power and battery monitoring
 
-For live H4 battery-voltage readings, connect the NanoVNA-H4's switched battery-level `VCC` to the XIAO ESP32-C5 `BAT+` pad and connect `GND` to `GND`. On the H4 revision described in the [wiring guide](docs/github-wiki/H4-Connection-and-Wiring.md#power-options-and-c5-battery-monitoring), `VCC` follows the analyzer's battery through its power switch, so the XIAO powers on and off with the H4. The C5's battery-sense circuit can then report pack voltage in the WebGUI; charging state is not exposed to the ESP32. Verify the H4 and XIAO board revisions, polarity, and voltage before wiring. Do not apply 5 V to `BAT+` or connect multiple power sources together unless the board power paths are confirmed safe.
+For live NanoVNA-H4 battery-voltage readings, connect the NanoVNA-H4's switched battery-level `VCC` to the XIAO ESP32-C5 `BAT+` pad and connect `GND` to `GND`. On the NanoVNA-H4 revision described in the [wiring guide](docs/github-wiki/H4-Connection-and-Wiring.md#power-options-and-c5-battery-monitoring), `VCC` follows the analyzer's battery through its power switch, so the XIAO powers on and off with the NanoVNA-H4. The C5's battery-sense circuit can then report pack voltage in the WebGUI; charging state is not exposed to the ESP32. Verify the NanoVNA-H4 and XIAO board revisions, polarity, and voltage before wiring. Do not apply 5 V to `BAT+` or connect multiple power sources together unless the board power paths are confirmed safe.
 
-`VUSB` is the XIAO's USB/5 V input and is a different supply path; connecting H4 battery-level `VCC` to `VUSB` does not make it a regulated 5 V source, so verify the input voltage is suitable for the exact XIAO revision. If a verified `VCC`-to-`VUSB` setup has brief voltage dips, a suitable capacitor close to the XIAO may help, but it cannot correct an out-of-range voltage or an undersized source. A regulated 5 V supply from the H4's U3 `+5 V` output may be an alternative after verifying the exact revision and available current. Seeed's [XIAO ESP32-C5 battery instructions](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/#battery-usage) describe the onboard voltage-sense circuit.
+`VUSB` is the XIAO's USB/5 V input and is a different supply path; connecting NanoVNA-H4 battery-level `VCC` to `VUSB` does not make it a regulated 5 V source, so verify the input voltage is suitable for the exact XIAO revision. If a verified `VCC`-to-`VUSB` setup has brief voltage dips, a suitable capacitor close to the XIAO may help, but it cannot correct an out-of-range voltage or an undersized source. A regulated 5 V supply from the NanoVNA-H4's U3 `+5 V` output may be an alternative after verifying the exact revision and available current. Seeed's [XIAO ESP32-C5 battery instructions](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/#battery-usage) describe the onboard voltage-sense circuit.
 
 ## Planned capabilities
 
@@ -47,7 +46,7 @@ The following are planned and are not implemented in the current firmware:
 
 ## WebGUI screenshots
 
-These captures cover login, Settings, the main control view, and measurement and H4 panels. Some values are examples and vary with the connected board and NanoVNA-H4; the Board info capture shows an ESP32-C5. Analysis charts are empty until a scan or measurement is run.
+These captures cover login, Settings, the main control view, and measurement and NanoVNA-H4 panels. Some values are examples and vary with the connected board and NanoVNA-H4; the Board info capture shows an ESP32-C5. Analysis charts are empty until a scan or measurement is run.
 
 **Login and device settings**
 
@@ -65,7 +64,7 @@ Board info values are live device data and differ by target and firmware version
 
 **NanoVNA-H4 controls and measurements**
 
-![Main DipStick control view with band selection and the available measurement and H4 panels](docs/screenshots/webgui-dipstick-controls.png)
+![Main DipStick control view with band selection and the available measurement and NanoVNA-H4 panels](docs/screenshots/webgui-dipstick-controls.png)
 
 ![Band profile, ITU region, operating mode, sweep range, and multi-scan controls](docs/screenshots/live-webgui/band-region-mode.png)
 
@@ -81,11 +80,11 @@ Board info values are live device data and differ by target and firmware version
 
 ![Coax Test controls for open-end and short-end measurements](docs/screenshots/live-webgui/coax-test.png)
 
-![Saved Results table when no H4 results have been saved](docs/screenshots/live-webgui/saved-results.png)
+![Saved Results table when no NanoVNA-H4 results have been saved](docs/screenshots/live-webgui/saved-results.png)
 
 ![DipStick chart selector, frequency range, point count, and empty chart area](docs/screenshots/webgui-dipstick-charts.png)
 
-![Advanced H4 tools advertised by the connected H4 firmware](docs/screenshots/webgui-advanced-h4-tools.png)
+![Advanced NanoVNA-H4 tools advertised by the connected NanoVNA-H4 firmware](docs/screenshots/webgui-advanced-h4-tools.png)
 
 ![DipStick configuration panel showing the temporary response that another NanoVNA operation is in progress](docs/screenshots/webgui-dipstick-configuration.png)
 

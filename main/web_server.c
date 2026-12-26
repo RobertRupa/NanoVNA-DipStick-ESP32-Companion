@@ -11,7 +11,6 @@
 #include "command_validation.h"
 #include "cJSON.h"
 #include "dipstick_service.h"
-#include "dipstick_sd_config.h"
 #include "mcp_server.h"
 #include "mcp_settings.h"
 #include "auth.h"
@@ -165,60 +164,6 @@ static bool require_authorization(httpd_req_t *request)
   return false;
 }
 
-static bool h4_sd_files_available(void)
-{
-  bool available = false;
-  if (capabilities_lock != NULL &&
-      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
-    available = capabilities_state == CAPABILITIES_READY &&
-                startup_capabilities_loaded &&
-                (startup_capabilities.features & DIPSTICK_FEATURE_SD_FILES) != 0;
-    xSemaphoreGive(capabilities_lock);
-  }
-  return available;
-}
-
-static bool h4_sd_info_available(void)
-{
-  bool available = false;
-  if (capabilities_lock != NULL &&
-      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
-    available = capabilities_state == CAPABILITIES_READY &&
-                startup_capabilities_loaded &&
-                (startup_capabilities.features & DIPSTICK_FEATURE_SD_INFO) != 0;
-    xSemaphoreGive(capabilities_lock);
-  }
-  return available;
-}
-
-static bool is_sd_access_command(const char *command)
-{
-  if (command == NULL)
-    return false;
-  const char *cursor = command;
-  while (*cursor == ' ')
-    cursor++;
-  if (strncmp(cursor, "dtapi", 5) != 0 || cursor[5] != ' ')
-    return false;
-  cursor += 5;
-  while (*cursor == ' ')
-    cursor++;
-  return strncmp(cursor, "sd ", 3) == 0;
-}
-
-static bool is_sd_info_command(const char *command)
-{
-  if (!is_sd_access_command(command))
-    return false;
-  const char *cursor = strstr(command, "sd ");
-  if (cursor == NULL)
-    return false;
-  cursor += 3;
-  while (*cursor == ' ')
-    cursor++;
-  return strncmp(cursor, "info", 4) == 0 &&
-         (cursor[4] == '\0' || cursor[4] == ' ');
-}
 
 static esp_err_t index_handler(httpd_req_t *request)
 {
@@ -267,18 +212,10 @@ static esp_err_t status_handler(httpd_req_t *request)
   cJSON_AddStringToObject(status, "device", "NanoVNA-DipStick");
   cJSON_AddStringToObject(status, "target", CONFIG_IDF_TARGET);
   cJSON_AddStringToObject(status, "version", app->version);
-  cJSON_AddNumberToObject(status, "uart_baud", uart_bridge_baud());
-  cJSON_AddStringToObject(status, "uart", "configured");
   cJSON_AddBoolToObject(status, "credentials_default",
                         dipstick_auth_credentials_default());
   if (dipstick_auth_credentials_default())
     cJSON_AddStringToObject(status, "default_username", CONFIG_DIPSTICK_LOGIN);
-  cJSON_AddBoolToObject(status, "stm32_control_available",
-                        stm32_control_available());
-  cJSON_AddNumberToObject(status, "stm32_boot0_gpio",
-                          CONFIG_DIPSTICK_STM32_BOOT0_GPIO);
-  cJSON_AddNumberToObject(status, "stm32_nrst_gpio",
-                          CONFIG_DIPSTICK_STM32_NRST_GPIO);
   char *json = cJSON_PrintUnformatted(status);
   cJSON_Delete(status);
   if (json == NULL)
@@ -464,13 +401,6 @@ static esp_err_t board_info_handler(httpd_req_t *request)
   cJSON_AddNumberToObject(json, "psram_largest_free",
                           heap_caps_get_largest_free_block(psram_caps));
   cJSON_AddNumberToObject(json, "flash_size", flash_size);
-  cJSON_AddNumberToObject(json, "uart_tx_gpio", CONFIG_DIPSTICK_UART_TX_GPIO);
-  cJSON_AddNumberToObject(json, "uart_rx_gpio", CONFIG_DIPSTICK_UART_RX_GPIO);
-  cJSON_AddNumberToObject(json, "uart_baud", uart_bridge_baud());
-  cJSON_AddNumberToObject(json, "stm32_boot0_gpio",
-                          CONFIG_DIPSTICK_STM32_BOOT0_GPIO);
-  cJSON_AddNumberToObject(json, "stm32_nrst_gpio",
-                          CONFIG_DIPSTICK_STM32_NRST_GPIO);
   cJSON_AddStringToObject(json, "running_partition",
                           running != NULL ? running->label : "unknown");
   cJSON_AddStringToObject(json, "boot_partition",
@@ -542,15 +472,6 @@ static esp_err_t command_handler(httpd_req_t *request)
     cJSON_Delete(json);
     return send_error(request, "400 Bad Request", "{\"error\":\"unsupported command\"}");
   }
-  if (is_sd_access_command(command_item->valuestring) &&
-      ((is_sd_info_command(command_item->valuestring) &&
-        !h4_sd_info_available()) ||
-       (!is_sd_info_command(command_item->valuestring) &&
-        !h4_sd_files_available()))) {
-    cJSON_Delete(json);
-    return send_error(request, "503 Service Unavailable",
-                      "{\"error\":\"H4 capabilities have not confirmed this SD feature\"}");
-  }
 
   char *response = malloc(COMMAND_RESPONSE_MAX);
   if (response == NULL) {
@@ -605,6 +526,7 @@ static int service_uart(void *context, const char *command, char *response,
   if (err == ESP_ERR_INVALID_SIZE) return DIPSTICK_ERR_OVERFLOW;
   return DIPSTICK_ERR_TRANSPORT;
 }
+
 
 static void capabilities_refresh_task(void *context)
 {
@@ -678,7 +600,7 @@ static const char *capabilities_error_message(int error)
 {
   switch (error) {
     case DIPSTICK_ERR_TIMEOUT:
-      return "NanoVNA STM32 capability request timed out; another H4 operation may still be in progress.";
+      return "NanoVNA STM32 capability request timed out; another NanoVNA-H4 operation may still be in progress.";
     case DIPSTICK_ERR_PROTOCOL:
       return "NanoVNA STM32 returned an unsupported capabilities response.";
     case DIPSTICK_ERR_OVERFLOW:
@@ -690,7 +612,7 @@ static const char *capabilities_error_message(int error)
 
 static const char *capabilities_diagnostic(void)
 {
-  return "On the H4, select Settings > Serial > Serial (USB mode does not send the console to the ESP32); use 115200 baud. Also check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader), UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins match.";
+  return "On the NanoVNA-H4, select Settings > Serial > Serial (USB mode does not send the console to the ESP32); use 115200 baud. Also check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader), UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins match.";
 }
 
 static esp_err_t send_json(httpd_req_t *request, cJSON *json)
@@ -713,6 +635,8 @@ static esp_err_t send_service_error(httpd_req_t *request, int error)
   switch (error) {
     case DIPSTICK_ERR_INVALID:
       return send_error(request, "400 Bad Request", "{\"error\":\"invalid DipStick request\"}");
+    case DIPSTICK_ERR_RANGE:
+      return send_error(request, "400 Bad Request", "{\"error\":\"DipStick value is outside the H4-supported range\"}");
     case DIPSTICK_ERR_NOT_FOUND:
       return send_error(request, "404 Not Found", "{\"error\":\"saved result not found\"}");
     case DIPSTICK_ERR_NO_RESULT:
@@ -773,271 +697,6 @@ static bool json_bool(const cJSON *object, const char *name, bool *value)
 
 static bool json_string(const cJSON *object, const char *name,
                         const char **value);
-
-static void secure_clear(void *buffer, size_t length)
-{
-  volatile uint8_t *bytes = buffer;
-  while (length-- > 0)
-    *bytes++ = 0;
-}
-
-static bool sd_files_supported(void)
-{
-  bool supported = false;
-  if (capabilities_lock != NULL &&
-      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
-    supported = capabilities_state == CAPABILITIES_READY &&
-                startup_capabilities_loaded &&
-                (startup_capabilities.features & DIPSTICK_FEATURE_SD_FILES) != 0;
-    xSemaphoreGive(capabilities_lock);
-  }
-  return supported;
-}
-
-static esp_err_t require_sd_files(httpd_req_t *request)
-{
-  if (sd_files_supported())
-    return ESP_OK;
-  send_error(request, "503 Service Unavailable",
-             "{\"error\":\"H4 firmware must advertise DTAPI sd_files support\"}");
-  return ESP_FAIL;
-}
-
-static esp_err_t send_sd_service_error(httpd_req_t *request, int error)
-{
-  switch (error) {
-    case DIPSTICK_ERR_INVALID:
-      return send_error(request, "400 Bad Request",
-                        "{\"error\":\"invalid SD card request\"}");
-    case DIPSTICK_ERR_NOT_FOUND:
-      return send_error(request, "404 Not Found",
-                        "{\"error\":\"SD card file not found\"}");
-    case DIPSTICK_ERR_TIMEOUT:
-      return send_error(request, "504 Gateway Timeout",
-                        "{\"error\":\"H4 SD card operation timed out\"}");
-    case DIPSTICK_ERR_OVERFLOW:
-      return send_error(request, "413 Content Too Large",
-                        "{\"error\":\"SD card file exceeds the 4096-byte limit\"}");
-    default:
-      return send_error(request, "502 Bad Gateway",
-                        "{\"error\":\"H4 SD file protocol failed; verify sd_files firmware support\"}");
-  }
-}
-
-static int read_sd_file(const char *name, uint8_t *data, size_t *length)
-{
-  return dipstick_service_sd_read(name, data, DIPSTICK_SD_FILE_MAX_BYTES,
-                                  length);
-}
-
-static esp_err_t sd_files_handler(httpd_req_t *request)
-{
-  if (!require_authorization(request))
-    return ESP_OK;
-  bool files_supported = h4_sd_files_available();
-  bool info_supported = h4_sd_info_available();
-  if (!files_supported && !info_supported)
-    return send_error(request, "503 Service Unavailable",
-                      "{\"error\":\"H4 capabilities have not confirmed SD-card information or file access\"}");
-
-  dipstick_sd_list_t list = {0};
-  int status = files_supported ? dipstick_service_sd_list(&list) : DIPSTICK_OK;
-  if (status != DIPSTICK_OK)
-    return send_sd_service_error(request, status);
-  cJSON *json = cJSON_CreateObject();
-  cJSON *files = cJSON_CreateArray();
-  if (json == NULL || files == NULL) {
-    cJSON_Delete(json);
-    cJSON_Delete(files);
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  }
-  for (size_t i = 0; i < list.count; i++) {
-    cJSON *item = cJSON_CreateObject();
-    if (item == NULL ||
-        cJSON_AddStringToObject(item, "name", list.files[i].name) == NULL ||
-        cJSON_AddNumberToObject(item, "size", list.files[i].size) == NULL ||
-        !cJSON_AddItemToArray(files, item)) {
-      cJSON_Delete(item);
-      cJSON_Delete(files);
-      cJSON_Delete(json);
-      return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                                 "out of memory");
-    }
-  }
-  cJSON_AddNumberToObject(json, "count", list.count);
-  if (cJSON_AddBoolToObject(json, "files_supported", files_supported) == NULL ||
-      !cJSON_AddItemToObject(json, "files", files)) {
-    cJSON_Delete(files);
-    cJSON_Delete(json);
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  }
-  cJSON *card_info = cJSON_CreateObject();
-  if (card_info == NULL) {
-    cJSON_Delete(json);
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  }
-  bool card_info_allocated = true;
-  if (!h4_sd_info_available()) {
-    card_info_allocated = cJSON_AddStringToObject(card_info, "state", "unsupported") != NULL;
-  } else {
-    dipstick_sd_info_t info;
-    status = dipstick_service_sd_info(&info);
-    if (status == DIPSTICK_OK) {
-      card_info_allocated =
-          cJSON_AddStringToObject(card_info, "state", "available") != NULL &&
-          cJSON_AddBoolToObject(card_info, "present", info.present) != NULL &&
-          cJSON_AddStringToObject(card_info, "filesystem", info.filesystem) != NULL;
-    } else {
-      card_info_allocated = cJSON_AddStringToObject(card_info, "state", "unavailable") != NULL;
-    }
-  }
-  if (!card_info_allocated || !cJSON_AddItemToObject(json, "card_info", card_info)) {
-    cJSON_Delete(card_info);
-    cJSON_Delete(json);
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  }
-  return send_json(request, json);
-}
-
-static esp_err_t sd_read_handler(httpd_req_t *request)
-{
-  if (!require_authorization(request))
-    return ESP_OK;
-  if (require_sd_files(request) != ESP_OK)
-    return ESP_OK;
-  cJSON *body = NULL;
-  if (receive_json(request, &body) != DIPSTICK_OK)
-    return send_error(request, "400 Bad Request",
-                      "{\"error\":\"invalid JSON body\"}");
-  const char *name;
-  if (!json_string(body, "name", &name) ||
-      !dipstick_service_sd_filename_valid(name)) {
-    cJSON_Delete(body);
-    return send_error(request, "400 Bad Request",
-                      "{\"error\":\"valid file name is required\"}");
-  }
-  char safe_name[DIPSTICK_SD_FILENAME_MAX_LEN + 1];
-  size_t name_length = strlen(name);
-  memcpy(safe_name, name, name_length + 1);
-  cJSON_Delete(body);
-
-  uint8_t *data = malloc(DIPSTICK_SD_FILE_MAX_BYTES);
-  if (data == NULL)
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  size_t length = 0;
-  int status = read_sd_file(safe_name, data, &length);
-  if (status != DIPSTICK_OK) {
-    secure_clear(data, DIPSTICK_SD_FILE_MAX_BYTES);
-    free(data);
-    return send_sd_service_error(request, status);
-  }
-  char disposition[96];
-  snprintf(disposition, sizeof(disposition), "attachment; filename=\"%s\"",
-           safe_name);
-  httpd_resp_set_type(request, "application/octet-stream");
-  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
-  httpd_resp_set_hdr(request, "Content-Disposition", disposition);
-  esp_err_t err = httpd_resp_send(request, (const char *)data, length);
-  secure_clear(data, DIPSTICK_SD_FILE_MAX_BYTES);
-  free(data);
-  return err;
-}
-
-static esp_err_t sd_import_handler(httpd_req_t *request)
-{
-  if (!require_authorization(request))
-    return ESP_OK;
-  if (require_sd_files(request) != ESP_OK)
-    return ESP_OK;
-  cJSON *body = NULL;
-  if (receive_json(request, &body) != DIPSTICK_OK)
-    return send_error(request, "400 Bad Request",
-                      "{\"error\":\"invalid JSON body\"}");
-  bool confirm = false;
-  if (!json_bool(body, "confirm", &confirm) || !confirm) {
-    cJSON_Delete(body);
-    return send_error(request, "400 Bad Request",
-                      "{\"error\":\"confirm=true is required\"}");
-  }
-  cJSON_Delete(body);
-
-  uint8_t *data = malloc(DIPSTICK_SD_FILE_MAX_BYTES);
-  if (data == NULL)
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  size_t length = 0;
-  int status = read_sd_file("ESP32.INI", data, &length);
-  if (status != DIPSTICK_OK) {
-    secure_clear(data, DIPSTICK_SD_FILE_MAX_BYTES);
-    free(data);
-    return send_sd_service_error(request, status);
-  }
-  dipstick_sd_config_t imported;
-  if (!dipstick_sd_config_parse(data, length, &imported)) {
-    secure_clear(data, DIPSTICK_SD_FILE_MAX_BYTES);
-    free(data);
-    secure_clear(&imported, sizeof(imported));
-    return send_error(request, "422 Unprocessable Content",
-                      "{\"error\":\"ESP32.INI is invalid or contains unsupported settings\"}");
-  }
-  secure_clear(data, DIPSTICK_SD_FILE_MAX_BYTES);
-  free(data);
-
-  uint32_t previous_baud = uart_bridge_baud();
-  bool baud_changed = false;
-  if (imported.have_uart_baud) {
-    esp_err_t err = uart_bridge_set_baud_persistent(imported.uart_baud);
-    if (err != ESP_OK) {
-      secure_clear(&imported, sizeof(imported));
-      return send_error(request, "503 Service Unavailable",
-                        "{\"error\":\"could not apply serial baud configuration\"}");
-    }
-    baud_changed = true;
-  }
-
-  bool wifi_imported = false;
-  if (imported.have_wifi) {
-    esp_err_t err = wifi_manager_connect(imported.ssid, imported.password);
-    if (err != ESP_OK) {
-      esp_err_t rollback = baud_changed
-        ? uart_bridge_set_baud_persistent(previous_baud) : ESP_OK;
-      secure_clear(&imported, sizeof(imported));
-      if (rollback != ESP_OK)
-        return send_error(request, "500 Internal Server Error",
-                          "{\"error\":\"Wi-Fi import failed and serial baud rollback failed\"}");
-      if (err == ESP_ERR_TIMEOUT)
-        return send_error(request, "504 Gateway Timeout",
-                          "{\"error\":\"Wi-Fi connection timed out; serial baud was restored\"}");
-      if (err == ESP_ERR_INVALID_STATE)
-        return send_error(request, "502 Bad Gateway",
-                          "{\"error\":\"router rejected the imported credentials; serial baud was restored\"}");
-      return send_error(request, "503 Service Unavailable",
-                        "{\"error\":\"Wi-Fi import failed; serial baud was restored\"}");
-    }
-    wifi_imported = true;
-  }
-  uint32_t imported_baud = imported.uart_baud;
-  bool serial_imported = imported.have_uart_baud;
-  secure_clear(&imported, sizeof(imported));
-
-  cJSON *result = cJSON_CreateObject();
-  if (result == NULL)
-    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
-                               "out of memory");
-  cJSON_AddBoolToObject(result, "wifi_imported", wifi_imported);
-  cJSON_AddBoolToObject(result, "serial_imported", serial_imported);
-  if (serial_imported)
-    cJSON_AddNumberToObject(result, "uart_baud", imported_baud);
-  esp_err_t err = send_json(request, result);
-  if (err == ESP_OK && wifi_imported)
-    wifi_manager_complete_connect_response();
-  return err;
-}
 
 #if CONFIG_IDF_TARGET_ESP32C5
 static esp_err_t user_led_handler(httpd_req_t *request)
@@ -1102,7 +761,7 @@ static esp_err_t stm32_control_action(httpd_req_t *request,
   xSemaphoreGive(h4_operation_lock);
   if (err == ESP_ERR_NOT_SUPPORTED)
     return send_error(request, "503 Service Unavailable",
-                      "{\"error\":\"STM32 control GPIOs are not configured\"}");
+                      "{\"error\":\"STM32 control operation is unavailable\"}");
   if (err != ESP_OK)
     return send_error(request, "500 Internal Server Error",
                       "{\"error\":\"STM32 reset control failed\"}");
@@ -1114,8 +773,6 @@ static esp_err_t stm32_control_action(httpd_req_t *request,
   cJSON_AddBoolToObject(result, "ok", true);
   cJSON_AddStringToObject(result, "boot_mode",
                           enter_bootloader ? "system_memory" : "flash");
-  cJSON_AddBoolToObject(result, "firmware_transfer_supported",
-                        stm32_control_available());
   return send_json(request, result);
 }
 
@@ -1358,7 +1015,7 @@ static esp_err_t stm32_firmware_handler(httpd_req_t *request)
   }
   if (!stm32_control_available())
     return send_stm32_request_error(request, "503 Service Unavailable",
-                                    "{\"error\":\"STM32 BOOT0 and NRST controls are not configured\"}");
+                                    "{\"error\":\"STM32 bootloader operation is unavailable\"}");
   char confirmation[8];
   if (httpd_req_get_hdr_value_str(request, "X-Confirm-STM32-Update",
                                   confirmation, sizeof(confirmation)) != ESP_OK ||
@@ -1588,6 +1245,7 @@ static esp_err_t serial_settings_get_handler(httpd_req_t *request)
   cJSON_AddNumberToObject(json, "tcp_port", settings.tcp_port);
   cJSON_AddBoolToObject(json, "tcp_auth_required",
                         settings.tcp_auth_required);
+  cJSON_AddNumberToObject(json, "uart_baud", uart_bridge_baud());
   return send_json(request, json);
 }
 
@@ -2106,7 +1764,6 @@ static esp_err_t capabilities_handler(httpd_req_t *request)
     return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "out of memory");
   }
   cJSON_AddStringToObject(json, "state", "ready");
-  cJSON_AddStringToObject(json, "protocol", "DTAPI/1");
   cJSON_AddStringToObject(json, "name", caps->name);
   cJSON *selected = cJSON_CreateObject(), *calibration = cJSON_CreateObject();
   if (selected == NULL || calibration == NULL) {
@@ -2173,8 +1830,6 @@ static esp_err_t capabilities_handler(httpd_req_t *request)
   cJSON_AddBoolToObject(features, "loss", (caps->features & DIPSTICK_FEATURE_LOSS) != 0);
   cJSON_AddBoolToObject(features, "filter", (caps->features & DIPSTICK_FEATURE_FILTER) != 0);
   cJSON_AddBoolToObject(features, "choke", (caps->features & DIPSTICK_FEATURE_CHOKE) != 0);
-  cJSON_AddBoolToObject(features, "sd_files", (caps->features & DIPSTICK_FEATURE_SD_FILES) != 0);
-  cJSON_AddBoolToObject(features, "sd_info", (caps->features & DIPSTICK_FEATURE_SD_INFO) != 0);
   cJSON_AddItemToObject(json, "features", features);
   free(caps);
   return send_json(request, json);
@@ -3033,7 +2688,7 @@ static esp_err_t async_h4_handler(httpd_req_t *request)
   const h4_async_route_t *route = request->user_ctx;
   if (route == NULL || route->handler == NULL)
     return send_error(request, "500 Internal Server Error",
-                      "{\"error\":\"invalid H4 route\"}");
+                      "{\"error\":\"invalid NanoVNA-H4 route\"}");
   if (xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
     return send_error(request, "503 Service Unavailable",
                       "{\"error\":\"another NanoVNA operation is in progress\"}");
@@ -3042,7 +2697,7 @@ static esp_err_t async_h4_handler(httpd_req_t *request)
   if (work == NULL) {
     xSemaphoreGive(h4_operation_lock);
     return send_error(request, "503 Service Unavailable",
-                      "{\"error\":\"not enough memory for H4 request\"}");
+                      "{\"error\":\"not enough memory for NanoVNA-H4 request\"}");
   }
 
   esp_err_t err = httpd_req_async_handler_begin(request, &work->request);
@@ -3050,7 +2705,7 @@ static esp_err_t async_h4_handler(httpd_req_t *request)
     free(work);
     xSemaphoreGive(h4_operation_lock);
     return send_error(request, "503 Service Unavailable",
-                      "{\"error\":\"could not queue H4 request\"}");
+                      "{\"error\":\"could not queue NanoVNA-H4 request\"}");
   }
   work->handler = route->handler;
 
@@ -3058,7 +2713,7 @@ static esp_err_t async_h4_handler(httpd_req_t *request)
                   H4_REQUEST_TASK_STACK_SIZE, work,
                   tskIDLE_PRIORITY + 1, NULL) != pdPASS) {
     send_error(work->request, "503 Service Unavailable",
-               "{\"error\":\"could not start H4 request\"}");
+               "{\"error\":\"could not start NanoVNA-H4 request\"}");
     httpd_req_async_handler_complete(work->request);
     free(work);
     xSemaphoreGive(h4_operation_lock);
@@ -3119,9 +2774,6 @@ esp_err_t web_server_start(void)
   static h4_async_route_t async_results_delete_route = {
     .handler = results_delete_handler
   };
-  static h4_async_route_t async_sd_files_route = {.handler = sd_files_handler};
-  static h4_async_route_t async_sd_read_route = {.handler = sd_read_handler};
-  static h4_async_route_t async_sd_import_route = {.handler = sd_import_handler};
   const httpd_uri_t routes[] = {
     {.uri = "/", .method = HTTP_GET, .handler = index_handler},
     {.uri = "/dipdesk*", .method = HTTP_GET, .handler = dipdesk_handler},
@@ -3174,12 +2826,6 @@ esp_err_t web_server_start(void)
      .user_ctx = &async_results_post_route},
     {.uri = "/api/v1/results", .method = HTTP_DELETE, .handler = async_h4_handler,
      .user_ctx = &async_results_delete_route},
-    {.uri = "/api/v1/sd/files", .method = HTTP_GET, .handler = async_h4_handler,
-     .user_ctx = &async_sd_files_route},
-    {.uri = "/api/v1/sd/read", .method = HTTP_POST, .handler = async_h4_handler,
-     .user_ctx = &async_sd_read_route},
-    {.uri = "/api/v1/sd/import", .method = HTTP_POST, .handler = async_h4_handler,
-     .user_ctx = &async_sd_import_route},
     {.uri = "/api/v1/command", .method = HTTP_POST, .handler = async_h4_handler,
      .user_ctx = &async_command_route},
     {.uri = "/api/v1/uart/baud", .method = HTTP_POST, .handler = uart_baud_handler},

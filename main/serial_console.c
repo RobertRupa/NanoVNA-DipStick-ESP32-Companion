@@ -136,7 +136,7 @@ static void usb_console_task(void *context)
   serial_console_line_state_t line = {0};
   uint8_t input[128];
   bool last_enabled = false;
-  static const char ready[] = "STM32 H4 console ready\r\nch> ";
+  static const char ready[] = "STM32 NanoVNA-H4 console ready\r\nch> ";
   console_line_context_t command = {
     .source = UART_BRIDGE_SOURCE_USB,
     .response = usb_response,
@@ -250,7 +250,7 @@ static void serve_tcp_client(int client, int listener, uint16_t port,
   timeout.tv_usec = 0;
   setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 
-  static const char ready[] = "STM32 H4 console ready\r\nch> ";
+  static const char ready[] = "STM32 NanoVNA-H4 console ready\r\nch> ";
   static const char authenticated[] = "OK authenticated\r\nch> ";
   static const char unauthorized[] = "ERR unauthorized\r\n";
   char authenticated_token[DIPSTICK_AUTH_TOKEN_LENGTH + 1] = {0};

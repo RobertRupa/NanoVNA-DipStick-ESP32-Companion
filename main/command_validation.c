@@ -10,20 +10,6 @@
 #define FREQUENCY_MAX 3000000000UL
 #define DIAGNOSTIC_COMMAND_TIMEOUT_MS 5000U
 #define LONG_COMMAND_TIMEOUT_MS 180000U
-#define SD_COMMAND_TIMEOUT_MS 30000U
-
-static bool valid_sd_filename(const char *filename)
-{
-  size_t length = strlen(filename);
-  if (length == 0 || length > 48 || strcmp(filename, ".") == 0 ||
-      strcmp(filename, "..") == 0)
-    return false;
-  for (const char *p = filename; *p; p++)
-    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
-          (*p >= '0' && *p <= '9') || *p == '.' || *p == '_' || *p == '-'))
-      return false;
-  return true;
-}
 
 static bool is_config_field(const char *field)
 {
@@ -37,18 +23,6 @@ static bool is_config_field(const char *field)
   return false;
 }
 
-static bool is_sd_filename(const char *name)
-{
-  size_t length = strlen(name);
-  if (length == 0 || length > 48 || strcmp(name, ".") == 0 ||
-      strcmp(name, "..") == 0)
-    return false;
-  for (const unsigned char *p = (const unsigned char *)name; *p; p++)
-    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
-          (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == '.'))
-      return false;
-  return true;
-}
 
 static bool is_diagnostic_command(const char *command)
 {
@@ -68,9 +42,6 @@ uint32_t dipstick_command_timeout_ms(const char *command,
       strcmp(command, "dtapi choke") == 0)
     return configured_timeout_ms > LONG_COMMAND_TIMEOUT_MS ?
            configured_timeout_ms : LONG_COMMAND_TIMEOUT_MS;
-  if (strncmp(command, "dtapi sd ", 9) == 0)
-    return configured_timeout_ms > SD_COMMAND_TIMEOUT_MS ?
-           configured_timeout_ms : SD_COMMAND_TIMEOUT_MS;
   if (is_diagnostic_command(command) &&
       configured_timeout_ms > DIAGNOSTIC_COMMAND_TIMEOUT_MS)
     return DIAGNOSTIC_COMMAND_TIMEOUT_MS;
@@ -194,21 +165,6 @@ bool dipstick_command_is_allowed(const char *command)
       return parse_sweep_range(args, count, 2);
     if (count == 2 && strcmp(args[1], "choke") == 0)
       return true;
-    if (count == 3 && strcmp(args[1], "sd") == 0 &&
-        strcmp(args[2], "list") == 0)
-      return true;
-    if (count == 3 && strcmp(args[1], "sd") == 0 &&
-        strcmp(args[2], "info") == 0)
-      return true;
-    if (count == 4 && strcmp(args[1], "sd") == 0 &&
-        strcmp(args[2], "read") == 0 && valid_sd_filename(args[3]))
-      return true;
-    if (count == 3 && strcmp(args[1], "sd") == 0 &&
-        strcmp(args[2], "list") == 0)
-      return true;
-    if (count == 4 && strcmp(args[1], "sd") == 0 &&
-        strcmp(args[2], "read") == 0)
-      return is_sd_filename(args[3]);
     if (count == 3 && strcmp(args[1], "tune") == 0) {
       unsigned long frequency;
       return parse_uint(args[2], &frequency) && frequency >= 50000 &&

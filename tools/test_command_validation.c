@@ -28,12 +28,16 @@ int main(void)
   failures += expect_allowed("dtapi filter 50000 60000 1", false);
   failures += expect_allowed("dtapi choke", true);
   failures += expect_allowed("dtapi choke now", false);
-  failures += expect_allowed("dtapi sd list", true);
-  failures += expect_allowed("dtapi sd info", true);
+  failures += expect_allowed("dtapi sd list", false);
+  failures += expect_allowed("dtapi sd info", false);
+  failures += expect_allowed("dtapi stm32", false);
+  failures += expect_allowed("dtapi stm32 extra", false);
   failures += expect_allowed("dtapi sd info extra", false);
-  failures += expect_allowed("dtapi sd read ESP32.INI", true);
-  failures += expect_allowed("dtapi sd read band-plan_1.txt", true);
-  failures += expect_allowed("dtapi sd read ../secrets.ini", false);
+  failures += expect_allowed("dtapi sd read ESP32.INI", false);
+  failures += expect_allowed("dtapi sd page @ 0", false);
+  failures += expect_allowed("dtapi sd range DIR/file.bin 0 512", false);
+  failures += expect_allowed("dtapi sd upload", false);
+  failures += expect_allowed("dtapi sd upload BEGIN", false);
   failures += expect_allowed("dtapi sd read .", false);
   failures += expect_allowed("dtapi sd write ESP32.INI", false);
   failures += expect_allowed("chart swr 50000 60000 2", false);
@@ -45,8 +49,7 @@ int main(void)
   if (dipstick_command_timeout_ms("dtapi chart swr 50000 60000 2", 5000) != 180000 ||
       dipstick_command_timeout_ms("dtapi choke", 5000) != 180000 ||
       dipstick_command_timeout_ms("dtapi filter 50000 60000 2", 5000) != 180000 ||
-      dipstick_command_timeout_ms("dtapi sd list", 5000) != 30000 ||
-      dipstick_command_timeout_ms("dtapi sd read ESP32.INI", 5000) != 30000 ||
+      dipstick_command_timeout_ms("dtapi sd list", 5000) != 5000 ||
       dipstick_command_timeout_ms("dtapi config", 5000) != 5000 ||
       dipstick_command_timeout_ms("version", 10000) != 5000) {
     fputs("command-specific timeout policy is incorrect\n", stderr);

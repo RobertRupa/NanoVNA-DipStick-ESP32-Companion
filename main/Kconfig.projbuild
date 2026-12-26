@@ -37,7 +37,7 @@ config DIPSTICK_STM32_FLASH_SIZE_KB
     default 0
     help
         Use 0 to validate against the size reported by the STM32 ROM, or set
-        128/256 when the H4's verified flash map differs from that value.
+        128/256 when the NanoVNA-H4's verified flash map differs from that value.
 
 config DIPSTICK_UART_TX_GPIO
     int "ESP32 UART TX GPIO"
@@ -66,7 +66,7 @@ config DIPSTICK_STM32_BOOT0_GPIO
     help
         XIAO ESP32-C3 D1 is GPIO3, C5 D4 is GPIO23, C6 D4 is GPIO22, and
         S3 D4 is GPIO5.
-        The tested H4/XIAO assembly connects this GPIO directly to STM32 BOOT0,
+        The tested NanoVNA-H4/XIAO assembly connects this GPIO directly to STM32 BOOT0,
         without an added series resistor or pull-down.
 
 config DIPSTICK_STM32_NRST_GPIO
@@ -80,7 +80,7 @@ config DIPSTICK_STM32_NRST_GPIO
     help
         XIAO ESP32-C3 D10 is GPIO10, C5 D5 is GPIO24, C6 D5 is GPIO23, and
         S3 D5 is GPIO6.
-        The tested H4/XIAO assembly connects this GPIO directly to STM32 NRST.
+        The tested NanoVNA-H4/XIAO assembly connects this GPIO directly to STM32 NRST.
         Active-low open-drain control is enabled by default.
 
 config DIPSTICK_STM32_NRST_ACTIVE_LOW
@@ -89,7 +89,7 @@ config DIPSTICK_STM32_NRST_ACTIVE_LOW
     help
         Enable for a direct, active-low connection to the STM32 NRST pin. The
         GPIO uses open-drain mode to pull NRST low and releases it high
-        impedance, as used by the tested H4/XIAO assembly.
+        impedance, as used by the tested NanoVNA-H4/XIAO assembly.
 
 config DIPSTICK_COMMAND_TIMEOUT_MS
     int "Maximum wait for a NanoVNA command (ms)"

@@ -172,16 +172,17 @@
         <p id="uartBaudStatus" class="hint" role="status" aria-live="polite">Loading UART settings…</p>
       </details>
       <details id="featureStatusPanel" class="card" aria-labelledby="featureStatusTitle">
-        <summary id="featureStatusTitle">H4 capabilities</summary>
-        <p id="featureStatus" class="hint" role="status" aria-live="polite">Waiting for the STM32 capability list…</p>
-        <p id="featureDiagnostic" class="hint hidden"></p>
-        <button id="serialTest" class="action-button" type="button">Test H4 serial link</button>
-        <pre id="serialTestOutput" class="hidden" aria-live="polite"></pre>
-        <button id="capabilityRetry" class="action-button hidden" type="button">Retry STM32 connection</button>
+        <summary id="featureStatusTitle">NanoVNA-H4 capabilities</summary>
+        <p id="featureStatus" class="hint" role="status" aria-live="polite">Waiting for NanoVNA-H4 capabilities…</p>
+        <div class="actions">
+          <button id="serialTest" class="action-button" type="button">Test serial connection</button>
+          <button id="capabilityRetry" class="action-button" type="button">Refresh NanoVNA-H4 capabilities</button>
+        </div>
+        <p id="serialTestStatus" class="hint" role="status" aria-live="polite"></p>
       </details>
       <details class="card" aria-labelledby="stm32ConsoleTitle">
         <summary id="stm32ConsoleTitle">STM32 serial console preview</summary>
-        <p class="hint">Read-only view of the shared STM32 UART buffer. USB and TCP clients send allow-listed, newline-terminated H4 commands.</p>
+        <p class="hint">Read-only view of the shared STM32 UART buffer. USB and TCP clients send allow-listed, newline-terminated NanoVNA-H4 commands.</p>
         <div class="actions">
           <button id="stm32ConsoleRefresh" class="action-button" type="button">Refresh preview</button>
           <button id="stm32ConsoleClear" type="button">Clear view</button>
@@ -191,26 +192,25 @@
       </details>
       <details class="card" aria-labelledby="stm32FlashTitle">
         <summary id="stm32FlashTitle">STM32 firmware update</summary>
-        <p id="stm32FirmwareInfo" class="hint">STM32 firmware updates require configured BOOT0 and NRST controls.</p>
+        <p id="stm32FirmwareInfo" class="hint">Select an STM32F303 DfuSe .dfu image to upload and flash.</p>
         <div class="actions">
           <label for="stm32FirmwareFile">STM32 application image (.bin or DfuSe .dfu)</label>
-          <input id="stm32FirmwareFile" type="file" accept=".bin,.dfu,application/octet-stream" disabled>
-          <button id="stm32FlashButton" class="action-button" type="button" disabled>Upload and flash STM32 firmware</button>
+          <input id="stm32FirmwareFile" type="file" accept=".bin,.dfu,application/octet-stream">
+          <button id="stm32FlashButton" class="action-button" type="button">Upload and flash STM32 firmware</button>
         </div>
         <p id="stm32FlashStatus" class="hint" role="status" aria-live="polite"></p>
       </details>
-      <details id="stm32Control" class="card hidden" aria-labelledby="stm32ControlTitle">
+      <details id="stm32Control" class="card" aria-labelledby="stm32ControlTitle">
         <summary id="stm32ControlTitle">STM32 controls</summary>
-        <p id="stm32ControlInfo" class="hint">STM32 reset lines are not configured.</p>
         <div class="actions">
           <button id="stm32Bootloader" class="action-button">Reset into STM32 bootloader</button>
-          <button id="stm32Reset" class="action-button">Restart STM32 (H4 application)</button>
+          <button id="stm32Reset" class="action-button">Restart STM32 (NanoVNA-H4 application)</button>
         </div>
       </details>
       <details class="card">
-        <summary>Advanced: raw H4 command</summary>
-        <p class="hint">This restricted shell interface is for diagnostics. Advertised feature controls validate their inputs before sending H4 commands.</p>
-        <label for="command">Allow-listed H4 command</label>
+        <summary>Advanced: raw NanoVNA-H4 command</summary>
+        <p class="hint">This restricted shell interface is for diagnostics. Advertised feature controls validate their inputs before sending NanoVNA-H4 commands.</p>
+        <label for="command">Allow-listed NanoVNA-H4 command</label>
         <input id="command" type="text" value="version" maxlength="63" style="width:100%;box-sizing:border-box">
         <div class="actions"><button id="runCommand" class="action-button">Run command</button><button id="versionCommand">Version</button><button id="frequencyCommand">Frequencies</button></div>
         <pre id="commandOutput" aria-live="polite"></pre>
@@ -226,7 +226,7 @@
           <div class="field"><label for="modeSelect">Operating mode</label><select id="modeSelect"></select></div>
           <div class="field"><label for="points">Sweep points (2–201)</label><input id="points" type="number" min="2" max="201" value="201"></div>
         </div>
-        <p id="bandHint" class="hint">Profiles and limits load from the H4.</p>
+        <p id="bandHint" class="hint">Profiles and limits load from the NanoVNA-H4.</p>
         <div class="row">
           <div class="field"><label for="scanStart">Start frequency, Hz (optional)</label><input id="scanStart" type="number" min="50000" placeholder="Profile minimum"></div>
           <div class="field"><label for="scanStop">Stop frequency, Hz (optional)</label><input id="scanStop" type="number" min="50000" placeholder="Profile maximum"></div>
@@ -283,7 +283,7 @@
           <button id="calAbort" class="action-button" disabled>Abort</button>
           <button id="calRefresh" class="action-button">Refresh status</button>
         </div>
-        <p class="hint">Use the H4 calibration standards on PORT 1: OPEN, then SHORT, then LOAD. Each operation asks for confirmation.</p>
+        <p class="hint">Use the NanoVNA-H4 calibration standards on PORT 1: OPEN, then SHORT, then LOAD. Each operation asks for confirmation.</p>
       </details>
     </template>
 
@@ -325,7 +325,7 @@
     <template id="capability-config">
       <details class="card" aria-labelledby="dipstickConfigTitle">
         <summary id="dipstickConfigTitle">DipStick configuration</summary>
-        <p class="hint">Read and update the H4 settings advertised by its firmware. The H4 validates each value before saving it.</p>
+        <p class="hint">Read and update the NanoVNA-H4 settings advertised by its firmware. The NanoVNA-H4 validates each value before saving it.</p>
         <button id="configRefresh" class="action-button" type="button">Load settings</button>
         <div id="configFields" class="results-table-scroll"></div>
         <p id="configStatus" class="hint" role="status" aria-live="polite"></p>
@@ -353,8 +353,8 @@
 
     <template id="capability-advanced">
       <details class="card" aria-labelledby="advancedToolsTitle">
-        <summary id="advancedToolsTitle">Advanced H4 tools</summary>
-        <p class="hint">Open the chart types and PORT 2 tests advertised by the H4 firmware.</p>
+        <summary id="advancedToolsTitle">Advanced NanoVNA-H4 tools</summary>
+        <p class="hint">Open the chart types and PORT 2 tests advertised by NanoVNA-H4 firmware.</p>
         <div id="advancedActions" class="actions"></div>
         <p id="advancedStatus" class="hint" role="status" aria-live="polite"></p>
         <pre id="advancedOutput" class="hidden" aria-live="polite"></pre>
@@ -457,6 +457,7 @@
     let serialConsoleCursor = 0;
     let serialConsolePollTimer = null;
     let serialConsolePollInFlight = false;
+    let capabilityLoadInFlight = false;
     const DEFAULT_API_TIMEOUT_MS = 15000;
     const CAPABILITY_REQUEST_TIMEOUT_MS = 3000;
     const H4_REQUEST_TIMEOUT_MS = 190000;
@@ -582,24 +583,13 @@
         if (!sessionStorage.getItem('dipstick-username')) byId('username').value = status.default_username;
         byId('changeUsername').value = status.default_username;
       }
-      byId('deviceStatus').textContent = `${status.device} · ${status.target} · ${status.version} · UART ${status.uart_baud} baud`;
-      byId('uartBaud').value = String(status.uart_baud);
-      byId('uartBaudStatus').textContent = `ESP32 UART is currently set to ${status.uart_baud} baud.`;
-      byId('stm32Control').classList.toggle('hidden', status.stm32_control_available !== true);
-      byId('stm32Bootloader').disabled = status.stm32_control_available !== true;
-      byId('stm32Reset').disabled = status.stm32_control_available !== true;
-      byId('stm32FirmwareFile').disabled = status.stm32_control_available !== true;
-      byId('stm32FlashButton').disabled = status.stm32_control_available !== true;
-      byId('stm32FirmwareInfo').textContent = status.stm32_control_available === true
-        ? 'Select an STM32F303 .bin image. The uploader preserves the final 8 KiB and verifies every written block.'
-        : 'STM32 firmware upload requires configured BOOT0 and NRST control GPIOs.';
-      if (status.stm32_control_available === true) {
-        byId('stm32ControlInfo').textContent = `STM32 control enabled · BOOT0 GPIO${status.stm32_boot0_gpio} · NRST driver GPIO${status.stm32_nrst_gpio}`;
-      }
+      byId('deviceStatus').textContent = `${status.device} · ${status.target} · ${status.version}`;
     }
 
     async function loadSerialSettings() {
       const settings = await api('/api/v1/serial/settings');
+      byId('uartBaud').value = String(settings.uart_baud);
+      byId('uartBaudStatus').textContent = 'Choose the ESP32 UART rate that matches the NanoVNA-H4, then apply it.';
       byId('serialUsbEnabled').checked = settings.usb_enabled === true;
       byId('serialTcpEnabled').checked = settings.tcp_enabled === true;
       byId('serialTcpPort').value = String(settings.tcp_port);
@@ -677,7 +667,6 @@
     }
 
     const capabilityPanelFeatures = ['scan', 'tune', 'calibration', 'cable', 'coax', 'results', 'config', 'chart', 'advanced'];
-    const capabilityDiagnostic = 'Check that the NanoVNA-H4 is running the ESP32-enabled DipStick firmware (not the STM32 ROM bootloader); verify UART TX/RX are crossed, both devices share common ground and power, and the configured UART pins and baud rate match.';
 
     function renderCapabilityPanels(source) {
       const container = byId('featurePanels');
@@ -735,26 +724,40 @@
         target.append(button);
       }
       byId('advancedStatus').textContent = actions.length
-        ? `${actions.length} Advanced tool(s) advertised by the H4.`
-        : 'No Advanced tools were listed by the H4 firmware.';
+        ? `${actions.length} Advanced tool(s) advertised by the NanoVNA-H4.`
+        : 'No Advanced tools were listed by the NanoVNA-H4 firmware.';
     }
 
-    function showCapabilitiesError(error, diagnostic) {
+    function showCapabilitiesError(error) {
       renderCapabilityPanels(null);
       byId('featureStatus').textContent = error || 'Could not load NanoVNA-H4 capabilities.';
-      byId('featureDiagnostic').textContent = diagnostic || capabilityDiagnostic;
-      byId('featureDiagnostic').classList.remove('hidden');
-      byId('capabilityRetry').classList.remove('hidden');
-      notice('STM32 features are unavailable.', 'error');
+      notice('NanoVNA-H4 features are unavailable.', 'error');
+    }
+
+    async function testSerialConnection() {
+      byId('serialTestStatus').textContent = 'Testing the NanoVNA-H4 serial connection…';
+      try {
+        const result = await h4Api('/api/v1/command', 'POST', {command: 'version'});
+        if (typeof result.output !== 'string' || !result.output.trim())
+          throw new Error('The NanoVNA-H4 returned no response to the version command.');
+        byId('serialTestStatus').textContent = 'Serial connection test passed; the NanoVNA-H4 responded.';
+        notice('NanoVNA-H4 serial connection test passed.', 'good');
+      } catch (error) {
+        byId('serialTestStatus').textContent = `Serial connection test failed: ${error.message}`;
+        throw error;
+      }
     }
 
     async function loadCapabilities(forceRefresh = false) {
+      if (capabilityLoadInFlight) return;
+      capabilityLoadInFlight = true;
+      byId('capabilityRetry').disabled = true;
+      byId('serialTest').disabled = true;
       capabilities = null;
       renderCapabilityPanels(null);
       byId('featureStatus').textContent = 'Loading available functions from the NanoVNA-H4…';
-      byId('featureDiagnostic').classList.add('hidden');
-      byId('capabilityRetry').classList.add('hidden');
       const started = Date.now();
+      const warnings = [];
       try {
         let result = await api(`/api/v1/capabilities${forceRefresh ? '?refresh=1' : ''}`,
                                'GET', undefined, CAPABILITY_REQUEST_TIMEOUT_MS);
@@ -764,13 +767,11 @@
                              CAPABILITY_REQUEST_TIMEOUT_MS);
         }
         if (result.state !== 'ready') {
-          showCapabilitiesError(result.error || 'Timed out waiting for the STM32 capability list.', result.diagnostic);
+          showCapabilitiesError(result.error || 'Timed out waiting for NanoVNA-H4 capabilities.');
           return;
         }
 
         capabilities = result;
-        const h4Version = (await runFeatureCommand('version').catch(() => ''))
-          .replace(/\s+/g, ' ').trim();
         const panelCount = renderCapabilityPanels(capabilities);
         renderAdvancedActions(capabilities);
         if (capabilities.features.scan === true) {
@@ -785,26 +786,38 @@
         if (capabilities.features.calibration === true) {
           const thisBand = byId('calRange').querySelector('option[value="3"]');
           thisBand.disabled = capabilities.selected.band_id < 0;
-          refreshCalibration().catch(error => {
-            byId('featureStatus').textContent = `Features loaded; calibration status unavailable: ${error.message}`;
-          });
+          try {
+            await refreshCalibration();
+          } catch (error) {
+            warnings.push(`Calibration status unavailable: ${error.message}`);
+          }
         }
         if (capabilities.features.results === true) {
-          refreshSavedResults().catch(error => {
-            byId('featureStatus').textContent = `Features loaded; saved results unavailable: ${error.message}`;
-          });
+          try {
+            await refreshSavedResults();
+          } catch (error) {
+            warnings.push(`Saved results unavailable: ${error.message}`);
+          }
         }
         if (capabilities.features.config === true) {
-          loadDipstickConfig().catch(error => {
-            byId('configStatus').textContent = `Could not load H4 configuration: ${error.message}`;
-          });
+          try {
+            await loadDipstickConfig();
+          } catch (error) {
+            byId('configStatus').textContent = `Could not load NanoVNA-H4 configuration: ${error.message}`;
+          }
         }
-        byId('featureStatus').textContent = panelCount
-          ? `Loaded ${panelCount} function panel(s) advertised by the STM32.`
-          : 'STM32 responded, but did not advertise any supported WebGUI functions.';
-        notice(`Connected to NanoVNA-H4 (firmware ${h4Version || 'version unavailable'}); ${panelCount} advertised feature panel(s) loaded.`, 'good');
+        byId('featureStatus').textContent = (panelCount
+          ? `Loaded ${panelCount} function panel(s) advertised by the NanoVNA-H4.`
+          : 'NanoVNA-H4 responded, but did not advertise any supported WebGUI functions.') +
+          (warnings.length ? ` ${warnings.join(' ')}` : '');
+        notice(`NanoVNA-H4 capabilities loaded; ${panelCount} advertised feature panel(s) available.`,
+               warnings.length ? 'error' : 'good');
       } catch (error) {
         showCapabilitiesError(error.message);
+      } finally {
+        capabilityLoadInFlight = false;
+        byId('capabilityRetry').disabled = false;
+        byId('serialTest').disabled = false;
       }
     }
 
@@ -1145,15 +1158,15 @@
     function h4ProtocolLines(output, expectedHeader) {
       const lines = output.replace(/\r/g, '').split('\n').map(line => line.trim()).filter(Boolean);
       if (lines[0] && lines[0].startsWith('DTAPI/1 ERR '))
-        throw new Error(`H4 rejected the request: ${lines[0].slice(12)}`);
+        throw new Error(`NanoVNA-H4 rejected the request: ${lines[0].slice(12)}`);
       if (lines[0] !== expectedHeader || lines[lines.length - 1] !== 'END')
-        throw new Error('H4 returned an invalid DTAPI response.');
+        throw new Error('NanoVNA-H4 returned an invalid DTAPI response.');
       return lines.slice(1, -1);
     }
 
     function h4Integer(value) {
       const parsed = Number(value);
-      if (!Number.isSafeInteger(parsed)) throw new Error('H4 returned a non-integer value.');
+      if (!Number.isSafeInteger(parsed)) throw new Error('NanoVNA-H4 returned a non-integer value.');
       return parsed;
     }
 
@@ -1166,9 +1179,9 @@
             !['theme', 'brightness', 'screen', 'jog', 'reference', 'region',
               'generator', 'connection', 'serial_speed'].includes(fields[1]) ||
             seen.has(fields[1]))
-          throw new Error('H4 returned an invalid configuration field.');
+          throw new Error('NanoVNA-H4 returned an invalid configuration field.');
         const value = h4Integer(fields[2]);
-        if (value < 0 || value > 0xffffffff) throw new Error('H4 returned an invalid setting value.');
+        if (value < 0 || value > 0xffffffff) throw new Error('NanoVNA-H4 returned an invalid setting value.');
         seen.add(fields[1]);
         entries.push({name: fields[1], value});
       }
@@ -1225,7 +1238,7 @@
       }
       table.append(body);
       target.append(table);
-      byId('configStatus').textContent = `Loaded ${entries.length} H4 setting(s).`;
+      byId('configStatus').textContent = `Loaded ${entries.length} NanoVNA-H4 setting(s).`;
     }
 
     async function loadDipstickConfig() {
@@ -1237,17 +1250,17 @@
       const input = byId(`dipstick-setting-${field}`);
       if (!input || !['theme', 'brightness', 'screen', 'jog', 'reference', 'region',
                       'generator', 'connection', 'serial_speed'].includes(field))
-        throw new Error('Unsupported H4 configuration field.');
+        throw new Error('Unsupported NanoVNA-H4 configuration field.');
       const value = Number(input.value);
       if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff)
         throw new Error('Enter a non-negative integer setting value.');
-      if (!window.confirm(`Save H4 setting ${field} = ${value}? The firmware validates and stores this setting.`)) return;
+      if (!window.confirm(`Save NanoVNA-H4 setting ${field} = ${value}? The firmware validates and stores this setting.`)) return;
       byId('configStatus').textContent = `Saving ${field}…`;
       const entries = parseDipstickConfig(await runFeatureCommand(`dtapi config set ${field} ${value}`));
       if (!entries.some(entry => entry.name === field && entry.value === value))
-        throw new Error('H4 did not confirm the requested configuration value.');
+        throw new Error('NanoVNA-H4 did not confirm the requested configuration value.');
       await loadDipstickConfig();
-      notice(`H4 setting ${field} saved.`, 'good');
+      notice(`NanoVNA-H4 setting ${field} saved.`, 'good');
     }
 
     function readChartRequest() {
@@ -1277,7 +1290,7 @@
           chart.start_hz = h4Integer(fields[5]);
           chart.stop_hz = h4Integer(fields[6]);
           if (pointCount !== request.points || chart.start_hz !== request.start || chart.stop_hz !== request.stop)
-            throw new Error('H4 chart range or point count did not match the request.');
+            throw new Error('NanoVNA-H4 chart range or point count did not match the request.');
           haveState = true;
         } else if (fields[0] === 'A' && fields.length === 8) {
           fields.slice(1).forEach(h4Integer);
@@ -1286,7 +1299,7 @@
           const index = h4Integer(fields[1]);
           const frequency = h4Integer(fields[2]);
           if (index !== chart.points.length || frequency < request.start || frequency > request.stop)
-            throw new Error('H4 chart contains an invalid sample index or frequency.');
+            throw new Error('NanoVNA-H4 chart contains an invalid sample index or frequency.');
           if (request.type === 'loss' && fields.length === 4) {
             chart.points.push({frequency_hz: frequency, loss_db: h4Integer(fields[3]) / 100});
           } else if (request.type !== 'loss' && fields.length === 8) {
@@ -1299,15 +1312,15 @@
               reactance_ohms: h4Integer(fields[7]) / 10
             });
           } else {
-            throw new Error('H4 chart sample has an invalid format.');
+            throw new Error('NanoVNA-H4 chart sample has an invalid format.');
           }
         } else {
-          throw new Error('H4 chart contains an unknown data record.');
+          throw new Error('NanoVNA-H4 chart contains an unknown data record.');
         }
       }
       if (chart.type !== request.type || chart.points.length !== request.points ||
           (request.type === 'loss' ? haveState || haveAnalysis : !haveState || !haveAnalysis))
-        throw new Error('H4 chart response is incomplete or has the wrong type.');
+        throw new Error('NanoVNA-H4 chart response is incomplete or has the wrong type.');
       return chart;
     }
 
@@ -1346,7 +1359,7 @@
         request.type = type;
         byId('chartKind').value = type;
       }
-      byId('chartStatus').textContent = `Running ${request.type} chart on the H4…`;
+      byId('chartStatus').textContent = `Running ${request.type} chart on the NanoVNA-H4…`;
       const output = await runFeatureCommand(`dtapi chart ${request.type} ${request.start} ${request.stop} ${request.points}`);
       const chart = parseDipstickChart(output, request);
       drawAdvancedChart(chart);
@@ -1360,7 +1373,7 @@
       if (action === 'coax') return coax('open');
       if (action === 'filter') return runFilterCheck();
       if (action === 'choke') return runChokeCheck();
-      throw new Error('This Advanced H4 action is not supported by this Companion build.');
+      throw new Error('This Advanced NanoVNA-H4 action is not supported by this Companion build.');
     }
 
     async function runFilterCheck() {
@@ -1372,7 +1385,7 @@
       const samples = records.filter(line => line.startsWith('P,'));
       const fields = filter ? filter.split(',') : [];
       if (fields.length !== 7 || samples.length !== request.points)
-        throw new Error('H4 returned an incomplete Filter Check result.');
+        throw new Error('NanoVNA-H4 returned an incomplete Filter Check result.');
       const numeric = fields.slice(1).map(h4Integer);
       byId('advancedOutput').textContent = `Filter type: ${numeric[0]}\nPeak: ${(numeric[1] / 100).toFixed(2)} dB at ${formatMHz(numeric[2])}\nNotch: ${formatMHz(numeric[3])}\nPass range: ${formatMHz(numeric[4])}–${formatMHz(numeric[5])}\nSamples: ${samples.length}`;
       byId('advancedOutput').classList.remove('hidden');
@@ -1397,7 +1410,7 @@
       const records = h4ProtocolLines(await runFeatureCommand('dtapi choke'), 'DTAPI/1 CHOKE');
       const lines = records.map(line => {
         const fields = line.split(',');
-        if (fields.length !== 6 || fields[0] !== 'P') throw new Error('H4 returned an invalid Choke Check record.');
+        if (fields.length !== 6 || fields[0] !== 'P') throw new Error('NanoVNA-H4 returned an invalid Choke Check record.');
         const valid = h4Integer(fields[3]) !== 0;
         const loss = h4Integer(fields[4]) / 100;
         const impedance = h4Integer(fields[5]);
@@ -1556,7 +1569,7 @@
       }
       if (!data.results.length) {
         const row = document.createElement('tr'), cell = document.createElement('td');
-        cell.colSpan = 6; cell.textContent = 'No saved results on the H4.'; row.append(cell); body.append(row);
+        cell.colSpan = 6; cell.textContent = 'No saved results on the NanoVNA-H4.'; row.append(cell); body.append(row);
       }
     }
 
@@ -1590,7 +1603,7 @@
     }
 
     async function deleteSaved(sequence) {
-      if (!window.confirm(`Delete saved result ${sequence} from H4 flash? This cannot be undone.`)) return;
+      if (!window.confirm(`Delete saved result ${sequence} from NanoVNA-H4 flash? This cannot be undone.`)) return;
       await h4Api(`/api/v1/results?seq=${encodeURIComponent(sequence)}&confirm=true`, 'DELETE');
       selectedSaved.delete(sequence);
       await refreshSavedResults();
@@ -1600,7 +1613,7 @@
     }
 
     async function saveCurrent() {
-      if (!window.confirm('Save the current valid Antenna Check analysis in H4 flash?')) return;
+      if (!window.confirm('Save the current valid Antenna Check analysis in NanoVNA-H4 flash?')) return;
       const result = await h4Api('/api/v1/results', 'POST', {action: 'save', confirm: true});
       await refreshSavedResults();
       notice(`Saved result ${result.sequence}.`, 'good');
@@ -1616,25 +1629,12 @@
 
     async function runCommand(command) {
       const value = command === undefined ? byId('command').value.trim() : command;
-      if (!value) throw new Error('Enter an allow-listed H4 command.');
+      if (!value) throw new Error('Enter an allow-listed NanoVNA-H4 command.');
       const result = await h4Api('/api/v1/command', 'POST', {command: value});
       byId('commandOutput').textContent = result.output;
       notice(`Command completed: ${result.command}`, 'good');
     }
 
-    async function testSerialLink() {
-      const output = byId('serialTestOutput');
-      output.classList.remove('hidden');
-      output.textContent = 'Sending read-only version request over the H4 UART…';
-      try {
-        const result = await h4Api('/api/v1/command', 'POST', {command: 'version'}, 10000);
-        output.textContent = result.output.trim() || 'H4 replied, but returned no version text.';
-        notice('H4 serial link responded.', 'good');
-      } catch (error) {
-        output.textContent = `H4 serial test failed: ${error.message}`;
-        throw error;
-      }
-    }
 
     async function uploadFirmware() {
       const file = byId('firmware').files[0];
@@ -1654,10 +1654,9 @@
     async function changeUartBaud() {
       const baud = Number(byId('uartBaud').value);
       const result = await api('/api/v1/uart/baud', 'POST', {baud});
-      deviceStatus.uart_baud = result.uart_baud;
-      byId('deviceStatus').textContent = `${deviceStatus.device} · ${deviceStatus.target} · ${deviceStatus.version} · UART ${result.uart_baud} baud`;
-      byId('uartBaudStatus').textContent = `ESP32 UART changed to ${result.uart_baud} baud.`;
-      notice(`ESP32 UART set to ${result.uart_baud} baud.`, 'good');
+      byId('uartBaud').value = String(result.uart_baud);
+      byId('uartBaudStatus').textContent = 'ESP32 UART setting changed; make sure it matches the NanoVNA-H4.';
+      notice('ESP32 UART setting updated; ensure that it matches the NanoVNA-H4.', 'good');
       await loadCapabilities(true);
     }
 
@@ -1782,7 +1781,7 @@
         if (!response.ok) throw new Error(payload.error || `STM32 update failed (${response.status})`);
         if (payload.ok !== true || payload.verified !== true || payload.bytes !== image.imageSize)
           throw new Error('STM32 update finished without matching read-back verification.');
-        byId('stm32FlashStatus').textContent = `STM32 firmware read-back verified (${payload.bytes} bytes); H4 application reset requested.`;
+        byId('stm32FlashStatus').textContent = `STM32 firmware read-back verified (${payload.bytes} bytes); NanoVNA-H4 application reset requested.`;
         notice('STM32 firmware upload and verification completed.', 'good');
         await loadCapabilities(true);
       } catch (error) {
@@ -1793,12 +1792,12 @@
 
     async function stm32Action(mode) {
       const bootloader = mode === 'bootloader';
-      const action = bootloader ? 'reset the H4 into the STM32 system-memory bootloader' : 'reset the H4 into its application';
-      if (!window.confirm(`Confirm: ${action}? This will interrupt H4 measurements.`)) return;
+      const action = bootloader ? 'reset the NanoVNA-H4 into the STM32 system-memory bootloader' : 'reset the NanoVNA-H4 into its application';
+      if (!window.confirm(`Confirm: ${action}? This will interrupt NanoVNA-H4 measurements.`)) return;
       await api(`/api/v1/stm32/${mode}`, 'POST', {confirm: true});
       notice(bootloader
-        ? 'H4 entered STM32 system-memory boot mode. Use the firmware update section to upload an image.'
-        : 'H4 application reset requested.', 'good');
+        ? 'NanoVNA-H4 entered STM32 system-memory boot mode. Use the firmware update section to upload an image.'
+        : 'NanoVNA-H4 application reset requested.', 'good');
     }
 
     byId('connectForm').addEventListener('submit', event => { event.preventDefault(); withBusy(login, 'auth'); });
@@ -1828,8 +1827,8 @@
       sessionStorage.setItem('dipstick-default-prompt-dismissed', '1');
       withBusy(connect, 'auth');
     });
-    byId('serialTest').addEventListener('click', () => withBusy(testSerialLink, 'device'));
     byId('capabilityRetry').addEventListener('click', () => withBusy(() => loadCapabilities(true), 'device'));
+    byId('serialTest').addEventListener('click', () => withBusy(testSerialConnection, 'device'));
     byId('featurePanels').addEventListener('change', event => {
       if (event.target.id === 'bandSelect') updateBandHint();
     });

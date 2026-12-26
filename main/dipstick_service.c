@@ -16,7 +16,6 @@
 #define H4_CAL_SLOTS_MAX 7
 #define CAL_RANGE_COUNT 4
 #define H4_LONG_COMMAND_TIMEOUT_MS 180000U
-#define H4_SD_COMMAND_TIMEOUT_MS 30000U
 
 static dipstick_transport_fn service_transport;
 static void *service_context;
@@ -145,6 +144,7 @@ static bool parse_u32(const char *text, uint32_t *value)
   return true;
 }
 
+
 static bool parse_i32(const char *text, int32_t *value)
 {
   if (text == NULL || *text == '\0' || value == NULL)
@@ -196,8 +196,9 @@ static int protocol_start(char **cursor, const char *expected)
       return DIPSTICK_ERR_NOT_FOUND;
     if (strcmp(line + 12, "NO_RESULT") == 0)
       return DIPSTICK_ERR_NO_RESULT;
-    if (strcmp(line + 12, "ARG") == 0 || strcmp(line + 12, "RANGE") == 0 ||
-        strcmp(line + 12, "STATE") == 0)
+    if (strcmp(line + 12, "RANGE") == 0)
+      return DIPSTICK_ERR_RANGE;
+    if (strcmp(line + 12, "ARG") == 0 || strcmp(line + 12, "STATE") == 0)
       return DIPSTICK_ERR_INVALID;
     return DIPSTICK_ERR_PROTOCOL;
   }
@@ -255,8 +256,6 @@ static uint32_t capability_feature_bit(const char *name)
   if (strcmp(name, "loss") == 0) return DIPSTICK_FEATURE_LOSS;
   if (strcmp(name, "filter") == 0) return DIPSTICK_FEATURE_FILTER;
   if (strcmp(name, "choke") == 0) return DIPSTICK_FEATURE_CHOKE;
-  if (strcmp(name, "sd_files") == 0) return DIPSTICK_FEATURE_SD_FILES;
-  if (strcmp(name, "sd_info") == 0) return DIPSTICK_FEATURE_SD_INFO;
   return 0;
 }
 
@@ -283,7 +282,7 @@ static int parse_caps_copy(char *response, dipstick_capabilities_t *caps)
   char *line;
   while ((line = next_line(&cursor)) != NULL) {
     if (is_end(line)) { ended = true; break; }
-    char *fields[16];
+    char *fields[24];
     int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
     if (count < 0)
       return DIPSTICK_ERR_PROTOCOL;
@@ -840,268 +839,8 @@ int dipstick_service_choke(dipstick_choke_result_t *result)
   return status;
 }
 
-bool dipstick_service_sd_filename_valid(const char *name)
-{
-  if (name == NULL || *name == '\0' || strcmp(name, ".") == 0 ||
-      strcmp(name, "..") == 0 ||
-      strlen(name) > DIPSTICK_SD_FILENAME_MAX_LEN)
-    return false;
-  for (const unsigned char *p = (const unsigned char *)name; *p; p++)
-    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
-          (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == '.'))
-      return false;
-  return true;
-}
 
-static int execute_sd_command(const char *command, char **response_out)
-{
-  uint32_t timeout_ms = service_timeout_ms;
-  if (timeout_ms < H4_SD_COMMAND_TIMEOUT_MS)
-    timeout_ms = H4_SD_COMMAND_TIMEOUT_MS;
-  return execute_command_timeout(command, response_out, timeout_ms);
-}
 
-int dipstick_service_sd_list(dipstick_sd_list_t *result)
-{
-  if (result == NULL)
-    return DIPSTICK_ERR_INVALID;
-  memset(result, 0, sizeof(*result));
-  char *response = NULL;
-  int status = execute_sd_command("dtapi sd list", &response);
-  if (status != DIPSTICK_OK)
-    return status;
-
-  char *cursor = response;
-  status = protocol_start(&cursor, "SDFILES");
-  bool ended = false;
-  char *line;
-  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
-    if (is_end(line)) {
-      ended = true;
-      break;
-    }
-    char *fields[4];
-    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
-    uint32_t size;
-    if (count != 3 || strcmp(fields[0], "F") != 0 ||
-        !dipstick_service_sd_filename_valid(fields[1]) ||
-        !parse_u32(fields[2], &size) ||
-        result->count >= DIPSTICK_SD_MAX_FILES) {
-      status = DIPSTICK_ERR_PROTOCOL;
-      break;
-    }
-    for (size_t i = 0; i < result->count; i++) {
-      if (strcmp(result->files[i].name, fields[1]) == 0) {
-        status = DIPSTICK_ERR_PROTOCOL;
-        break;
-      }
-    }
-    if (status != DIPSTICK_OK)
-      break;
-    dipstick_sd_entry_t *entry = &result->files[result->count++];
-    if (!copy_field(entry->name, sizeof(entry->name), fields[1])) {
-      status = DIPSTICK_ERR_PROTOCOL;
-      break;
-    }
-    entry->size = size;
-  }
-  if (status == DIPSTICK_OK &&
-      (!ended || protocol_end(&cursor) != DIPSTICK_OK))
-    status = DIPSTICK_ERR_PROTOCOL;
-  free(response);
-  if (status != DIPSTICK_OK)
-    memset(result, 0, sizeof(*result));
-  return status;
-}
-
-static bool sd_filesystem_valid(const char *filesystem)
-{
-  size_t length = strlen(filesystem);
-  if (length == 0 || length > 16)
-    return false;
-  for (const unsigned char *p = (const unsigned char *)filesystem; *p; p++)
-    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
-          (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == '.'))
-      return false;
-  return true;
-}
-
-int dipstick_service_sd_info(dipstick_sd_info_t *result)
-{
-  if (result == NULL)
-    return DIPSTICK_ERR_INVALID;
-  memset(result, 0, sizeof(*result));
-  char *response = NULL;
-  int status = execute_sd_command("dtapi sd info", &response);
-  if (status != DIPSTICK_OK)
-    return status;
-
-  char *cursor = response;
-  status = protocol_start(&cursor, "SDINFO");
-  bool have_info = false, ended = false;
-  char *line;
-  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
-    if (is_end(line)) {
-      ended = true;
-      break;
-    }
-    char *fields[4];
-    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
-    uint32_t present;
-    if (count != 3 || have_info || strcmp(fields[0], "P") != 0 ||
-        !parse_u32(fields[1], &present) || present > 1 ||
-        !sd_filesystem_valid(fields[2]) ||
-        (present == 0 && strcmp(fields[2], "none") != 0) ||
-        (present == 1 && strcmp(fields[2], "none") == 0)) {
-      status = DIPSTICK_ERR_PROTOCOL;
-      break;
-    }
-    result->present = present != 0;
-    if (!copy_field(result->filesystem, sizeof(result->filesystem), fields[2])) {
-      status = DIPSTICK_ERR_PROTOCOL;
-      break;
-    }
-    have_info = true;
-  }
-  if (status == DIPSTICK_OK &&
-      (!ended || !have_info || protocol_end(&cursor) != DIPSTICK_OK))
-    status = DIPSTICK_ERR_PROTOCOL;
-  free(response);
-  if (status != DIPSTICK_OK)
-    memset(result, 0, sizeof(*result));
-  return status;
-}
-
-typedef struct {
-  uint8_t quartet[4];
-  size_t quartet_length;
-  size_t written;
-  size_t expected;
-  uint8_t *output;
-  size_t capacity;
-  bool finished;
-} sd_base64_decoder_t;
-
-static void secure_clear(void *buffer, size_t length)
-{
-  volatile uint8_t *bytes = buffer;
-  while (length-- > 0)
-    *bytes++ = 0;
-}
-
-static int base64_digit(char ch)
-{
-  if (ch >= 'A' && ch <= 'Z') return ch - 'A';
-  if (ch >= 'a' && ch <= 'z') return ch - 'a' + 26;
-  if (ch >= '0' && ch <= '9') return ch - '0' + 52;
-  if (ch == '+') return 62;
-  if (ch == '/') return 63;
-  if (ch == '=') return 64;
-  return -1;
-}
-
-static bool decode_sd_base64(const char *text, sd_base64_decoder_t *decoder)
-{
-  if (text == NULL || *text == '\0' || decoder == NULL)
-    return false;
-  for (const char *p = text; *p; p++) {
-    int digit = base64_digit(*p);
-    if (digit < 0 || decoder->finished ||
-        (digit == 64 && decoder->quartet_length < 2))
-      return false;
-    decoder->quartet[decoder->quartet_length++] = (uint8_t)digit;
-    if (decoder->quartet_length != 4)
-      continue;
-    uint8_t *q = decoder->quartet;
-    if (q[0] == 64 || q[1] == 64 || (q[2] == 64 && q[3] != 64))
-      return false;
-    size_t produced = q[2] == 64 ? 1 : q[3] == 64 ? 2 : 3;
-    if (decoder->written > decoder->capacity ||
-        produced > decoder->capacity - decoder->written ||
-        decoder->written > decoder->expected ||
-        produced > decoder->expected - decoder->written)
-      return false;
-    decoder->output[decoder->written++] = (uint8_t)((q[0] << 2) | (q[1] >> 4));
-    if (produced > 1)
-      decoder->output[decoder->written++] =
-        (uint8_t)((q[1] << 4) | (q[2] >> 2));
-    if (produced > 2)
-      decoder->output[decoder->written++] =
-        (uint8_t)((q[2] << 6) | q[3]);
-    if (produced < 3)
-      decoder->finished = true;
-    decoder->quartet_length = 0;
-  }
-  return true;
-}
-
-int dipstick_service_sd_read(const char *name, uint8_t *data,
-                             size_t capacity, size_t *length)
-{
-  if (!dipstick_service_sd_filename_valid(name) || data == NULL ||
-      length == NULL)
-    return DIPSTICK_ERR_INVALID;
-  *length = 0;
-  char command[H4_COMMAND_MAX];
-  int command_length = snprintf(command, sizeof(command),
-                                "dtapi sd read %s", name);
-  if (command_length < 0 || (size_t)command_length >= sizeof(command))
-    return DIPSTICK_ERR_INVALID;
-  char *response = NULL;
-  int status = execute_sd_command(command, &response);
-  if (status != DIPSTICK_OK)
-    return status;
-
-  char returned_name[DIPSTICK_SD_FILENAME_MAX_LEN + 1] = {0};
-  char *cursor = response;
-  status = protocol_start(&cursor, "SDFILE");
-  bool have_name = false, have_size = false, ended = false;
-  uint32_t expected_size = 0;
-  sd_base64_decoder_t decoder = {
-    .output = data,
-    .capacity = capacity,
-  };
-  char *line;
-  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
-    if (is_end(line)) {
-      ended = true;
-      break;
-    }
-    char *fields[3];
-    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
-    if (count == 2 && strcmp(fields[0], "N") == 0 && !have_name &&
-        dipstick_service_sd_filename_valid(fields[1]) &&
-        copy_field(returned_name, sizeof(returned_name), fields[1]) &&
-        strcmp(returned_name, name) == 0) {
-      have_name = true;
-    } else if (count == 2 && strcmp(fields[0], "S") == 0 && have_name &&
-               !have_size && parse_u32(fields[1], &expected_size)) {
-      if (expected_size > DIPSTICK_SD_FILE_MAX_BYTES ||
-          expected_size > capacity) {
-        status = DIPSTICK_ERR_OVERFLOW;
-        break;
-      }
-      decoder.expected = expected_size;
-      have_size = true;
-    } else if (count == 2 && strcmp(fields[0], "D") == 0 && have_size &&
-               decode_sd_base64(fields[1], &decoder)) {
-    } else {
-      status = DIPSTICK_ERR_PROTOCOL;
-      break;
-    }
-  }
-  if (status == DIPSTICK_OK &&
-      (!ended || !have_name || !have_size || decoder.quartet_length != 0 ||
-       decoder.written != expected_size || protocol_end(&cursor) != DIPSTICK_OK))
-    status = DIPSTICK_ERR_PROTOCOL;
-  if (status == DIPSTICK_OK)
-    *length = decoder.written;
-  else
-    secure_clear(data, decoder.written);
-  secure_clear(response, H4_RESPONSE_MAX);
-  free(response);
-  return status;
-}
 
 static int parse_calibration(char *response, dipstick_calibration_t *calibration)
 {

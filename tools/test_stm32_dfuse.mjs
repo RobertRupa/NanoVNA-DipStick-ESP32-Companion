@@ -14,7 +14,7 @@ const capabilitiesServerSource = fs.readFileSync(new URL('../main/web_server.c',
 const uartBridgeSource = fs.readFileSync(new URL('../main/uart_bridge.c', import.meta.url), 'utf8');
 assert.match(uartBridgeSource,
              /bool detect_dtapi_end\s*=\s*strncmp\(command, "dtapi ", 6\)\s*==\s*0;[\s\S]*?uart_response_terminator_feed\(&terminator,\s*\(uint8_t\)ch,\s*detect_dtapi_end\)/,
-             'DTAPI replies must complete on their END record even when H4 omits the shell prompt');
+             'DTAPI replies must complete on their END record even when NanoVNA-H4 omits the shell prompt');
 const webRouteTable = capabilitiesServerSource.match(
   /const httpd_uri_t routes\[\] = \{([\s\S]*?)\n  \};/);
 const wikiServerSource = fs.readFileSync(new URL('../main/wiki_server.c', import.meta.url), 'utf8');
@@ -43,39 +43,16 @@ const capabilitiesRefreshTask = capabilitiesServerSource.match(
 assert.ok(capabilitiesRefreshTask, 'the asynchronous capabilities refresh task must exist');
 assert.match(capabilitiesRefreshTask[0],
              /xSemaphoreTake\(h4_operation_lock,\s*pdMS_TO_TICKS\(CAPABILITIES_LOCK_TIMEOUT_MS\)\)/,
-             'capability refresh must stop waiting for a busy H4 operation instead of staying loading forever');
+             'capability refresh must stop waiting for a busy NanoVNA-H4 operation instead of staying loading forever');
 assert.match(capabilitiesServerSource, /cJSON_AddStringToObject\(json, "name", caps->name\)/,
-             'the capabilities API must expose the name advertised by the STM32');
-assert.match(capabilitiesServerSource,
-             /cJSON_AddBoolToObject\(features, "sd_files", \(caps->features & DIPSTICK_FEATURE_SD_FILES\) != 0\)/,
-             'the capabilities API must expose whether H4 advertised SD file access');
-assert.match(capabilitiesServerSource,
-             /cJSON_AddBoolToObject\(features, "sd_info", \(caps->features & DIPSTICK_FEATURE_SD_INFO\) != 0\)/,
-             'the capabilities API must expose whether H4 advertised SD-card metadata');
-assert.match(capabilitiesServerSource,
-             /dipstick_service_sd_info\(&info\)[\s\S]*?"filesystem", info\.filesystem/,
-             'the SD files API must include card presence and filesystem metadata when available');
-const sdFilesHandler = capabilitiesServerSource.match(
-  /static esp_err_t sd_files_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
-assert.ok(sdFilesHandler, 'the authenticated SD information endpoint must exist');
-assert.match(sdFilesHandler[0],
-             /files_supported = h4_sd_files_available\(\)[\s\S]*?info_supported = h4_sd_info_available\(\)[\s\S]*?if \(!files_supported && !info_supported\)/,
-             'SD device information must remain available when file listing is unsupported');
-assert.match(sdFilesHandler[0],
-             /files_supported \? dipstick_service_sd_list\(&list\) : DIPSTICK_OK/,
-             'the API must not issue an SD list command unless sd_files was advertised');
-assert.match(capabilitiesServerSource,
-             /capabilities_state == CAPABILITIES_READY[\s\S]*?startup_capabilities_loaded[\s\S]*?DIPSTICK_FEATURE_SD_FILES/,
-             'SD access must require a successfully loaded capability report advertising sd_files');
+             'the capabilities API must expose the NanoVNA-H4-advertised name');
+assert.doesNotMatch(capabilitiesServerSource, /\/api\/v1\/sd\/|sd_files|sd_info|sd_transfer_v2/,
+                    'the Companion API must not expose SD routes or capability flags');
 const commandHandler = capabilitiesServerSource.match(
   /static esp_err_t command_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
-assert.ok(commandHandler, 'the authenticated H4 command API must exist');
-assert.match(commandHandler[0],
-             /is_sd_access_command[\s\S]*?h4_sd_files_available[\s\S]*?503 Service Unavailable[\s\S]*?uart_bridge_command/,
-             'SD commands must be blocked before UART access unless capabilities confirm support');
-assert.match(commandHandler[0],
-             /is_sd_info_command[\s\S]*?h4_sd_info_available/,
-             'the SD-info command must additionally require its advertised capability');
+assert.ok(commandHandler, 'the authenticated NanoVNA-H4 command API must exist');
+assert.doesNotMatch(commandHandler[0], /sd_files|sd_info|dtapi sd/,
+                    'the command route must not support SD DTAPI operations');
 for (const feature of ['config', 'chart', 'advanced']) {
   assert.match(capabilitiesServerSource, new RegExp(`cJSON_AddBoolToObject\\(features, "${feature}"`),
                `the capabilities API must expose the ${feature} feature`);
@@ -87,7 +64,7 @@ assert.match(inlineScript[1], /source\.advanced[\s\S]*?button\.dataset\.advanced
 assert.match(inlineScript[1], /dtapi config set \$\{field\} \$\{value\}/,
              'the WebGUI must expose validated DipStick configuration updates');
 assert.match(inlineScript[1], /dtapi chart \$\{request\.type\} \$\{request\.start\} \$\{request\.stop\} \$\{request\.points\}/,
-             'the WebGUI must run range-validated H4 chart subcommands');
+             'the WebGUI must run range-validated NanoVNA-H4 chart subcommands');
 assert.match(inlineScript[1], /dtapi filter \$\{request\.start\} \$\{request\.stop\} \$\{request\.points\}/,
              'the WebGUI must invoke Filter Check as a DTAPI subcommand');
 assert.match(inlineScript[1], /runFeatureCommand\('dtapi choke'\)/,
@@ -96,7 +73,7 @@ assert.match(html, /\.results-list:not\(\.dipstick-config-table\)[\s\S]*?nth-chi
              'mobile layout must keep the DipStick configuration editor visible');
 const commandValidation = fs.readFileSync(new URL('../main/command_validation.c', import.meta.url), 'utf8');
 assert.match(commandValidation, /is_config_field[\s\S]*?serial_speed/,
-             'configuration writes must be restricted to known H4 fields');
+             'configuration writes must be restricted to known NanoVNA-H4 fields');
 assert.match(commandValidation, /LONG_COMMAND_TIMEOUT_MS/,
              'long-running chart and Advanced measurements must use the extended command timeout');
 
@@ -133,20 +110,16 @@ assert.ok(serialSettingsIndex >= 0 && serialSettingsEnd === serialSettingsTail.l
           serialSettingsTail.endsWith('</details>'),
           'serial console settings must be the final appContent details panel');
 assert.match(html, /id="stm32ConsolePreview"/,
-             'H4 controls must include the shared STM32 console preview');
-assert.match(html, /id="h4DeviceInfo"[\s\S]*?id="h4Stm32Info"[\s\S]*?id="h4SdInfo"/,
-             'H4 controls must show STM32 and SD-card device information');
-assert.match(inlineScript[1], /function renderH4DeviceInfo\(source, firmwareVersion\)[\s\S]*?source\.protocol[\s\S]*?stm32_control_available/,
-             'device info must include the H4 firmware, DTAPI, UART and STM32 control state');
-assert.match(inlineScript[1], /function renderSdDeviceInfo\(state, files = \[\], totalBytes = 0, detail = '', cardInfo = null, filesSupported = true\)[\s\S]*?Card detected[\s\S]*?Filesystem[\s\S]*?Listed file sizes[\s\S]*?total card capacity and free space are not exposed/i,
-             'SD info must show H4-reported card presence and filesystem without claiming unavailable capacity');
-assert.match(inlineScript[1], /const sdInfoAvailable = capabilities\.features\.sd_info === true[\s\S]*?if \(sdFilesAvailable \|\| sdInfoAvailable\)/,
-             'the WebGUI must query card info even when the H4 does not support file listing');
-assert.match(inlineScript[1], /byId\('h4DeviceInfoRefresh'\)\.addEventListener\('click',[\s\S]*?loadCapabilities\(true\)/,
-             'device info refresh must reload H4 capabilities and read-only information');
-assert.match(inlineScript[1], /function showCapabilitiesError\([\s\S]*?byId\('sdCardPanel'\)\.classList\.add\('hidden'\)/,
-             'stale SD card files must be hidden if the H4 capabilities refresh fails');
-assert.match(inlineScript[1], /\/api\/v1\/serial\/settings[\s\S]*?tcp_auth_required/,
+             'NanoVNA-H4 controls must include the shared STM32 console preview');
+assert.ok(!html.includes('id="h4DeviceInfo"') && !html.includes('id="h4Stm32Info"'),
+          'WebGUI must not include NanoVNA-H4/STM32 identity panels');
+assert.doesNotMatch(inlineScript[1], /renderH4DeviceInfo|stm32_info|DTAPI protocol|H4 UART link/,
+                    'WebGUI must not fetch or render NanoVNA-H4 protocol and STM32 identity data');
+assert.doesNotMatch(capabilitiesServerSource, /\/api\/v1\/stm32\/info|stm32_info/,
+                    'Companion must not expose the info-only STM32 capability endpoint');
+assert.match(html, /id="stm32FlashButton"/,
+             'removing diagnostic panels must preserve STM32 firmware flashing controls');
+assert.match(inlineScript[1], /\/api\/v1\/serial\/settings[\s\S]*?uart_baud/,
              'the WebGUI must load and save all serial console settings');
 assert.match(inlineScript[1], /\/api\/v1\/serial\/console\?after=/,
              'the console preview must poll the cursor-based buffer API');
@@ -166,7 +139,7 @@ assert.match(flashSizeKconfig, /config DIPSTICK_STM32_FLASH_SIZE_KB[\s\S]*?range
              'STM32 flash-size override must support auto-detection by default');
 const flashSizeDefaults = fs.readFileSync(new URL('../sdkconfig.defaults', import.meta.url), 'utf8');
 assert.match(flashSizeDefaults, /^CONFIG_DIPSTICK_STM32_FLASH_SIZE_KB=256$/m,
-             'the confirmed test H4 must use its 256 KiB flash map');
+             'the confirmed test NanoVNA-H4 must use its 256 KiB flash map');
 assert.match(bootloader, /CONFIG_DIPSTICK_STM32_FLASH_SIZE_KB/,
              'STM32 flash validation must support a configured flash-size override');
 assert.match(bootloader, /configured flash size.*%u KiB/i,
@@ -240,7 +213,7 @@ assert.equal(boot0LowAfterRelease, -1,
 
 const kconfig = fs.readFileSync(new URL('../main/Kconfig.projbuild', import.meta.url), 'utf8');
 assert.match(kconfig, /config DIPSTICK_UART_BAUD[\s\S]*?default 115200/,
-             'fresh configurations must default the H4 UART to 115200 baud');
+             'fresh configurations must default the NanoVNA-H4 UART to 115200 baud');
 assert.match(kconfig, /config DIPSTICK_STM32_NRST_ACTIVE_LOW[\s\S]*?default y/,
              'fresh configurations must default direct STM32 NRST wiring to active-low');
 assert.match(kconfig, /config DIPSTICK_STM32_NRST_GPIO[\s\S]*?default 24 if IDF_TARGET_ESP32C5/,
@@ -266,6 +239,9 @@ const programFirmware = updateTask[0].indexOf('stm32_bootloader_program(');
 assert.ok(enterBootloader >= 0 && configureBootloaderUart > enterBootloader &&
           programFirmware > configureBootloaderUart,
           'STM32 must enter ROM before the host switches UART mode and starts programming');
+assert.match(html,
+             /id="stm32FirmwareInfo" class="hint">Select an STM32F303 \.bin or DfuSe \.dfu image/,
+             'the enabled STM32 firmware hint must advertise both supported image formats');
 
 const parserStart = html.indexOf('    function dfuSeCrc32(');
 const parserEnd = html.indexOf('    async function uploadStm32Firmware(', parserStart);
@@ -332,17 +308,17 @@ function createDfuSe(elements) {
   return image;
 }
 
-const app = Buffer.alloc(16, 0xff);
+const app = Buffer.alloc(145408, 0xff);
 app.writeUInt32LE(0x20000100, 0);
 app.writeUInt32LE(0x08000009, 4);
-const resource = Buffer.from('H4 resource segment');
+const resource = Buffer.alloc(21900, 0x5a);
 const dfu = createDfuSe([
   {address: 0x08000000, data: app},
   {address: 0x08028000, data: resource}
 ]);
 
 const parsed = context.parseDfuSeImage(new Uint8Array(dfu));
-assert.equal(parsed.totalSize, app.length + resource.length);
+assert.equal(parsed.totalSize, 167308);
 assert.deepEqual(Array.from(parsed.segments, segment => [segment.address, segment.size]), [
   [0x08000000, app.length],
   [0x08028000, resource.length]

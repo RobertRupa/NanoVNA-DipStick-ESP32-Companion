@@ -165,6 +165,7 @@ static esp_err_t uart_bridge_execute(const char *command, char *response,
   return ESP_ERR_TIMEOUT;
 }
 
+
 static void uart_worker_task(void *context)
 {
   (void)context;
@@ -384,9 +385,11 @@ esp_err_t uart_bridge_raw_read(uint8_t *data, size_t length,
       return ESP_ERR_TIMEOUT;
     }
     uint32_t remaining_ms = (uint32_t)((remaining_us + 999) / 1000);
+    TickType_t wait_ticks = pdMS_TO_TICKS(remaining_ms);
+    if (wait_ticks == 0)
+      wait_ticks = 1;
     int count = uart_read_bytes(VNA_UART_PORT, data + received,
-                                length - received,
-                                pdMS_TO_TICKS(remaining_ms));
+                                length - received, wait_ticks);
     if (count < 0)
       return ESP_FAIL;
     received += (size_t)count;
@@ -439,6 +442,7 @@ esp_err_t uart_bridge_console_command(const char *command, char *response,
   vSemaphoreDelete(request.completed);
   return result;
 }
+
 
 esp_err_t uart_bridge_status_command(const char *command,
                                      uint32_t timeout_ms)

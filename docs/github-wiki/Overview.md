@@ -23,7 +23,7 @@ The ESP32 firmware source, release builds, and browser installer live in the
 
 The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards.
 It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF
-wiki, and a UART bridge to the NanoVNA-H4; the H4 performs the RF measurements,
+wiki, and a UART bridge to the NanoVNA-H4; the NanoVNA-H4 performs the RF measurements,
 and the available measurement tools depend on its firmware capabilities. See
 [Companion features and operation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/wiki/topics/dipstick/sections/companion.html)
 for compatibility, setup, available tools, security notes, and measurement
@@ -51,9 +51,9 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
 - Connects to the NanoVNA-H4 over configurable UART pins. The WebGUI provides
   capability-driven band and mode selection; single- and multi-band scans;
   charts and tuning; calibration; Cable Check and Coax Test; saved-result
-  comparison; and advanced H4 tools.
+  comparison; and advanced NanoVNA-H4 tools.
 - Supports STM32F303 boot-mode, reset, and firmware-management operations when
-  its control GPIOs are configured. The H4 firmware also provides a persistent
+  its control GPIOs are configured. The NanoVNA-H4 firmware also provides a persistent
   **Enable ESP32 module** setting.
 - Includes an offline RF wiki at `/wiki/`, with topic navigation, local search,
   illustrations, and a theme inherited from the WebGUI. Its content is embedded
@@ -62,16 +62,16 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
   PSRAM, UART, and partition details. Resource bars show CPU clock relative to
   the chip maximum, heap usage, and each partition's share of flash capacity;
   they do not represent instantaneous CPU load or firmware bytes used.
-- Sends Wi-Fi, serial-activity, Bluetooth, and WebGUI-IP status to the H4 as a
+- Sends Wi-Fi, serial-activity, Bluetooth, and WebGUI-IP status to the NanoVNA-H4 as a
   `dtapi status` command when reported values change. The Companion implements
-  the sender only; H4 firmware needs a matching receiver to display it. See
+  the sender only; NanoVNA-H4 firmware needs a matching receiver to display it. See
   [the status protocol specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
 
-**NanoVNA-H4 firmware prerequisite:** H4 operation requires a NanoVNA-H4
+**NanoVNA-H4 firmware prerequisite:** NanoVNA-H4 operation requires firmware
 firmware build containing the changes in
 [HamRadioDude/NanoVNA-DipStick PR #443](https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443),
 in addition to the ESP32 Companion firmware. The Companion ESP32 image does not
-replace or update the H4 firmware.
+replace or update the NanoVNA-H4 firmware.
 
 **Default WebGUI credentials:** username `dipstick`, password `dipstick`.
 These are separate from the Wi-Fi setup access point password, which also
@@ -92,7 +92,7 @@ The following are planned and are not implemented in the current firmware:
 ## WebGUI screenshots
 
 The following captures cover the login page, Settings, the main control view,
-and the available measurement and H4 panels. Some values are examples and vary
+and the available measurement and NanoVNA-H4 panels. Some values are examples and vary
 with the connected board and NanoVNA-H4; the Board info capture shows an
 ESP32-C5. Analysis charts are empty until a scan or measurement is run.
 
@@ -113,7 +113,7 @@ version.
 
 ### NanoVNA-H4 controls and measurements
 
-![Main DipStick control view with band selection and the available measurement and H4 panels](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/webgui-dipstick-controls.png)
+![Main DipStick control view with band selection and the available measurement and NanoVNA-H4 panels](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/webgui-dipstick-controls.png)
 
 ![Band profile, ITU region, operating mode, sweep range, and multi-scan controls](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/live-webgui/band-region-mode.png)
 
@@ -129,11 +129,11 @@ version.
 
 ![Coax Test controls for open-end and short-end measurements](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/live-webgui/coax-test.png)
 
-![Saved Results table when no H4 results have been saved](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/live-webgui/saved-results.png)
+![Saved Results table when no NanoVNA-H4 results have been saved](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/live-webgui/saved-results.png)
 
 ![DipStick chart selector, frequency range, point count, and empty chart area](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/webgui-dipstick-charts.png)
 
-![Advanced H4 tools advertised by the connected H4 firmware](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/webgui-advanced-h4-tools.png)
+![Advanced NanoVNA-H4 tools advertised by the connected NanoVNA-H4 firmware](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/webgui-advanced-h4-tools.png)
 
 ![DipStick configuration panel showing the temporary response that another NanoVNA operation is in progress](https://raw.githubusercontent.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/main/docs/screenshots/webgui-dipstick-configuration.png)
 

@@ -21,7 +21,7 @@ ESP32 OTA, and STM32 boot/reset controls when configured.
 The authenticated **Settings** panel groups four device areas:
 
 - **Board info** reports the chip, firmware, uptime, reset reason, heap, PSRAM,
-  UART, and flash partitions. Its CPU bar represents clock frequency relative
+  and flash partitions. Its CPU bar represents clock frequency relative
   to the chip's rated maximum, not workload; the heap bar shows heap usage and
   each partition bar shows its share of flash capacity.
 - **Wi-Fi** scans for nearby router networks, connects to a selected or manually
@@ -117,32 +117,31 @@ per line (for example `http://localhost:3000`), with no wildcard or path. A
 browser request with a non-listed `Origin` is rejected with `403`; an empty list
 rejects all browser Origins. Native clients that omit `Origin` may still
 connect with the Bearer key. The key is required regardless of Origin. The
-service serializes MCP and REST H4 operations through the same operation lock.
+service serializes MCP and REST NanoVNA-H4 operations through the same operation lock.
 
-`tools/list` is restricted to features reported by the connected H4 firmware.
+`tools/list` is restricted to features reported by the connected NanoVNA-H4 firmware.
 If the initial list contains only `get_device_capabilities`, call that tool and
-then request `tools/list` again. Tool availability can also change when H4
+then request `tools/list` again. Tool availability can also change when NanoVNA-H4
 firmware/capabilities change. All schemas reject extra arguments and validate
-values before issuing an H4 operation:
+values before issuing a NanoVNA-H4 operation:
 
 | Tool | Input and behavior |
 | --- | --- |
-| `get_device_capabilities` | `{}`. Reads device identity, selected band/mode, calibration state, feature flags, advertised bands/regions/modes, and advanced action IDs. |
+| `get_device_capabilities` | `{}`. Reads selected band/mode, calibration state, feature flags, advertised bands/regions/modes, and advanced action IDs. |
 | `scan` | Required `band_id`, `region_id`, `mode_id` from the capability response; optional `points` 2–201 (default 201); optional paired `start_hz`/`stop_hz` integer frequencies from 50 kHz to 3 GHz inside the band's limits. Selects and measures; does not save. |
 | `tune` | Required `frequency_hz`, integer Hz in 50 kHz–3 GHz. Performs a one-frequency measurement. |
 | `calibration` | `action` is `status`, `begin`, `open`, `short`, `load`, or `abort`. `begin` requires `range` 0–3; every state-changing action requires `confirm:true`. Connect the OPEN, SHORT, or LOAD standard to PORT 1 when requested; calibration changes device state and calibration data. |
 | `cable_check` | `{}`. Measures the connected cable and returns delay in ps, loss in dB, frequency in Hz, and the 12-point result. It does not save. |
 | `coax_test` | `action` is `open` or `short`; keep the same cable and fixture for both measurements. Returns impedance, delay, and loss measurements; it does not save. |
-| `saved_results` | `action` is `list`, `get`, `compare`, `save`, or `delete`; IDs are 1–65535. `get` needs `sequence`; `compare` needs two distinct IDs; `delete` needs `sequence`. `save` and `delete` require `confirm:true`; saving writes a current valid analysis to H4 storage and deleting removes the selected stored result. |
-| `get_h4_configuration` | `{}`. Reads supported H4 configuration fields and their unsigned integer values. |
-| `set_h4_configuration` | `field` is one of `theme`, `brightness`, `screen`, `jog`, `reference`, `region`, `generator`, `connection`, or `serial_speed`; `value` is an unsigned 32-bit integer; `confirm:true` is required. H4 validates/persists the setting; the server reads it back to verify. |
-| `sd_files` | Only when H4 advertises SD-file support. `action:"list"` takes no filename; `action:"read"` requires a 1–48 character basename using ASCII letters, digits, `.`, `_`, or `-` (not `.` or `..`). Read-only, but may expose file contents. |
-| `run_advanced` | The `action` enum is built from actions advertised by H4: chart actions `swr`, `smith`, `rx`, `loss`, plus `filter` and/or `choke` when supported. Chart actions and `filter` need `start_hz`, `stop_hz` (integer Hz, 50 kHz–3 GHz) and `points` (2–201); `choke` takes only `action`. Runs a validated measurement and returns H4 text; it does not save. |
+| `saved_results` | `action` is `list`, `get`, `compare`, `save`, or `delete`; IDs are 1–65535. `get` needs `sequence`; `compare` needs two distinct IDs; `delete` needs `sequence`. `save` and `delete` require `confirm:true`; saving writes a current valid analysis to NanoVNA-H4 storage and deleting removes the selected stored result. |
+| `get_h4_configuration` | `{}`. Reads supported NanoVNA-H4 configuration fields and their unsigned integer values. |
+| `set_h4_configuration` | `field` is one of `theme`, `brightness`, `screen`, `jog`, `reference`, `region`, `generator`, `connection`, or `serial_speed`; `value` is an unsigned 32-bit integer; `confirm:true` is required. NanoVNA-H4 validates/persists the setting; the server reads it back to verify. |
+| `run_advanced` | The `action` enum is built from actions advertised by NanoVNA-H4: chart actions `swr`, `smith`, `rx`, `loss`, plus `filter` and/or `choke` when supported. Chart actions and `filter` need `start_hz`, `stop_hz` (integer Hz, 50 kHz–3 GHz) and `points` (2–201); `choke` takes only `action`. Runs a validated measurement and returns NanoVNA-H4 text; it does not save. |
 
 The MCP catalog intentionally has no unrestricted UART/terminal tool and no
 STM32 reset, bootloader, or firmware-update tools. Invalid Origin, missing or
-incorrect key, malformed requests, invalid tool arguments, missing H4
-capabilities, UART contention, and H4 errors are rejected without executing an
+incorrect key, malformed requests, invalid tool arguments, missing NanoVNA-H4
+capabilities, UART contention, and NanoVNA-H4 errors are rejected without executing an
 unavailable operation. No OAuth login is implied by the Bearer header.
 
 ## REST API reference
@@ -154,7 +153,7 @@ route exchanges the username/password for a random token; `/api/v1/status`
 remains public and reports whether default WebGUI credentials are still
 active, including the default username.
 
-At startup the ESP32 queries the H4 over UART for its `DTAPI/1 CAPS` response
+At startup the ESP32 queries the NanoVNA-H4 over UART for its `DTAPI/1 CAPS` response
 before starting the HTTP server. The authenticated capabilities endpoint uses
 the latest successful response, and the WebGUI builds its selectors and feature
 panels from the reported bands, modes, regions, and supported functions.
@@ -163,18 +162,16 @@ panels from the reported bands, modes, regions, and supported functions.
 
 | Method and route | Purpose and body/query |
 | --- | --- |
-| `GET /api/v1/status` | Public ESP target/version and UART settings; reports default-credential state (and its username) and STM32-control availability. |
+| `GET /api/v1/status` | Public ESP target/version and default-credential state (and its username). |
 | `POST /api/v1/auth/login` | Public login: `{"username":"dipstick","password":"dipstick"}` returns a session Bearer token. |
 | `POST /api/v1/auth/credentials` | Authenticated update: `{"username":"newname","password":"newpassword"}`; requires 1–32 allowed login characters and an 8–63 character printable-ASCII password. Returns a replacement session token. |
 | `GET /api/v1/wifi/status` | Authenticated Wi-Fi state, saved SSID, DHCP IP and hostname; never returns a password. |
 | `GET /api/v1/wifi/scan` | Authenticated scan of up to 20 visible networks, strongest duplicate SSID first; returns SSID, RSSI and security type only. Available while the setup AP is active; scan results are not saved. |
 | `POST /api/v1/wifi/connect` | Authenticated router setup: `{"ssid":"Home Wi-Fi","password":"router-secret"}`. Saves credentials only after connection and mDNS succeed; returns the next URL and DHCP IP. An empty password is allowed for open networks. |
 | `POST /api/v1/wifi/forget` | Authenticated removal: `{"confirm":true}` clears saved router credentials and returns to the setup AP after the response. |
-| `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Optional `"persist":true` saves it across restarts. Configure the H4 to match. |
-| `GET /api/v1/capabilities` | H4 band profiles and frequency limits, modes, ITU regions, current selection, calibration state, and supported feature flags, including `loss`, `filter`, `choke`, `sd_files`, and `sd_info`. |
-| `GET /api/v1/sd/files` | Lists files when the H4 advertises `sd_files`; when it advertises only `sd_info`, returns card metadata with `files_supported:false` and an empty file list. |
-| `POST /api/v1/sd/read` | `{"name":"ESP32.INI"}` downloads a safe-named file as `application/octet-stream`; files over 4096 bytes are rejected. |
-| `POST /api/v1/sd/import` | `{"confirm":true}` reads and validates `ESP32.INI`, then applies Wi-Fi credentials and/or a persistent UART baud rate. The response never includes credentials. |
+| `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Optional `"persist":true` saves it across restarts. Configure the NanoVNA-H4 to match. |
+| `GET /api/v1/serial/settings` | Returns serial console settings and the current UART baud setting for the Settings control. |
+| `GET /api/v1/capabilities` | NanoVNA-H4 bands, modes, regions, current selection, calibration state, and supported RF features. |
 | `POST /api/v1/scan` | Single scan: `{"band_id":5,"region_id":2,"mode_id":0,"points":201}`. Optional `start_hz` and `stop_hz` must be supplied together and stay inside the selected band. |
 | `POST /api/v1/scan` | Multi-scan: `{"band_ids":[0,1,2],"region_id":2,"mode_id":0,"points":51}`. Up to 10 band IDs; at most 51 points per band. |
 | `POST /api/v1/tune` | `{"frequency_hz":14200000}` returns SWR and R/X at the requested frequency. |
@@ -188,9 +185,9 @@ panels from the reported bands, modes, regions, and supported functions.
 | `GET /api/v1/results` | Lists saved results. `?seq=7` fetches one result and its SWR curve; `?compare=7&with=8` fetches two curves for comparison. |
 | `POST /api/v1/results` | `{"action":"save","confirm":true}` saves the current valid analysis. The WebGUI asks before writing. |
 | `DELETE /api/v1/results?seq=7&confirm=true` | Deletes the result with sequence 7. The WebGUI asks before deleting. |
-| `POST /api/v1/command` | Advanced raw shell endpoint; accepts `{"command":"version"}` and returns the H4 text response. The command grammar is strictly allow-listed; quick read-only diagnostics have a 5-second transport timeout, while longer operations use the configured limit. |
+| `POST /api/v1/command` | Advanced raw shell endpoint; accepts `{"command":"version"}` and returns the NanoVNA-H4 text response. The command grammar is strictly allow-listed; quick read-only diagnostics have a 5-second transport timeout, while longer operations use the configured limit. |
 | `POST /api/v1/stm32/bootloader` | `{"confirm":true}` selects STM32 system-memory boot mode by setting BOOT0 and pulsing NRST. Use the firmware endpoint below to transfer an image. |
-| `POST /api/v1/stm32/reset` | `{"confirm":true}` resets the STM32 with BOOT0 low so the H4 flash application starts. |
+| `POST /api/v1/stm32/reset` | `{"confirm":true}` resets the STM32 with BOOT0 low so the NanoVNA-H4 flash application starts. |
 | `POST /api/v1/stm32/firmware` | Raw application `.bin` body (`application/octet-stream`) or a sparse `H4FW` segment envelope (`X-STM32-Image-Format: sparse-v1`), plus `X-Confirm-STM32-Update: true`. Authenticated; requires the BOOT0/NRST GPIO controls and a supported STM32F303 ROM bootloader. |
 | `POST /api/v1/ota` | Raw ESP32 `.bin` image body; validates and reboots into the new image. |
 | `GET /api/v1/mcp/settings` | WebGUI-session-authenticated MCP state, endpoint, exact allowed Origins, and a boolean `key_configured`; never returns the Bearer key. |
@@ -198,7 +195,7 @@ panels from the reported bands, modes, regions, and supported functions.
 | `POST /api/v1/mcp/key` | WebGUI-session-authenticated key generation/rotation; empty body, returns the new key once with `Cache-Control: no-store`. |
 
 The server validates band IDs, region/mode IDs, frequencies, scan point
-counts, action names, and result sequence IDs before building H4 commands.
+counts, action names, and result sequence IDs before building NanoVNA-H4 commands.
 Errors use JSON and appropriate HTTP status codes (including `400` for invalid
 input, `409` when there is no current analysis to save, and `504` for UART
 timeouts). Raw `scan` is limited to output mask 7; the restricted `dtapi`
@@ -206,14 +203,14 @@ command family exposes the same typed operations for diagnostics.
 
 #### DipDesk DTAPI measurement contract
 
-The three DipDesk endpoints use the authenticated, serialized H4 operation
+The three DipDesk endpoints use the authenticated, serialized NanoVNA-H4 operation
 queue and allow up to 180 seconds for a measurement. The ESP32 validates every
 response before returning JSON: sample counts and zero-based indices must match
 the request, frequencies must be strictly increasing and remain in range, and
-each response must terminate with `END` and no trailing data. The H4 should
+each response must terminate with `END` and no trailing data. The NanoVNA-H4 should
 advertise `loss`, `filter`, and `choke` in its `DTAPI/1 CAPS` feature list.
 
-The H4 command and response records expected by the ESP32 are:
+The NanoVNA-H4 command and response records expected by the ESP32 are:
 
 - `dtapi chart loss <start_hz> <stop_hz> <points>` returns `DTAPI/1 LOSS`,
   `T,loss`, then `P,<index>,<frequency_hz>,<loss_db_x100>` records and `END`.
@@ -228,64 +225,9 @@ The H4 command and response records expected by the ESP32 are:
 
 All frequency and index fields are unsigned decimal integers; dB values are
 signed decimal hundredths. The filter type and impedance are decimal integers.
-Malformed, truncated, out-of-order, or extra records are reported as an H4
+Malformed, truncated, out-of-order, or extra records are reported as a NanoVNA-H4
 protocol error instead of being presented as measurement data.
 
-#### H4 SD-card DTAPI contract
-
-The SD file-list/read routes are authenticated and available only when the H4
-advertises `sd_files`. The list route is also available for card metadata when
-the H4 advertises `sd_info`, even if it does not support file listing. The
-routes use the serialized H4 operation queue and allow at least 30 seconds for
-each SD operation. File names are restricted to 1–48 ASCII letters,
-digits, periods, underscores, or hyphens; directory separators and `.`/`..`
-are rejected. The listing is limited to 32 entries. Downloads are limited to
-4096 bytes and are not cached by the browser or ESP32 response.
-
-The H4 commands and responses are:
-
-- `dtapi sd list` returns `DTAPI/1 SDFILES`, zero or more
-  `F,<filename>,<size_bytes>` records, and `END`.
-- When `sd_info` is advertised, `dtapi sd info` returns `DTAPI/1 SDINFO`, one
-  `P,<present>,<filesystem>` record, and `END`. `<present>` is `0` or `1`; for
-  an absent card `<filesystem>` is `none`, otherwise it is the filesystem name
-  (for example `FAT32`). The WebGUI shows the reported card presence and
-  filesystem. Older H4 firmware without `sd_info` continues to provide file
-  listings, but card presence and filesystem type are shown as not reported.
-- `dtapi sd read <filename>` returns `DTAPI/1 SDFILE`, `N,<filename>`,
-  `S,<size_bytes>`, one or more `D,<base64_chunk>` records for non-empty files,
-  and `END`. Chunks are concatenated before Base64 decoding. The decoded byte
-  count must exactly match `S`; padding is allowed only at the end. Empty files
-  have no `D` record. No trailing records are accepted.
-
-`ESP32.INI` is a UTF-8/ASCII-compatible, 1024-byte maximum file with this
-supported subset (comments begin with `#` or `;`):
-
-```ini
-[wifi]
-ssid=Home Wi-Fi
-password=router-secret
-
-[serial]
-uart_baud=115200
-```
-
-The `[wifi]` section is optional, but `ssid` and `password` must appear
-together; an empty password selects an open network. The `[serial]` section is
-optional; `uart_baud` accepts 9600, 19200, 38400, 57600, or 115200. Unknown,
-duplicate, malformed, or invalid fields reject the entire file before changes
-are applied. Wi-Fi credentials are stored through the normal Wi-Fi connection
-flow and are never included in the import response. A baud value is saved in
-ESP32 NVS and changes the UART immediately; configure the H4 to the same rate.
-If the Wi-Fi connection fails after the baud change, the ESP32 restores the
-previous baud. These routes do not change the WebGUI login or access-point
-password.
-
-When feature discovery fails, expand **NanoVNA-H4 controls** and use **Test H4
-serial link** to send the read-only `version` command independently of the
-capabilities parser. A timeout means no valid shell response arrived; verify
-the H4 is in `Serial` mode, uses 38400 baud, and has crossed TX/RX plus common
-ground to the ESP32.
 
 ### Request examples
 
@@ -342,10 +284,10 @@ curl -H "Authorization: Bearer ${TOKEN}" \
   http://192.168.4.1/api/v1/stm32/bootloader
 ```
 
-Use the same request body with `/api/v1/stm32/reset` to return the H4 to its
+Use the same request body with `/api/v1/stm32/reset` to return the NanoVNA-H4 to its
 flash application. Both requests reset the STM32 and interrupt measurements.
 
-To upload an H4 application image, use the WebGUI confirmation or send the raw
+To upload a NanoVNA-H4 application image, use the WebGUI confirmation or send the raw
 `.bin` image with the additional explicit confirmation header:
 
 ```sh

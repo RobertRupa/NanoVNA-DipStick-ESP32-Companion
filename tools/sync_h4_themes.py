@@ -68,7 +68,7 @@ def parse_themes(source):
 
 def _validated_theme(name, rgb_values):
     if not isinstance(name, str) or not THEME_NAME_RE.fullmatch(name):
-        raise ValueError(f"unsupported H4 theme name: {name!r}")
+        raise ValueError(f"unsupported NanoVNA-H4 theme name: {name!r}")
     if len(rgb_values) != len(THEME_FIELDS):
         raise ValueError(
             f"theme {name!r} has {len(rgb_values)} colors; "
@@ -87,19 +87,19 @@ def _validated_theme(name, rgb_values):
 def parse_fallback_themes(path):
     fallback = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(fallback, list) or not fallback:
-        raise ValueError("local H4 theme snapshot must be a non-empty list")
+        raise ValueError("local NanoVNA-H4 theme snapshot must be a non-empty list")
 
     themes = []
     for theme in fallback:
         if not isinstance(theme, dict) or set(theme) != {"name", "colors"}:
-            raise ValueError("local H4 theme snapshot has an invalid theme entry")
+            raise ValueError("local NanoVNA-H4 theme snapshot has an invalid theme entry")
         colors = theme["colors"]
         if not isinstance(colors, dict) or set(colors) != set(THEME_FIELDS):
-            raise ValueError(f"local H4 theme {theme.get('name')!r} has invalid colors")
+            raise ValueError(f"local NanoVNA-H4 theme {theme.get('name')!r} has invalid colors")
 
         rgb_values = [colors[field] for field in THEME_FIELDS]
         if any(not isinstance(rgb, list) or len(rgb) != 3 for rgb in rgb_values):
-            raise ValueError(f"local H4 theme {theme.get('name')!r} has invalid RGB values")
+            raise ValueError(f"local NanoVNA-H4 theme {theme.get('name')!r} has invalid RGB values")
         themes.append(_validated_theme(theme["name"], rgb_values))
 
     return themes
@@ -176,7 +176,7 @@ def load_themes():
     except (http.client.HTTPException, OSError, urllib.error.URLError) as error:
         themes = parse_fallback_themes(FALLBACK_THEMES_PATH)
         print(
-            f"Upstream H4 theme download unavailable ({error}); "
+            f"Upstream NanoVNA-H4 theme download unavailable ({error}); "
             "using local fallback snapshot.",
             file=sys.stderr,
         )
@@ -199,7 +199,7 @@ def write_if_changed(output_path, content):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Sync the current upstream H4 LCD themes."
+        description="Sync the current upstream NanoVNA-H4 LCD themes."
     )
     parser.add_argument("--template", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -210,11 +210,11 @@ def main(argv=None):
         template = args.template.read_text(encoding="utf-8")
         changed = write_if_changed(args.output, render_template(template, themes))
     except (OSError, UnicodeError, ValueError, urllib.error.URLError) as error:
-        print(f"H4 theme sync failed: {error}", file=sys.stderr)
+        print(f"NanoVNA-H4 theme sync failed: {error}", file=sys.stderr)
         return 1
 
     status = "updated" if changed else "already current"
-    print(f"WebGUI H4 themes {status} ({len(themes)} themes from {source}).")
+    print(f"WebGUI NanoVNA-H4 themes {status} ({len(themes)} themes from {source}).")
     return 0
 
 

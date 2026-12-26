@@ -32,11 +32,11 @@ The project documentation is split into focused pages. Start with the overview, 
 
 ## Hardware connection and serial
 
-- [H4 connection, wiring and serial](H4-Connection-and-Wiring)
+- [NanoVNA-H4 connection, wiring and serial](H4-Connection-and-Wiring)
   - [STM32 reset, boot and ESP32 module control](H4-Connection-and-Wiring#nanovna-h4-stm32-reset-boot-and-esp32-module-control)
   - [TCP Serial console](H4-Connection-and-Wiring#tcp-serial-console)
   - [Tested NanoVNA-H4 and XIAO wiring](H4-Connection-and-Wiring#tested-wiring-nanovna-h4-and-xiao-esp32-c3c5c6)
-  - [H4 UART connection](H4-Connection-and-Wiring#h4-uart-connection)
+  - [NanoVNA-H4 UART connection](H4-Connection-and-Wiring#nanovna-h4-uart-connection)
 
 ## WebGUI and API
 

@@ -99,12 +99,12 @@ idf.py menuconfig
 idf.py build
 ```
 
-The build downloads the latest H4 LCD theme palette from the original
+The build downloads the latest NanoVNA-H4 LCD theme palette from the original
 [NanoVNA-DipStick repository](https://github.com/HamRadioDude/NanoVNA-DipStick)
 and uses it for the WebGUI theme selector and colors. If upstream cannot be
 reached, it uses the checked-in snapshot in `tools/h4_themes_fallback.json` so
 the build can continue offline; malformed upstream data still stops the build.
-The snapshot may lag behind upstream until it is refreshed. H4 screens are
+The snapshot may lag behind upstream until it is refreshed. NanoVNA-H4 screens are
 drawn by firmware code rather than separate per-theme image assets.
 
 Repeat with `esp32c5`, `esp32c6`, or `esp32s3` to build those variants. These are
@@ -119,7 +119,7 @@ password also falls back to `dipstick`. Change the AP password separately in
 **NanoVNA DipStick Companion** if you want to secure the AP with a non-default
 key. The XIAO defaults are:
 
-| Board / IDF target | UART RX (H4 TX) | UART TX (H4 RX) | STM32 BOOT0 | STM32 NRST GPIO |
+| Board / IDF target | UART RX (NanoVNA-H4 TX) | UART TX (NanoVNA-H4 RX) | STM32 BOOT0 | STM32 NRST GPIO |
 | --- | --- | --- | --- | --- |
 | XIAO ESP32-C3 / `esp32c3` | D2 / GPIO4 | D3 / GPIO5 | D1 / GPIO3 | D10 / GPIO10 |
 | XIAO ESP32-C5 / `esp32c5` | D9 / GPIO9 | D10 / GPIO10 | D4 / GPIO23 | D5 / GPIO24 |
@@ -151,7 +151,7 @@ version used by local builds and CI supports that target.
 
 1. **Verify the hardware.** Record the board's flash capacity, PSRAM presence,
    PSRAM bus mode and speed, USB/serial behavior, and the manufacturer pinout.
-   Identify GPIOs for H4 UART TX/RX and optional STM32 BOOT0/NRST control; check
+   Identify GPIOs for NanoVNA-H4 UART TX/RX and optional STM32 BOOT0/NRST control; check
    voltage levels, boot-strapping pins, and conflicts with USB or other board
    functions. Do not infer GPIO numbers from another board that uses the same
    XIAO pad labels.
@@ -183,7 +183,7 @@ version used by local builds and CI supports that target.
    Verify the generated `sdkconfig` and `CMakeCache.txt` identify the requested
    target, flash size, and partition profile. Parse the generated partition
    table and confirm both OTA slots and the application image fit. The build
-   also synchronizes the H4 theme, using the checked-in fallback snapshot if
+   also synchronizes the NanoVNA-H4 theme, using the checked-in fallback snapshot if
    upstream is unreachable. Test serial, WebGUI/API, and boot behavior on the
    actual board before marking its wiring or features as supported; do not
    flash it unless installation was explicitly requested.

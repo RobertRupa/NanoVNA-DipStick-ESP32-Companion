@@ -27,7 +27,6 @@ typedef enum {
   MCP_TOOL_SAVED_RESULTS,
   MCP_TOOL_GET_CONFIGURATION,
   MCP_TOOL_SET_CONFIGURATION,
-  MCP_TOOL_SD_FILES,
   MCP_TOOL_RUN_ADVANCED,
 } mcp_tool_id_t;
 
@@ -43,72 +42,65 @@ static const mcp_tool_definition_t tool_definitions[] = {
   {
     MCP_TOOL_GET_CAPABILITIES,
     "get_device_capabilities",
-    "Query the connected NanoVNA-H4/DipStick firmware for its current identity, selected band/mode, calibration state, supported features, bands, regions, modes, and advertised advanced actions. This performs one read-only H4 capabilities query over UART. If this is the first H4 query since boot, call tools/list again afterward to see the newly available feature tools.",
+    "Query the connected NanoVNA-H4/DipStick firmware for its selected band/mode, calibration state, supported features, bands, regions, modes, and advertised advanced actions. This performs one read-only NanoVNA-H4 capabilities query over UART. If this is the first NanoVNA-H4 query since boot, call tools/list again afterward to see the newly available feature tools.",
     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
     0,
   },
   {
     MCP_TOOL_SCAN,
     "scan",
-    "Select an advertised band, region, and mode, then run one H4 sweep. Frequencies are integer Hz (50 kHz–3 GHz); points are 2–201. Optional start_hz and stop_hz must be supplied together and must stay within the selected band's advertised limits. This changes the H4 selection and performs a measurement; it does not save a result.",
+    "Select an advertised band, region, and mode, then run one NanoVNA-H4 sweep. Frequencies are integer Hz (50 kHz–3 GHz); points are 2–201. Optional start_hz and stop_hz must be supplied together and must stay within the selected band's advertised limits. This changes the NanoVNA-H4 selection and performs a measurement; it does not save a result.",
     "{\"type\":\"object\",\"properties\":{\"band_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":31,\"description\":\"Band ID from get_device_capabilities.\"},\"region_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3,\"description\":\"Advertised ITU region ID.\"},\"mode_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":7,\"description\":\"Advertised measurement mode ID.\"},\"points\":{\"type\":\"integer\",\"minimum\":2,\"maximum\":201,\"default\":201},\"start_hz\":{\"type\":\"integer\",\"minimum\":50000,\"maximum\":3000000000},\"stop_hz\":{\"type\":\"integer\",\"minimum\":50001,\"maximum\":3000000000}},\"required\":[\"band_id\",\"region_id\",\"mode_id\"],\"additionalProperties\":false}",
     DIPSTICK_FEATURE_SCAN,
   },
   {
     MCP_TOOL_TUNE,
     "tune",
-    "Measure the H4 response at one frequency. frequency_hz is integer Hz from 50 kHz through 3 GHz. This performs a measurement and changes the active H4 frequency; it does not save a result.",
+    "Measure the NanoVNA-H4 response at one frequency. frequency_hz is integer Hz from 50 kHz through 3 GHz. This performs a measurement and changes the active NanoVNA-H4 frequency; it does not save a result.",
     "{\"type\":\"object\",\"properties\":{\"frequency_hz\":{\"type\":\"integer\",\"minimum\":50000,\"maximum\":3000000000,\"description\":\"Frequency in Hz.\"}},\"required\":[\"frequency_hz\"],\"additionalProperties\":false}",
     DIPSTICK_FEATURE_TUNE,
   },
   {
     MCP_TOOL_CALIBRATION,
     "calibration",
-    "Read or operate the H4 calibration workflow. Actions are status, begin, open, short, load, or abort. begin requires range 0–3; open/short/load require the corresponding standard connected to PORT 1 and advance calibration state. Set confirm=true for every action other than status. Calibration changes device state and calibration data; use status to verify completion.",
+    "Read or operate the NanoVNA-H4 calibration workflow. Actions are status, begin, open, short, load, or abort. begin requires range 0–3; open/short/load require the corresponding standard connected to PORT 1 and advance calibration state. Set confirm=true for every action other than status. Calibration changes device state and calibration data; use status to verify completion.",
     "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"status\",\"begin\",\"open\",\"short\",\"load\",\"abort\"]},\"range\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":3,\"description\":\"Required only for begin.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"Must be true for begin/open/short/load/abort.\"}},\"required\":[\"action\"],\"additionalProperties\":false}",
     DIPSTICK_FEATURE_CALIBRATION,
   },
   {
     MCP_TOOL_CABLE_CHECK,
     "cable_check",
-    "Run the H4 Cable Check measurement on the attached cable. Connect the cable and keep the measurement setup stable. Returns delay in ps, loss in dB, frequency in Hz, and 12 measurement points. This performs a measurement and does not save a result.",
+    "Run the NanoVNA-H4 Cable Check measurement on the attached cable. Connect the cable and keep the measurement setup stable. Returns delay in ps, loss in dB, frequency in Hz, and 12 measurement points. This performs a measurement and does not save a result.",
     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
     DIPSTICK_FEATURE_CABLE,
   },
   {
     MCP_TOOL_COAX_TEST,
     "coax_test",
-    "Run the H4 Coax Test with the far end of the cable open or shorted as specified by action. Take both measurements on the same cable and fixture to estimate impedance, delay, and loss. This performs a measurement and does not save a result.",
+    "Run the NanoVNA-H4 Coax Test with the far end of the cable open or shorted as specified by action. Take both measurements on the same cable and fixture to estimate impedance, delay, and loss. This performs a measurement and does not save a result.",
     "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"open\",\"short\"]}},\"required\":[\"action\"],\"additionalProperties\":false}",
     DIPSTICK_FEATURE_COAX,
   },
   {
     MCP_TOOL_SAVED_RESULTS,
     "saved_results",
-    "List, read, compare, save, or delete H4 saved sweeps. Sequence IDs are 1–65535. list returns metadata; get returns one SWR curve; compare returns two curves. save and delete require confirm=true and persistently modify H4 result storage; a save requires a current analysis and delete removes the selected stored sequence.",
+    "List, read, compare, save, or delete NanoVNA-H4 saved sweeps. Sequence IDs are 1–65535. list returns metadata; get returns one SWR curve; compare returns two curves. save and delete require confirm=true and persistently modify NanoVNA-H4 result storage; a save requires a current analysis and delete removes the selected stored sequence.",
     "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"list\",\"get\",\"compare\",\"save\",\"delete\"]},\"sequence\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"other_sequence\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"confirm\":{\"type\":\"boolean\",\"description\":\"Must be true for save and delete.\"}},\"required\":[\"action\"],\"additionalProperties\":false}",
     DIPSTICK_FEATURE_RESULTS,
   },
   {
     MCP_TOOL_GET_CONFIGURATION,
     "get_h4_configuration",
-    "Read the H4 configuration fields advertised by its firmware. Values are unsigned integers; returned field names are restricted to the supported DipStick settings. This is read-only.",
+    "Read the NanoVNA-H4 configuration fields advertised by its firmware. Values are unsigned integers; returned field names are restricted to the supported DipStick settings. This is read-only.",
     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
     DIPSTICK_FEATURE_CONFIG,
   },
   {
     MCP_TOOL_SET_CONFIGURATION,
     "set_h4_configuration",
-    "Update one H4 setting exposed by its firmware. field must be an advertised supported field and value an integer from 0 through 4294967295; the H4 validates the value and persists it. Requires confirm=true. This changes persistent device configuration; use get_h4_configuration to verify the result.",
+    "Update one NanoVNA-H4 setting exposed by its firmware. field must be an advertised supported field and value an integer from 0 through 4294967295; the NanoVNA-H4 validates the value and persists it. Requires confirm=true. This changes persistent device configuration; use get_h4_configuration to verify the result.",
     "{\"type\":\"object\",\"properties\":{\"field\":{\"type\":\"string\",\"enum\":[\"theme\",\"brightness\",\"screen\",\"jog\",\"reference\",\"region\",\"generator\",\"connection\",\"serial_speed\"]},\"value\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295},\"confirm\":{\"type\":\"boolean\",\"const\":true}},\"required\":[\"field\",\"value\",\"confirm\"],\"additionalProperties\":false}",
     DIPSTICK_FEATURE_CONFIG,
-  },
-  {
-    MCP_TOOL_SD_FILES,
-    "sd_files",
-    "List H4 SD-card files or read one named file. action=list takes no filename; action=read requires a basename of 1–48 ASCII letters, digits, dot, underscore, or hyphen (not . or ..). This is read-only and can expose file contents; only use it on a trusted device and network. Output is the raw DTAPI/1 text returned by H4.",
-    "{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\",\"enum\":[\"list\",\"read\"]},\"filename\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":48,\"pattern\":\"^[A-Za-z0-9._-]+$\"}},\"required\":[\"action\"],\"additionalProperties\":false}",
-    DIPSTICK_FEATURE_SD_FILES,
   },
 };
 
@@ -323,7 +315,7 @@ static bool add_tool(cJSON *tools, const mcp_tool_definition_t *definition,
   }
   const char *description = definition->description;
   if (definition->id == MCP_TOOL_RUN_ADVANCED)
-    description = "Run only an advanced action advertised by the connected H4 firmware. Chart actions (swr, smith, rx, loss) and Filter Check require start_hz, stop_hz, and points (Hz, 50 kHz–3 GHz, 2–201 points); Choke Check takes only action. H4 validates each allow-listed command; response output is the raw DTAPI/1 text. Measurements do not save results.";
+    description = "Run only an advanced action advertised by the connected NanoVNA-H4 firmware. Chart actions (swr, smith, rx, loss) and Filter Check require start_hz, stop_hz, and points (Hz, 50 kHz–3 GHz, 2–201 points); Choke Check takes only action. NanoVNA-H4 validates each allow-listed command; response output is the raw DTAPI/1 text. Measurements do not save results.";
   bool ok = add_string(tool, "name", definition->name) &&
             add_string(tool, "description", description) &&
             cJSON_AddItemToObject(tool, "inputSchema", schema);
@@ -501,19 +493,34 @@ static cJSON *tool_error(const char *message)
 static const char *service_error_text(int status)
 {
   switch (status) {
-    case DIPSTICK_ERR_INVALID: return "H4 rejected the request or value.";
+    case DIPSTICK_ERR_INVALID: return "NanoVNA-H4 rejected the request or value.";
+    case DIPSTICK_ERR_RANGE: return "The NanoVNA-H4 request exceeds a supported range.";
     case DIPSTICK_ERR_TIMEOUT: return "NanoVNA-H4 UART operation timed out.";
-    case DIPSTICK_ERR_NOT_FOUND: return "The requested saved result was not found.";
+    case DIPSTICK_ERR_NOT_FOUND: return "The requested NanoVNA-H4 item was not found.";
     case DIPSTICK_ERR_NO_RESULT: return "There is no current analysis to save.";
-    case DIPSTICK_ERR_OVERFLOW: return "The H4 response exceeded the available buffer.";
-    case DIPSTICK_ERR_PROTOCOL: return "H4 returned a malformed or unsupported response.";
+    case DIPSTICK_ERR_OVERFLOW: return "The NanoVNA-H4 response exceeded the available buffer.";
+    case DIPSTICK_ERR_PROTOCOL: return "NanoVNA-H4 returned a malformed or unsupported response.";
     default: return "NanoVNA-H4 UART transport failed.";
   }
 }
 
-static bool h4_response_rejected(const char *response)
+static int h4_response_status(const char *response)
 {
-  return response != NULL && strncmp(response, "DTAPI/1 ERR", 11U) == 0;
+  if (response == NULL || strncmp(response, "DTAPI/1 ERR ", 12U) != 0)
+    return DIPSTICK_OK;
+  size_t length = strcspn(response, "\r\n");
+  const char *code = response + 12;
+  size_t code_length = length >= 12 ? length - 12 : 0;
+  if (code_length == 5 && memcmp(code, "RANGE", 5) == 0)
+    return DIPSTICK_ERR_RANGE;
+  if (code_length == 9 && memcmp(code, "NOT_FOUND", 9) == 0)
+    return DIPSTICK_ERR_NOT_FOUND;
+  if (code_length == 9 && memcmp(code, "NO_RESULT", 9) == 0)
+    return DIPSTICK_ERR_NO_RESULT;
+  if ((code_length == 3 && memcmp(code, "ARG", 3) == 0) ||
+      (code_length == 5 && memcmp(code, "STATE", 5) == 0))
+    return DIPSTICK_ERR_INVALID;
+  return DIPSTICK_ERR_PROTOCOL;
 }
 
 static bool add_capabilities(cJSON *payload,
@@ -530,7 +537,6 @@ static bool add_capabilities(cJSON *payload,
       advanced == NULL || selected == NULL || calibration == NULL)
     goto error;
   if (!add_string(payload, "name", capabilities->name) ||
-      !add_string(payload, "protocol", "DTAPI/1") ||
       !add_number(selected, "band_id", capabilities->band_id) ||
       !add_number(selected, "region_id", capabilities->region_id) ||
       !add_number(selected, "mode_id", capabilities->mode_id) ||
@@ -590,7 +596,6 @@ static bool add_capabilities(cJSON *payload,
     {"cable", DIPSTICK_FEATURE_CABLE}, {"coax", DIPSTICK_FEATURE_COAX},
     {"results", DIPSTICK_FEATURE_RESULTS}, {"config", DIPSTICK_FEATURE_CONFIG},
     {"chart", DIPSTICK_FEATURE_CHART}, {"advanced", DIPSTICK_FEATURE_ADVANCED},
-    {"sd_files", DIPSTICK_FEATURE_SD_FILES},
   };
   for (size_t i = 0; i < sizeof(feature_names) / sizeof(feature_names[0]); i++) {
     if (cJSON_AddBoolToObject(features, feature_names[i].name,
@@ -740,21 +745,6 @@ static bool config_field_supported(const char *field)
   return false;
 }
 
-static bool sd_filename_valid(const char *filename)
-{
-  size_t length = strlen(filename);
-  if (length == 0 || length > 48 || strcmp(filename, ".") == 0 ||
-      strcmp(filename, "..") == 0)
-    return false;
-  for (const char *current = filename; *current; current++) {
-    if (!((*current >= 'a' && *current <= 'z') ||
-          (*current >= 'A' && *current <= 'Z') ||
-          (*current >= '0' && *current <= '9') || *current == '.' ||
-          *current == '_' || *current == '-'))
-      return false;
-  }
-  return true;
-}
 
 static bool add_configuration(cJSON *payload, const char *response,
                                const char *match_field, uint32_t match_value,
@@ -886,8 +876,6 @@ static bool tool_arguments_valid(const mcp_tool_definition_t *tool,
     "action", "sequence", "other_sequence", "confirm"
   };
   static const char *const set_fields[] = {"field", "value", "confirm"};
-  static const char *const sd_actions[] = {"list", "read"};
-  static const char *const sd_fields[] = {"action", "filename"};
   static const char *const set_field_names[] = {
     "theme", "brightness", "screen", "jog", "reference", "region",
     "generator", "connection", "serial_speed"
@@ -948,7 +936,7 @@ static bool tool_arguments_valid(const mcp_tool_definition_t *tool,
         if (selected_band == NULL || !have_region || !have_mode ||
             (present_start &&
              (start < selected_band->low_hz || stop > selected_band->high_hz))) {
-          *message = "band_id, region_id, mode_id, or frequency range is not advertised by H4";
+          *message = "band_id, region_id, mode_id, or frequency range is not advertised by NanoVNA-H4";
           return false;
         }
       }
@@ -1059,21 +1047,6 @@ static bool tool_arguments_valid(const mcp_tool_definition_t *tool,
       }
       return true;
     }
-    case MCP_TOOL_SD_FILES: {
-      const cJSON *filename = cJSON_GetObjectItemCaseSensitive(arguments,
-                                                                "filename");
-      if (!only_fields(arguments, sd_fields,
-                       sizeof(sd_fields) / sizeof(sd_fields[0])) ||
-          !get_enum(arguments, "action", sd_actions, 2, true, &action, NULL) ||
-          (strcmp(action, "list") == 0 && filename != NULL) ||
-          (strcmp(action, "read") == 0 &&
-           (!cJSON_IsString(filename) || filename->valuestring == NULL ||
-            !sd_filename_valid(filename->valuestring)))) {
-        *message = "SD action must be list without filename or read with a safe 1–48 character basename";
-        return false;
-      }
-      return true;
-    }
     case MCP_TOOL_RUN_ADVANCED: {
       uint32_t start = 0, stop = 0, points = 0;
       bool have_start, have_stop, have_points;
@@ -1123,7 +1096,7 @@ static cJSON *execute_tool(const mcp_tool_definition_t *tool,
       dipstick_capabilities_t *current = malloc(sizeof(*current));
       if (current == NULL) {
         cJSON_Delete(payload);
-        return tool_error("Not enough memory to query H4 capabilities.");
+        return tool_error("Not enough memory to query NanoVNA-H4 capabilities.");
       }
       status = dipstick_service_capabilities_timeout(
           current, MCP_H4_CAPABILITIES_TIMEOUT_MS);
@@ -1326,34 +1299,6 @@ static cJSON *execute_tool(const mcp_tool_definition_t *tool,
       free(response);
       break;
     }
-    case MCP_TOOL_SD_FILES: {
-      const char *action;
-      static const char *const actions[] = {"list", "read"};
-      get_enum(arguments, "action", actions, 2, true, &action, NULL);
-      const cJSON *filename = cJSON_GetObjectItemCaseSensitive(arguments,
-                                                                "filename");
-      char command[96];
-      if (strcmp(action, "list") == 0)
-        snprintf(command, sizeof(command), "dtapi sd list");
-      else
-        snprintf(command, sizeof(command), "dtapi sd read %s",
-                 filename->valuestring);
-      char *response = malloc(MCP_H4_RESPONSE_SIZE);
-      if (response == NULL) {
-        status = DIPSTICK_ERR_OVERFLOW;
-        break;
-      }
-      status = dipstick_service_command(command, response,
-                                        MCP_H4_RESPONSE_SIZE);
-      if (status == DIPSTICK_OK && h4_response_rejected(response))
-        status = DIPSTICK_ERR_INVALID;
-      if (status == DIPSTICK_OK &&
-          (!add_string(payload, "action", action) ||
-           !add_string(payload, "output", response)))
-        status = DIPSTICK_ERR_OVERFLOW;
-      free(response);
-      break;
-    }
     case MCP_TOOL_SET_CONFIGURATION: {
       const char *field;
       uint32_t value;
@@ -1437,8 +1382,8 @@ static cJSON *execute_tool(const mcp_tool_definition_t *tool,
       }
       status = dipstick_service_command(command, response,
                                         MCP_H4_RESPONSE_SIZE);
-      if (status == DIPSTICK_OK && h4_response_rejected(response))
-        status = DIPSTICK_ERR_INVALID;
+      if (status == DIPSTICK_OK)
+        status = h4_response_status(response);
       if (status == DIPSTICK_OK &&
           (!add_string(payload, "action", action) ||
            !add_string(payload, "output", response)))
@@ -1509,7 +1454,7 @@ static cJSON *call_tool(const cJSON *params,
   if (!tool_has_cached_feature(tool, arguments,
                                have_capabilities ? &capabilities : NULL)) {
     cJSON_Delete(empty_arguments);
-    return tool_error("H4 capabilities are not loaded or do not advertise this feature. Call get_device_capabilities first; unavailable H4 functions are not sent over UART.");
+    return tool_error("NanoVNA-H4 capabilities are not loaded or do not advertise this feature. Call get_device_capabilities first; unavailable NanoVNA-H4 functions are not sent over UART.");
   }
   if (backend == NULL || backend->try_h4_lock == NULL ||
       backend->unlock_h4 == NULL ||
@@ -1590,7 +1535,7 @@ static cJSON *initialize_result(const cJSON *params, int *error_code,
     goto error;
   server_capabilities = NULL;
   if (!add_string(result, "instructions",
-                  "Use get_device_capabilities to read current H4 capabilities. Tool availability reflects the capabilities last reported by H4; measurement and configuration tools use typed arguments and never expose an unrestricted UART command."))
+                  "Use get_device_capabilities to read current NanoVNA-H4 capabilities. Tool availability reflects the capabilities last reported by NanoVNA-H4; measurement and configuration tools use typed arguments and never expose an unrestricted UART command."))
     goto error;
   return result;
 

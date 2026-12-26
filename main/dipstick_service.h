@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+
 #define DIPSTICK_MAX_BANDS 32
 #define DIPSTICK_MAX_MODES 8
 #define DIPSTICK_MAX_REGIONS 3
@@ -13,9 +14,6 @@
 #define DIPSTICK_MAX_SAVED 16
 #define DIPSTICK_MAX_RESULT_CURVE 201
 #define DIPSTICK_MAX_CHOKE_BANDS 32
-#define DIPSTICK_SD_MAX_FILES 32
-#define DIPSTICK_SD_FILENAME_MAX_LEN 48
-#define DIPSTICK_SD_FILE_MAX_BYTES 4096
 
 enum {
   DIPSTICK_FEATURE_SCAN = 1U << 0,
@@ -30,10 +28,8 @@ enum {
   DIPSTICK_FEATURE_LOSS = 1U << 9,
   DIPSTICK_FEATURE_FILTER = 1U << 10,
   DIPSTICK_FEATURE_CHOKE = 1U << 11,
-  DIPSTICK_FEATURE_SD_FILES = 1U << 12,
-  DIPSTICK_FEATURE_SD_INFO = 1U << 13,
   DIPSTICK_FEATURE_LEGACY = (1U << 6) - 1,
-  DIPSTICK_FEATURE_ALL = (1U << 14) - 1,
+  DIPSTICK_FEATURE_ALL = (1U << 12) - 1,
 };
 
 enum {
@@ -45,6 +41,7 @@ enum {
   DIPSTICK_ERR_NOT_FOUND = -5,
   DIPSTICK_ERR_OVERFLOW = -6,
   DIPSTICK_ERR_NO_RESULT = -7,
+  DIPSTICK_ERR_RANGE = -8,
 };
 
 typedef int (*dipstick_transport_fn)(void *context, const char *command,
@@ -163,20 +160,7 @@ typedef struct {
   dipstick_choke_band_t bands[DIPSTICK_MAX_CHOKE_BANDS];
 } dipstick_choke_result_t;
 
-typedef struct {
-  char name[DIPSTICK_SD_FILENAME_MAX_LEN + 1];
-  uint32_t size;
-} dipstick_sd_entry_t;
 
-typedef struct {
-  size_t count;
-  dipstick_sd_entry_t files[DIPSTICK_SD_MAX_FILES];
-} dipstick_sd_list_t;
-
-typedef struct {
-  bool present;
-  char filesystem[17];
-} dipstick_sd_info_t;
 
 typedef struct {
   uint16_t flags;
@@ -230,11 +214,6 @@ int dipstick_service_filter(uint32_t start_hz, uint32_t stop_hz,
                             uint16_t points,
                             dipstick_filter_result_t *result);
 int dipstick_service_choke(dipstick_choke_result_t *result);
-int dipstick_service_sd_list(dipstick_sd_list_t *result);
-int dipstick_service_sd_info(dipstick_sd_info_t *result);
-int dipstick_service_sd_read(const char *name, uint8_t *data,
-                             size_t capacity, size_t *length);
-bool dipstick_service_sd_filename_valid(const char *name);
 int dipstick_service_calibration(const char *action, int range,
                                  dipstick_calibration_t *calibration);
 int dipstick_service_cable(dipstick_cable_result_t *result);

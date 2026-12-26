@@ -28,7 +28,7 @@ execute_process(
   ERROR_VARIABLE H4_THEME_SYNC_ERROR
 )
 if(NOT H4_THEME_SYNC_RESULT EQUAL 0)
-  message(FATAL_ERROR "Unable to sync current H4 LCD themes: ${H4_THEME_SYNC_ERROR}")
+  message(FATAL_ERROR "Unable to sync current NanoVNA-H4 LCD themes: ${H4_THEME_SYNC_ERROR}")
 endif()
 
 execute_process(
@@ -44,7 +44,7 @@ endif()
 include("${WIKI_GENERATED_DIR}/wiki_assets.cmake")
 
 idf_component_register(
-  SRCS "main.c" "auth.c" "battery_monitor.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_sd_config.c" "dipstick_service.c" "h4_status_protocol.c" "h4_status_reporter.c" "mcp_server.c" "mcp_settings.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "uart_response_terminator.c" "web_server.c" "wiki_server.c" "wifi_config.c" "wifi_manager.c" "xiao_c5_user_led.c" "${WIKI_ASSET_SOURCE}"
+  SRCS "main.c" "auth.c" "battery_monitor.c" "captive_dns.c" "captive_http_policy.c" "captive_portal.c" "command_validation.c" "dipstick_service.c" "h4_status_protocol.c" "h4_status_reporter.c" "mcp_server.c" "mcp_settings.c" "serial_console.c" "serial_console_protocol.c" "serial_console_settings.c" "stm32_bootloader.c" "stm32_control.c" "uart_bridge.c" "uart_console_ring_buffer.c" "uart_response_terminator.c" "web_server.c" "wiki_server.c" "wifi_config.c" "wifi_manager.c" "xiao_c5_user_led.c" "${WIKI_ASSET_SOURCE}"
   INCLUDE_DIRS "."
   EMBED_TXTFILES "${H4_THEME_WEBGUI}" "${CMAKE_CURRENT_LIST_DIR}/dipdesk.html" ${WIKI_ASSET_EMBED_FILES}
   PRIV_REQUIRES espressif__cjson

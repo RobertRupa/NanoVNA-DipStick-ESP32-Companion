@@ -20,7 +20,7 @@ static const char capabilities_response[] =
     "DTAPI/1 CAPS\r\n"
     "N,DipStick\r\n"
     "S,0,1,0,7100000,0,0,0,0\r\n"
-    "F,scan,tune,calibration,cable,coax,results,config,chart,advanced,loss,filter,choke,sd_files\r\n"
+    "F,scan,tune,calibration,cable,coax,results,config,chart,advanced,loss,filter,choke\r\n"
     "B,0,7000000,7200000,0,40m\r\n"
     "M,0,BAND\r\n"
     "R,1,R1\r\n"
@@ -238,7 +238,7 @@ int main(void)
       "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"scan\",\"arguments\":{\"band_id\":0,\"region_id\":1,\"mode_id\":0,\"points\":202}}}",
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (!response_is_error(response) || fake.command_count != 0) {
-    fputs("invalid scan arguments reached the H4 transport\n", stderr);
+    fputs("invalid scan arguments reached the NanoVNA-H4 transport\n", stderr);
     failures++;
   }
   cJSON_Delete(response);
@@ -248,7 +248,7 @@ int main(void)
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (response_is_error(response) || fake.command_count != 1 ||
       strcmp(fake.last_command, "dtapi caps") != 0 || !fake.capabilities_ready) {
-    fputs("capabilities tool did not query and cache H4 capabilities\n",
+    fputs("capabilities tool did not query and cache NanoVNA-H4 capabilities\n",
           stderr);
     failures++;
   }
@@ -263,27 +263,20 @@ int main(void)
       !has_tool(tools, "coax_test") || !has_tool(tools, "saved_results") ||
       !has_tool(tools, "get_h4_configuration") ||
       !has_tool(tools, "set_h4_configuration") ||
-      !has_tool(tools, "sd_files") ||
+      has_tool(tools, "sd_files") ||
+      has_tool(tools, "get_stm32_info") ||
       !has_tool(tools, "run_advanced")) {
-    fputs("tools/list omitted a feature advertised by the H4\n", stderr);
+    fputs("tools/list returned unexpected diagnostic or advertised tools\n", stderr);
     failures++;
   }
   cJSON_Delete(response);
 
-  response = send_json(
-      "{\"jsonrpc\":\"2.0\",\"id\":61,\"method\":\"tools/call\",\"params\":{\"name\":\"sd_files\",\"arguments\":{\"action\":\"read\",\"filename\":\"../secret.txt\"}}}",
-      MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
-  if (!response_is_error(response) || fake.command_count != 1) {
-    fputs("unsafe SD filename reached the H4 transport\n", stderr);
-    failures++;
-  }
-  cJSON_Delete(response);
 
   response = send_json(
       "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"scan\",\"arguments\":{\"band_id\":1,\"region_id\":1,\"mode_id\":0,\"points\":2}}}",
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (!response_is_error(response) || fake.command_count != 1) {
-    fputs("scan with an unadvertised band reached the H4 transport\n", stderr);
+    fputs("scan with an unadvertised band reached the NanoVNA-H4 transport\n", stderr);
     failures++;
   }
   cJSON_Delete(response);
@@ -297,7 +290,7 @@ int main(void)
   if (response_is_error(response) || fake.command_count != 2 ||
       strcmp(fake.last_command, "dtapi tune 7100000") != 0 ||
       !cJSON_IsNumber(frequency) || frequency->valueint != 7100000) {
-    fputs("valid tune call did not return typed H4 measurements\n", stderr);
+    fputs("valid tune call did not return typed NanoVNA-H4 measurements\n", stderr);
     failures++;
   }
   cJSON_Delete(tool_payload);
@@ -308,7 +301,7 @@ int main(void)
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (response_is_error(response) || fake.theme != 7 ||
       fake.command_count != 5) {
-    fputs("confirmed setting did not use the validated H4 configuration path\n",
+    fputs("confirmed setting did not use the validated NanoVNA-H4 configuration path\n",
           stderr);
     failures++;
   }
@@ -319,11 +312,12 @@ int main(void)
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (!response_is_error(response) || fake.command_count != 6 ||
       strcmp(fake.last_command, "dtapi choke") != 0) {
-    fputs("H4 advanced-action error was not mapped to an MCP tool error\n",
+    fputs("NanoVNA-H4 advanced-action error was not mapped to an MCP tool error\n",
           stderr);
     failures++;
   }
   cJSON_Delete(response);
+
 
   unsigned int before_unsupported = fake.command_count;
   fake.capabilities.features &= ~DIPSTICK_FEATURE_SCAN;
@@ -333,7 +327,7 @@ int main(void)
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (!response_is_error(response) ||
       fake.command_count != before_unsupported) {
-    fputs("unavailable H4 feature was sent to UART\n", stderr);
+    fputs("unavailable NanoVNA-H4 feature was sent to UART\n", stderr);
     failures++;
   }
   cJSON_Delete(response);
@@ -344,7 +338,7 @@ int main(void)
       MCP_SERVER_PROTOCOL_VERSION, &backend, MCP_SERVER_RESPONSE);
   if (!response_is_error(response) ||
       fake.command_count != before_unsupported) {
-    fputs("shared H4 lock contention did not reject the request\n", stderr);
+    fputs("shared NanoVNA-H4 lock contention did not reject the request\n", stderr);
     failures++;
   }
   cJSON_Delete(response);
