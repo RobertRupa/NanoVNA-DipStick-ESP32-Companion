@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "command_validation.h"
+
 #define H4_RESPONSE_MAX 16384
 #define H4_COMMAND_MAX 64
 #define H4_FREQUENCY_MIN 50000U
@@ -254,6 +256,7 @@ static uint32_t capability_feature_bit(const char *name)
   if (strcmp(name, "filter") == 0) return DIPSTICK_FEATURE_FILTER;
   if (strcmp(name, "choke") == 0) return DIPSTICK_FEATURE_CHOKE;
   if (strcmp(name, "sd_files") == 0) return DIPSTICK_FEATURE_SD_FILES;
+  if (strcmp(name, "sd_info") == 0) return DIPSTICK_FEATURE_SD_INFO;
   return 0;
 }
 
@@ -911,6 +914,64 @@ int dipstick_service_sd_list(dipstick_sd_list_t *result)
   return status;
 }
 
+static bool sd_filesystem_valid(const char *filesystem)
+{
+  size_t length = strlen(filesystem);
+  if (length == 0 || length > 16)
+    return false;
+  for (const unsigned char *p = (const unsigned char *)filesystem; *p; p++)
+    if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+          (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == '.'))
+      return false;
+  return true;
+}
+
+int dipstick_service_sd_info(dipstick_sd_info_t *result)
+{
+  if (result == NULL)
+    return DIPSTICK_ERR_INVALID;
+  memset(result, 0, sizeof(*result));
+  char *response = NULL;
+  int status = execute_sd_command("dtapi sd info", &response);
+  if (status != DIPSTICK_OK)
+    return status;
+
+  char *cursor = response;
+  status = protocol_start(&cursor, "SDINFO");
+  bool have_info = false, ended = false;
+  char *line;
+  while (status == DIPSTICK_OK && (line = next_line(&cursor)) != NULL) {
+    if (is_end(line)) {
+      ended = true;
+      break;
+    }
+    char *fields[4];
+    int count = split_fields(line, fields, sizeof(fields) / sizeof(fields[0]));
+    uint32_t present;
+    if (count != 3 || have_info || strcmp(fields[0], "P") != 0 ||
+        !parse_u32(fields[1], &present) || present > 1 ||
+        !sd_filesystem_valid(fields[2]) ||
+        (present == 0 && strcmp(fields[2], "none") != 0) ||
+        (present == 1 && strcmp(fields[2], "none") == 0)) {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+    result->present = present != 0;
+    if (!copy_field(result->filesystem, sizeof(result->filesystem), fields[2])) {
+      status = DIPSTICK_ERR_PROTOCOL;
+      break;
+    }
+    have_info = true;
+  }
+  if (status == DIPSTICK_OK &&
+      (!ended || !have_info || protocol_end(&cursor) != DIPSTICK_OK))
+    status = DIPSTICK_ERR_PROTOCOL;
+  free(response);
+  if (status != DIPSTICK_OK)
+    memset(result, 0, sizeof(*result));
+  return status;
+}
+
 typedef struct {
   uint8_t quartet[4];
   size_t quartet_length;
@@ -1347,4 +1408,28 @@ int dipstick_service_results(const char *action, uint16_t sequence,
     return status;
   }
   return DIPSTICK_ERR_INVALID;
+}
+
+int dipstick_service_command(const char *command, char *response,
+                             size_t response_size)
+{
+  if (command == NULL || response == NULL || response_size == 0 ||
+      !dipstick_command_is_allowed(command))
+    return DIPSTICK_ERR_INVALID;
+  response[0] = '\0';
+  char *output = NULL;
+  uint32_t timeout_ms = dipstick_command_timeout_ms(command,
+                                                     service_timeout_ms);
+  int result = execute_command_timeout(command, &output, timeout_ms);
+  if (result == DIPSTICK_OK) {
+    size_t output_length = strlen(output);
+    if (output_length >= response_size)
+      result = DIPSTICK_ERR_OVERFLOW;
+    else
+      memcpy(response, output, output_length + 1U);
+  }
+  free(output);
+  if (result != DIPSTICK_OK)
+    response[0] = '\0';
+  return result;
 }

@@ -2,14 +2,18 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <ctype.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "command_validation.h"
 #include "cJSON.h"
 #include "dipstick_service.h"
 #include "dipstick_sd_config.h"
+#include "mcp_server.h"
+#include "mcp_settings.h"
 #include "auth.h"
 #include "battery_monitor.h"
 #include "captive_http_policy.h"
@@ -43,6 +47,7 @@
 #define MULTI_SCAN_BANDS_MAX 10
 #define MULTI_SCAN_POINTS_MAX 51
 #define CAPABILITIES_TIMEOUT_MS 5000
+#define CAPABILITIES_LOCK_TIMEOUT_MS 5000
 #define CAPABILITIES_TASK_STACK_SIZE 6144
 #define H4_REQUEST_TASK_STACK_SIZE 12288
 #define STM32_UPDATE_TASK_STACK_SIZE 12288
@@ -158,6 +163,61 @@ static bool require_authorization(httpd_req_t *request)
   httpd_resp_set_hdr(request, "WWW-Authenticate", "Bearer");
   send_error(request, "401 Unauthorized", "{\"error\":\"unauthorized\"}");
   return false;
+}
+
+static bool h4_sd_files_available(void)
+{
+  bool available = false;
+  if (capabilities_lock != NULL &&
+      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
+    available = capabilities_state == CAPABILITIES_READY &&
+                startup_capabilities_loaded &&
+                (startup_capabilities.features & DIPSTICK_FEATURE_SD_FILES) != 0;
+    xSemaphoreGive(capabilities_lock);
+  }
+  return available;
+}
+
+static bool h4_sd_info_available(void)
+{
+  bool available = false;
+  if (capabilities_lock != NULL &&
+      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
+    available = capabilities_state == CAPABILITIES_READY &&
+                startup_capabilities_loaded &&
+                (startup_capabilities.features & DIPSTICK_FEATURE_SD_INFO) != 0;
+    xSemaphoreGive(capabilities_lock);
+  }
+  return available;
+}
+
+static bool is_sd_access_command(const char *command)
+{
+  if (command == NULL)
+    return false;
+  const char *cursor = command;
+  while (*cursor == ' ')
+    cursor++;
+  if (strncmp(cursor, "dtapi", 5) != 0 || cursor[5] != ' ')
+    return false;
+  cursor += 5;
+  while (*cursor == ' ')
+    cursor++;
+  return strncmp(cursor, "sd ", 3) == 0;
+}
+
+static bool is_sd_info_command(const char *command)
+{
+  if (!is_sd_access_command(command))
+    return false;
+  const char *cursor = strstr(command, "sd ");
+  if (cursor == NULL)
+    return false;
+  cursor += 3;
+  while (*cursor == ' ')
+    cursor++;
+  return strncmp(cursor, "info", 4) == 0 &&
+         (cursor[4] == '\0' || cursor[4] == ' ');
 }
 
 static esp_err_t index_handler(httpd_req_t *request)
@@ -482,6 +542,15 @@ static esp_err_t command_handler(httpd_req_t *request)
     cJSON_Delete(json);
     return send_error(request, "400 Bad Request", "{\"error\":\"unsupported command\"}");
   }
+  if (is_sd_access_command(command_item->valuestring) &&
+      ((is_sd_info_command(command_item->valuestring) &&
+        !h4_sd_info_available()) ||
+       (!is_sd_info_command(command_item->valuestring) &&
+        !h4_sd_files_available()))) {
+    cJSON_Delete(json);
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"H4 capabilities have not confirmed this SD feature\"}");
+  }
 
   char *response = malloc(COMMAND_RESPONSE_MAX);
   if (response == NULL) {
@@ -543,13 +612,15 @@ static void capabilities_refresh_task(void *context)
   dipstick_capabilities_t *capabilities = malloc(sizeof(*capabilities));
   int result = DIPSTICK_ERR_OVERFLOW;
   if (capabilities != NULL) {
-    if (h4_operation_lock != NULL &&
-        xSemaphoreTake(h4_operation_lock, portMAX_DELAY) == pdTRUE) {
+    if (h4_operation_lock == NULL) {
+      result = DIPSTICK_ERR_TRANSPORT;
+    } else if (xSemaphoreTake(h4_operation_lock,
+                              pdMS_TO_TICKS(CAPABILITIES_LOCK_TIMEOUT_MS)) == pdTRUE) {
       result = dipstick_service_capabilities_timeout(capabilities,
                                                       CAPABILITIES_TIMEOUT_MS);
       xSemaphoreGive(h4_operation_lock);
     } else {
-      result = DIPSTICK_ERR_TRANSPORT;
+      result = DIPSTICK_ERR_TIMEOUT;
     }
   }
 
@@ -607,7 +678,7 @@ static const char *capabilities_error_message(int error)
 {
   switch (error) {
     case DIPSTICK_ERR_TIMEOUT:
-      return "NanoVNA STM32 did not respond to the UART capabilities request.";
+      return "NanoVNA STM32 capability request timed out; another H4 operation may still be in progress.";
     case DIPSTICK_ERR_PROTOCOL:
       return "NanoVNA STM32 returned an unsupported capabilities response.";
     case DIPSTICK_ERR_OVERFLOW:
@@ -763,11 +834,14 @@ static esp_err_t sd_files_handler(httpd_req_t *request)
 {
   if (!require_authorization(request))
     return ESP_OK;
-  if (require_sd_files(request) != ESP_OK)
-    return ESP_OK;
+  bool files_supported = h4_sd_files_available();
+  bool info_supported = h4_sd_info_available();
+  if (!files_supported && !info_supported)
+    return send_error(request, "503 Service Unavailable",
+                      "{\"error\":\"H4 capabilities have not confirmed SD-card information or file access\"}");
 
-  dipstick_sd_list_t list;
-  int status = dipstick_service_sd_list(&list);
+  dipstick_sd_list_t list = {0};
+  int status = files_supported ? dipstick_service_sd_list(&list) : DIPSTICK_OK;
   if (status != DIPSTICK_OK)
     return send_sd_service_error(request, status);
   cJSON *json = cJSON_CreateObject();
@@ -792,8 +866,36 @@ static esp_err_t sd_files_handler(httpd_req_t *request)
     }
   }
   cJSON_AddNumberToObject(json, "count", list.count);
-  if (!cJSON_AddItemToObject(json, "files", files)) {
+  if (cJSON_AddBoolToObject(json, "files_supported", files_supported) == NULL ||
+      !cJSON_AddItemToObject(json, "files", files)) {
     cJSON_Delete(files);
+    cJSON_Delete(json);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  cJSON *card_info = cJSON_CreateObject();
+  if (card_info == NULL) {
+    cJSON_Delete(json);
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  bool card_info_allocated = true;
+  if (!h4_sd_info_available()) {
+    card_info_allocated = cJSON_AddStringToObject(card_info, "state", "unsupported") != NULL;
+  } else {
+    dipstick_sd_info_t info;
+    status = dipstick_service_sd_info(&info);
+    if (status == DIPSTICK_OK) {
+      card_info_allocated =
+          cJSON_AddStringToObject(card_info, "state", "available") != NULL &&
+          cJSON_AddBoolToObject(card_info, "present", info.present) != NULL &&
+          cJSON_AddStringToObject(card_info, "filesystem", info.filesystem) != NULL;
+    } else {
+      card_info_allocated = cJSON_AddStringToObject(card_info, "state", "unavailable") != NULL;
+    }
+  }
+  if (!card_info_allocated || !cJSON_AddItemToObject(json, "card_info", card_info)) {
+    cJSON_Delete(card_info);
     cJSON_Delete(json);
     return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
                                "out of memory");
@@ -1531,6 +1633,90 @@ static esp_err_t serial_settings_post_handler(httpd_req_t *request)
   return send_json(request, json);
 }
 
+static esp_err_t mcp_settings_get_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  mcp_settings_t settings;
+  if (mcp_settings_get(&settings) != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not load MCP settings\"}");
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(json, "enabled", settings.enabled);
+  cJSON_AddBoolToObject(json, "key_configured", settings.key_configured);
+  cJSON_AddStringToObject(json, "endpoint", "/mcp");
+  cJSON_AddStringToObject(json, "allowed_origins", settings.allowed_origins);
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return send_json(request, json);
+}
+
+static esp_err_t mcp_settings_post_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+
+  cJSON *body = NULL;
+  if (receive_json(request, &body) != DIPSTICK_OK)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"invalid JSON body\"}");
+  mcp_settings_t settings;
+  const char *allowed_origins;
+  bool valid = json_bool(body, "enabled", &settings.enabled) &&
+               json_string(body, "allowed_origins", &allowed_origins) &&
+               strlen(allowed_origins) <= MCP_SETTINGS_ALLOWED_ORIGINS_MAX;
+  if (valid)
+    strlcpy(settings.allowed_origins, allowed_origins,
+            sizeof(settings.allowed_origins));
+  settings.key_configured = false;
+  cJSON_Delete(body);
+  if (!valid || !mcp_settings_valid(&settings))
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"invalid MCP settings or Origin list\"}");
+  int err = mcp_settings_set(&settings);
+  if (err == ESP_ERR_INVALID_ARG)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"invalid MCP settings or Origin list\"}");
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not save MCP settings\"}");
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL)
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  cJSON_AddBoolToObject(json, "ok", true);
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return send_json(request, json);
+}
+
+static esp_err_t mcp_key_rotate_handler(httpd_req_t *request)
+{
+  if (!require_authorization(request))
+    return ESP_OK;
+  if (request->content_len != 0)
+    return send_error(request, "400 Bad Request",
+                      "{\"error\":\"key rotation does not accept a request body\"}");
+
+  char one_time_key[MCP_SETTINGS_BEARER_KEY_LENGTH + 1U];
+  int err = mcp_settings_rotate_key(one_time_key, sizeof(one_time_key));
+  if (err != ESP_OK)
+    return send_error(request, "500 Internal Server Error",
+                      "{\"error\":\"could not rotate MCP key\"}");
+  cJSON *json = cJSON_CreateObject();
+  if (json == NULL) {
+    memset(one_time_key, 0, sizeof(one_time_key));
+    return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR,
+                               "out of memory");
+  }
+  cJSON_AddStringToObject(json, "bearer_key", one_time_key);
+  memset(one_time_key, 0, sizeof(one_time_key));
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return send_json(request, json);
+}
+
 static bool parse_serial_console_cursor(const char *text, uint64_t *cursor)
 {
   if (text == NULL || cursor == NULL || text[0] == '\0')
@@ -1988,6 +2174,7 @@ static esp_err_t capabilities_handler(httpd_req_t *request)
   cJSON_AddBoolToObject(features, "filter", (caps->features & DIPSTICK_FEATURE_FILTER) != 0);
   cJSON_AddBoolToObject(features, "choke", (caps->features & DIPSTICK_FEATURE_CHOKE) != 0);
   cJSON_AddBoolToObject(features, "sd_files", (caps->features & DIPSTICK_FEATURE_SD_FILES) != 0);
+  cJSON_AddBoolToObject(features, "sd_info", (caps->features & DIPSTICK_FEATURE_SD_INFO) != 0);
   cJSON_AddItemToObject(json, "features", features);
   free(caps);
   return send_json(request, json);
@@ -2524,6 +2711,311 @@ static esp_err_t ota_handler(httpd_req_t *request)
   return ESP_OK;
 }
 
+#define MCP_REQUEST_TASK_STACK_SIZE 16384U
+#define MCP_HTTP_HEADER_MAX 256U
+#define MCP_AUTH_HEADER_SIZE (sizeof("Bearer ") + MCP_SETTINGS_BEARER_KEY_LENGTH)
+
+typedef struct {
+  httpd_req_t *request;
+  bool has_origin;
+  char origin[MCP_SETTINGS_ALLOWED_ORIGINS_MAX + 1U];
+} mcp_async_request_t;
+
+static bool web_server_mcp_try_h4_lock(void *context)
+{
+  (void)context;
+  return h4_operation_lock != NULL &&
+         xSemaphoreTake(h4_operation_lock, 0) == pdTRUE;
+}
+
+static void web_server_mcp_unlock_h4(void *context)
+{
+  (void)context;
+  if (h4_operation_lock != NULL)
+    xSemaphoreGive(h4_operation_lock);
+}
+
+static bool web_server_mcp_get_capabilities(
+    void *context, dipstick_capabilities_t *capabilities)
+{
+  (void)context;
+  if (capabilities == NULL || capabilities_lock == NULL ||
+      xSemaphoreTake(capabilities_lock, pdMS_TO_TICKS(100)) != pdTRUE)
+    return false;
+  bool available = startup_capabilities_loaded &&
+                   capabilities_state == CAPABILITIES_READY;
+  if (available)
+    *capabilities = startup_capabilities;
+  xSemaphoreGive(capabilities_lock);
+  return available;
+}
+
+static void web_server_mcp_set_capabilities(
+    void *context, const dipstick_capabilities_t *capabilities)
+{
+  (void)context;
+  if (capabilities == NULL || capabilities_lock == NULL ||
+      xSemaphoreTake(capabilities_lock, portMAX_DELAY) != pdTRUE)
+    return;
+  startup_capabilities = *capabilities;
+  startup_capabilities_loaded = true;
+  capabilities_state = CAPABILITIES_READY;
+  capabilities_error = DIPSTICK_OK;
+  xSemaphoreGive(capabilities_lock);
+}
+
+static void mcp_add_cors_headers(httpd_req_t *request, const char *origin,
+                                 bool has_origin)
+{
+  if (!has_origin)
+    return;
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Origin", origin);
+  httpd_resp_set_hdr(request, "Vary", "Origin");
+  httpd_resp_set_hdr(request, "Access-Control-Expose-Headers",
+                     "MCP-Protocol-Version");
+}
+
+static bool mcp_read_origin(httpd_req_t *request,
+                            const mcp_settings_t *settings, char *origin,
+                            size_t origin_size, bool *has_origin)
+{
+  if (request == NULL || settings == NULL || origin == NULL ||
+      origin_size == 0 || has_origin == NULL)
+    return false;
+  *has_origin = false;
+  origin[0] = '\0';
+  size_t length = httpd_req_get_hdr_value_len(request, "Origin");
+  if (length == 0) {
+    char empty_origin[2];
+    if (httpd_req_get_hdr_value_str(request, "Origin", empty_origin,
+                                    sizeof(empty_origin)) == ESP_OK)
+      return false;
+    return true;
+  }
+  if (length >= origin_size ||
+      httpd_req_get_hdr_value_str(request, "Origin", origin,
+                                  origin_size) != ESP_OK)
+    return false;
+  *has_origin = true;
+  return origin[0] != '\0' &&
+         mcp_settings_origin_allowed(settings, origin);
+}
+
+static esp_err_t mcp_http_error(httpd_req_t *request, const char *status,
+                                const char *message, const char *origin,
+                                bool has_origin, bool challenge)
+{
+  mcp_add_cors_headers(request, origin, has_origin);
+  if (challenge)
+    httpd_resp_set_hdr(request, "WWW-Authenticate", "Bearer");
+  return send_error(request, status, message);
+}
+
+static bool mcp_authorization_header_valid(httpd_req_t *request)
+{
+  size_t length = httpd_req_get_hdr_value_len(request, "Authorization");
+  if (length != MCP_AUTH_HEADER_SIZE - 1U)
+    return false;
+  char authorization[MCP_AUTH_HEADER_SIZE];
+  if (httpd_req_get_hdr_value_str(request, "Authorization", authorization,
+                                  sizeof(authorization)) != ESP_OK ||
+      strncasecmp(authorization, "Bearer ", sizeof("Bearer ") - 1U) != 0)
+    return false;
+  return mcp_settings_authorize_key(authorization + sizeof("Bearer ") - 1U);
+}
+
+static bool mcp_accepts_media_type(const char *accept, const char *media_type)
+{
+  if (accept == NULL)
+    return false;
+  size_t media_type_length = strlen(media_type);
+  const char *cursor = accept;
+  while (*cursor != '\0') {
+    while (*cursor == ' ' || *cursor == '\t' || *cursor == ',')
+      cursor++;
+    const char *end = cursor;
+    while (*end != '\0' && *end != ',' && *end != ';')
+      end++;
+    const char *trimmed_end = end;
+    while (trimmed_end > cursor &&
+           (trimmed_end[-1] == ' ' || trimmed_end[-1] == '\t'))
+      trimmed_end--;
+    if ((size_t)(trimmed_end - cursor) == media_type_length &&
+        strncasecmp(cursor, media_type, media_type_length) == 0)
+      return true;
+    cursor = end;
+    while (*cursor != '\0' && *cursor != ',')
+      cursor++;
+  }
+  return false;
+}
+
+static bool mcp_http_headers_valid(httpd_req_t *request)
+{
+  char content_type[MCP_HTTP_HEADER_MAX];
+  char accept[MCP_HTTP_HEADER_MAX];
+  size_t content_type_length =
+      httpd_req_get_hdr_value_len(request, "Content-Type");
+  size_t accept_length = httpd_req_get_hdr_value_len(request, "Accept");
+  if (content_type_length == 0 || content_type_length >= sizeof(content_type) ||
+      accept_length == 0 || accept_length >= sizeof(accept) ||
+      httpd_req_get_hdr_value_str(request, "Content-Type", content_type,
+                                  sizeof(content_type)) != ESP_OK ||
+      httpd_req_get_hdr_value_str(request, "Accept", accept,
+                                  sizeof(accept)) != ESP_OK)
+    return false;
+  const size_t json_length = sizeof("application/json") - 1U;
+  if (strncasecmp(content_type, "application/json", json_length) != 0 ||
+      (content_type[json_length] != '\0' && content_type[json_length] != ';' &&
+       content_type[json_length] != ' ' && content_type[json_length] != '\t'))
+    return false;
+  char *content_suffix = content_type + json_length;
+  while (*content_suffix == ' ' || *content_suffix == '\t')
+    content_suffix++;
+  if (*content_suffix != '\0' && *content_suffix != ';')
+    return false;
+  return mcp_accepts_media_type(accept, "application/json") &&
+         mcp_accepts_media_type(accept, "text/event-stream");
+}
+
+static bool mcp_request_authorized(httpd_req_t *request,
+                                   mcp_settings_t *settings,
+                                   char *origin, size_t origin_size,
+                                   bool *has_origin, esp_err_t *response)
+{
+  if (mcp_settings_get(settings) != ESP_OK) {
+    *response = mcp_http_error(request, "500 Internal Server Error",
+                               "{\"error\":\"MCP settings unavailable\"}",
+                               NULL, false, false);
+    return false;
+  }
+  if (!mcp_read_origin(request, settings, origin, origin_size, has_origin)) {
+    *response = mcp_http_error(request, "403 Forbidden",
+                               "{\"error\":\"Origin is not allowed\"}",
+                               NULL, false, false);
+    return false;
+  }
+  if (!settings->enabled) {
+    *response = mcp_http_error(request, "404 Not Found",
+                               "{\"error\":\"MCP service is disabled\"}",
+                               origin, *has_origin, false);
+    return false;
+  }
+  if (!settings->key_configured ||
+      !mcp_authorization_header_valid(request)) {
+    *response = mcp_http_error(request, "401 Unauthorized",
+                               "{\"error\":\"valid MCP Bearer key required\"}",
+                               origin, *has_origin, true);
+    return false;
+  }
+  return true;
+}
+
+static void mcp_request_task(void *context)
+{
+  mcp_async_request_t *work = context;
+  mcp_add_cors_headers(work->request, work->origin, work->has_origin);
+  mcp_server_handle_http(work->request);
+  httpd_req_async_handler_complete(work->request);
+  free(work);
+  vTaskDelete(NULL);
+}
+
+static esp_err_t mcp_post_handler(httpd_req_t *request)
+{
+  mcp_settings_t settings;
+  char origin[MCP_SETTINGS_ALLOWED_ORIGINS_MAX + 1U];
+  bool has_origin = false;
+  esp_err_t response = ESP_OK;
+  if (!mcp_request_authorized(request, &settings, origin, sizeof(origin),
+                              &has_origin, &response))
+    return response;
+  if (!mcp_http_headers_valid(request))
+    return mcp_http_error(request, "400 Bad Request",
+                          "{\"error\":\"MCP POST requires application/json and both MCP Accept media types\"}",
+                          origin, has_origin, false);
+  if (request->content_len == 0 ||
+      request->content_len > MCP_SERVER_MAX_BODY_SIZE)
+    return mcp_http_error(request, "413 Payload Too Large",
+                          "{\"error\":\"invalid MCP request size\"}",
+                          origin, has_origin, false);
+
+  mcp_async_request_t *work = calloc(1, sizeof(*work));
+  if (work == NULL)
+    return mcp_http_error(request, "503 Service Unavailable",
+                          "{\"error\":\"could not allocate MCP request\"}",
+                          origin, has_origin, false);
+  response = httpd_req_async_handler_begin(request, &work->request);
+  if (response != ESP_OK) {
+    free(work);
+    return mcp_http_error(request, "503 Service Unavailable",
+                          "{\"error\":\"could not queue MCP request\"}",
+                          origin, has_origin, false);
+  }
+  work->has_origin = has_origin;
+  strlcpy(work->origin, origin, sizeof(work->origin));
+  if (xTaskCreate(mcp_request_task, "mcp_http_request",
+                  MCP_REQUEST_TASK_STACK_SIZE, work,
+                  tskIDLE_PRIORITY + 1, NULL) != pdPASS) {
+    mcp_http_error(work->request, "503 Service Unavailable",
+                   "{\"error\":\"could not start MCP request\"}",
+                   work->origin, work->has_origin, false);
+    httpd_req_async_handler_complete(work->request);
+    free(work);
+  }
+  return ESP_OK;
+}
+
+static esp_err_t mcp_get_handler(httpd_req_t *request)
+{
+  mcp_settings_t settings;
+  char origin[MCP_SETTINGS_ALLOWED_ORIGINS_MAX + 1U];
+  bool has_origin = false;
+  esp_err_t response = ESP_OK;
+  if (!mcp_request_authorized(request, &settings, origin, sizeof(origin),
+                              &has_origin, &response))
+    return response;
+  httpd_resp_set_hdr(request, "Allow", "POST, OPTIONS");
+  return mcp_http_error(request, "405 Method Not Allowed",
+                        "{\"error\":\"MCP server does not provide an SSE stream\"}",
+                        origin, has_origin, false);
+}
+
+static esp_err_t mcp_options_handler(httpd_req_t *request)
+{
+  mcp_settings_t settings;
+  char origin[MCP_SETTINGS_ALLOWED_ORIGINS_MAX + 1U];
+  bool has_origin = false;
+  if (mcp_settings_get(&settings) != ESP_OK)
+    return mcp_http_error(request, "500 Internal Server Error",
+                          "{\"error\":\"MCP settings unavailable\"}",
+                          NULL, false, false);
+  if (!mcp_read_origin(request, &settings, origin, sizeof(origin),
+                       &has_origin) || !has_origin)
+    return mcp_http_error(request, "403 Forbidden",
+                          "{\"error\":\"Origin is not allowed\"}",
+                          NULL, false, false);
+  if (!settings.enabled)
+    return mcp_http_error(request, "404 Not Found",
+                          "{\"error\":\"MCP service is disabled\"}",
+                          origin, has_origin, false);
+  char method[8];
+  if (httpd_req_get_hdr_value_str(request, "Access-Control-Request-Method",
+                                  method, sizeof(method)) != ESP_OK ||
+      strcmp(method, "POST") != 0)
+    return mcp_http_error(request, "403 Forbidden",
+                          "{\"error\":\"requested CORS method is not allowed\"}",
+                          NULL, false, false);
+  mcp_add_cors_headers(request, origin, true);
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Methods",
+                     "POST, OPTIONS");
+  httpd_resp_set_hdr(request, "Access-Control-Allow-Headers",
+                     "Authorization, Content-Type, Accept, MCP-Protocol-Version");
+  httpd_resp_set_hdr(request, "Access-Control-Max-Age", "600");
+  httpd_resp_set_status(request, "204 No Content");
+  return httpd_resp_send(request, NULL, 0);
+}
+
 static void h4_async_request_task(void *context)
 {
   h4_async_request_t *work = context;
@@ -2576,6 +3068,9 @@ static esp_err_t async_h4_handler(httpd_req_t *request)
 
 esp_err_t web_server_start(void)
 {
+  esp_err_t err = mcp_settings_init();
+  if (err != ESP_OK)
+    return err;
   dipstick_service_init(service_uart, NULL, CONFIG_DIPSTICK_COMMAND_TIMEOUT_MS);
   capabilities_lock = xSemaphoreCreateMutex();
   h4_operation_lock = xSemaphoreCreateBinary();
@@ -2584,13 +3079,20 @@ esp_err_t web_server_start(void)
   xSemaphoreGive(h4_operation_lock);
   capabilities_state = CAPABILITIES_EMPTY;
   startup_capabilities_loaded = false;
+  static const mcp_server_backend_t mcp_backend = {
+    .try_h4_lock = web_server_mcp_try_h4_lock,
+    .unlock_h4 = web_server_mcp_unlock_h4,
+    .get_capabilities = web_server_mcp_get_capabilities,
+    .set_capabilities = web_server_mcp_set_capabilities,
+  };
+  mcp_server_init(&mcp_backend);
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = 8192;
-  config.max_uri_handlers = 56;
+  config.max_uri_handlers = 72;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.recv_wait_timeout = 180;
   config.send_wait_timeout = 180;
-  esp_err_t err = httpd_start(&server, &config);
+  err = httpd_start(&server, &config);
   if (err != ESP_OK)
     return err;
 
@@ -2640,6 +3142,12 @@ esp_err_t web_server_start(void)
     {.uri = "/api/v1/wifi/forget", .method = HTTP_POST, .handler = wifi_forget_handler},
     {.uri = "/api/v1/serial/settings", .method = HTTP_GET, .handler = serial_settings_get_handler},
     {.uri = "/api/v1/serial/settings", .method = HTTP_POST, .handler = serial_settings_post_handler},
+    {.uri = "/api/v1/mcp/settings", .method = HTTP_GET, .handler = mcp_settings_get_handler},
+    {.uri = "/api/v1/mcp/settings", .method = HTTP_POST, .handler = mcp_settings_post_handler},
+    {.uri = "/api/v1/mcp/key", .method = HTTP_POST, .handler = mcp_key_rotate_handler},
+    {.uri = "/mcp", .method = HTTP_OPTIONS, .handler = mcp_options_handler},
+    {.uri = "/mcp", .method = HTTP_POST, .handler = mcp_post_handler},
+    {.uri = "/mcp", .method = HTTP_GET, .handler = mcp_get_handler},
     {.uri = "/api/v1/serial/console", .method = HTTP_GET, .handler = serial_console_read_handler},
     {.uri = "/api/v1/capabilities", .method = HTTP_GET, .handler = capabilities_handler},
     {.uri = "/api/v1/scan", .method = HTTP_POST, .handler = async_h4_handler,
@@ -2685,6 +3193,7 @@ esp_err_t web_server_start(void)
   };
   err = wiki_server_register(server);
   if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to register wiki HTTP routes: %s", esp_err_to_name(err));
     httpd_stop(server);
     server = NULL;
     return err;
@@ -2692,6 +3201,10 @@ esp_err_t web_server_start(void)
   for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
     err = httpd_register_uri_handler(server, &routes[i]);
     if (err != ESP_OK) {
+      ESP_LOGE(TAG, "Failed to register HTTP route %s (method %d, %u/%u): %s",
+               routes[i].uri, routes[i].method, (unsigned)i + 1U,
+               (unsigned)(sizeof(routes) / sizeof(routes[0])),
+               esp_err_to_name(err));
       httpd_stop(server);
       server = NULL;
       return err;

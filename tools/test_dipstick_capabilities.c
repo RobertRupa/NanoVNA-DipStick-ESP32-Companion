@@ -10,7 +10,7 @@ int main(void)
     "DTAPI/1 CAPS\r\n"
     "N,DipStick\r\n"
     "S,1,3,0,3700000,2,865,1500000,31000000\r\n"
-    "F,scan,tune,calibration,cable,coax,results,config,chart,advanced,loss,filter,choke,sd_files\r\n"
+    "F,scan,tune,calibration,cable,coax,results,config,chart,advanced,loss,filter,choke,sd_files,sd_info\r\n"
     "B,0,1800000,2000000,0,160m\r\n"
     "B,1,3500000,3900000,0,80m\r\n"
     "B,2,5330500,5406500,0,60m\r\n"
@@ -62,6 +62,9 @@ int main(void)
       capabilities.band_count != 24 || capabilities.mode_count != 6 ||
       capabilities.region_count != DIPSTICK_MAX_REGIONS ||
       capabilities.features != DIPSTICK_FEATURE_ALL ||
+      (capabilities.features & DIPSTICK_FEATURE_LOSS) == 0 ||
+      (capabilities.features & DIPSTICK_FEATURE_SD_FILES) == 0 ||
+      (capabilities.features & DIPSTICK_FEATURE_SD_INFO) == 0 ||
       capabilities.band_id != 1 || capabilities.region_id != 3 ||
       capabilities.mode_id != 0 || capabilities.advanced_count != 7 ||
       strcmp(capabilities.advanced[0].id, "swr") != 0 ||
@@ -81,6 +84,7 @@ int main(void)
     "END\r\n";
   result = dipstick_service_parse_capabilities(legacy_response, &capabilities);
   if (result != DIPSTICK_OK || capabilities.features != DIPSTICK_FEATURE_LEGACY ||
+      (capabilities.features & DIPSTICK_FEATURE_SD_FILES) != 0 ||
       capabilities.advanced_count != 0) {
     fputs("legacy capabilities fallback was not preserved\n", stderr);
     return 1;

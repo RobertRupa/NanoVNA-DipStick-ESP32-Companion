@@ -29,6 +29,8 @@ int main(void)
   failures += expect_allowed("dtapi choke", true);
   failures += expect_allowed("dtapi choke now", false);
   failures += expect_allowed("dtapi sd list", true);
+  failures += expect_allowed("dtapi sd info", true);
+  failures += expect_allowed("dtapi sd info extra", false);
   failures += expect_allowed("dtapi sd read ESP32.INI", true);
   failures += expect_allowed("dtapi sd read band-plan_1.txt", true);
   failures += expect_allowed("dtapi sd read ../secrets.ini", false);

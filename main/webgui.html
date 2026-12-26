@@ -26,8 +26,9 @@
     h1 { margin-top: 0; margin-bottom: .35rem; color: var(--strong); }
     h2 { font-size: 1.25rem; margin-top: 0; }
     h3 { font-size: 1rem; }
-    button, input, select { font: inherit; max-width: 100%; box-sizing: border-box; }
-    button, input, select { color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; }
+    button, input, select, textarea { font: inherit; max-width: 100%; box-sizing: border-box; }
+    button, input, select, textarea { color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; }
+    textarea { width: 100%; min-height: 6rem; resize: vertical; }
     button { cursor: pointer; }
     button.action-button { border-color: var(--accent); color: var(--accent-text); }
     button:disabled { cursor: wait; opacity: .6; }
@@ -524,6 +525,42 @@
         </form>
         <p id="serialSettingsStatus" class="hint" role="status" aria-live="polite"></p>
       </details>
+      <details id="mcpPanel" class="card">
+        <summary>MCP server</summary>
+        <p class="hint">The MCP endpoint is disabled by default. HTTP traffic is unencrypted and the Bearer key is stored in unencrypted NVS; use this service only on a trusted local network.</p>
+        <form id="mcpSettingsForm">
+          <label class="serial-toggle" for="mcpEnabled">
+            <input id="mcpEnabled" type="checkbox">
+            Enable MCP server
+          </label>
+          <div class="field">
+            <label for="mcpEndpoint">Endpoint</label>
+            <input id="mcpEndpoint" type="text" value="/mcp" readonly autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mcpAllowedOrigins">Allowed browser Origins (one exact HTTP(S) origin per line)</label>
+            <textarea id="mcpAllowedOrigins" rows="4" maxlength="512" spellcheck="false" autocomplete="off"></textarea>
+            <p class="hint">Do not include paths or wildcards. Leave empty to reject browser Origins; native clients without an Origin header may still connect using the Bearer key.</p>
+          </div>
+          <div class="actions">
+            <button id="mcpSettingsSave" class="action-button" type="submit">Save MCP settings</button>
+          </div>
+        </form>
+        <p id="mcpSettingsStatus" class="hint" role="status" aria-live="polite"></p>
+        <div class="field">
+          <label for="mcpBearerKey">New Bearer key (revealed only after generation or rotation)</label>
+          <div class="serial-token-row">
+            <input id="mcpBearerKey" type="password" readonly autocomplete="off" spellcheck="false">
+            <button id="mcpBearerKeyToggle" class="action-button" type="button" disabled>Show</button>
+            <button id="mcpBearerKeyCopy" class="action-button" type="button" disabled>Copy</button>
+          </div>
+          <p class="hint">The key is never returned by settings reads. Store a generated key securely; rotating it immediately invalidates the previous key.</p>
+        </div>
+        <div class="actions">
+          <button id="mcpBearerKeyRotate" class="action-button" type="button">Generate or rotate Bearer key</button>
+        </div>
+        <p id="mcpKeyStatus" class="hint" role="status" aria-live="polite">No key has been generated in this page session.</p>
+      </details>
     </details>
   </main>
 
@@ -573,6 +610,7 @@
       auth: '#connectForm button, #credentialForm button, #skipCredentialPrompt',
       wifi: '#wifiPanel .action-button',
       serial: '#serialSettingsForm button',
+      mcp: '#mcpSettingsForm button, #mcpBearerKeyRotate',
       sd: '#sdCardPanel .action-button',
       board: '#boardInfoRefresh',
       device: '#capabilityRetry, #detectedCapabilities .action-button, #stm32Control .action-button, details .action-button'
@@ -609,6 +647,11 @@
       if (!visible) {
         byId('serialSessionToken').type = 'password';
         byId('serialSessionTokenToggle').textContent = 'Show';
+        byId('mcpBearerKey').value = '';
+        byId('mcpBearerKey').type = 'password';
+        byId('mcpBearerKeyToggle').textContent = 'Show';
+        byId('mcpBearerKeyToggle').disabled = true;
+        byId('mcpBearerKeyCopy').disabled = true;
       }
       byId('deviceStatus').classList.toggle('hidden', !visible);
       byId('headerStatus').classList.toggle('hidden', !visible);
@@ -775,6 +818,78 @@
       byId('serialTcpEnabled').checked = settings.tcp_enabled === true;
       byId('serialTcpPort').value = String(settings.tcp_port);
       byId('serialTcpAuthRequired').checked = settings.tcp_auth_required === true;
+    }
+
+    async function loadMcpSettings() {
+      const settings = await api('/api/v1/mcp/settings');
+      byId('mcpEnabled').checked = settings.enabled === true;
+      byId('mcpEndpoint').value = '/mcp';
+      byId('mcpAllowedOrigins').value = typeof settings.allowed_origins === 'string'
+        ? settings.allowed_origins : '';
+      byId('mcpBearerKey').value = '';
+      byId('mcpBearerKey').type = 'password';
+      byId('mcpBearerKeyToggle').disabled = true;
+      byId('mcpBearerKeyCopy').disabled = true;
+      byId('mcpBearerKeyToggle').textContent = 'Show';
+      byId('mcpKeyStatus').textContent = settings.key_configured === true
+        ? 'A Bearer key is configured. Its value cannot be read; rotate it to reveal a new key.'
+        : 'No Bearer key is configured. Generate one before connecting an MCP client.';
+    }
+
+    async function saveMcpSettings() {
+      byId('mcpSettingsStatus').textContent = 'Saving MCP settings…';
+      try {
+        await api('/api/v1/mcp/settings', 'POST', {
+          enabled: byId('mcpEnabled').checked,
+          allowed_origins: byId('mcpAllowedOrigins').value
+        });
+        byId('mcpSettingsStatus').textContent = 'MCP settings saved.';
+        notice('MCP settings saved.', 'good');
+      } catch (error) {
+        byId('mcpSettingsStatus').textContent = `Could not save MCP settings: ${error.message}`;
+        throw error;
+      }
+    }
+
+    async function rotateMcpKey() {
+      if (!window.confirm('Generate a new MCP Bearer key? Any existing key will stop working immediately.'))
+        return;
+      byId('mcpKeyStatus').textContent = 'Generating a new MCP Bearer key…';
+      try {
+        const result = await api('/api/v1/mcp/key', 'POST');
+        if (typeof result.bearer_key !== 'string' || result.bearer_key.length !== 64)
+          throw new Error('Invalid MCP key response.');
+        byId('mcpBearerKey').value = result.bearer_key;
+        byId('mcpBearerKey').type = 'password';
+        byId('mcpBearerKeyToggle').disabled = false;
+        byId('mcpBearerKeyCopy').disabled = false;
+        byId('mcpBearerKeyToggle').textContent = 'Show';
+        byId('mcpKeyStatus').textContent = 'New key generated. Copy and save it now; it will not be available after leaving or refreshing this page.';
+      } catch (error) {
+        byId('mcpKeyStatus').textContent = `Could not generate MCP key: ${error.message}`;
+        throw error;
+      }
+    }
+
+    async function copyMcpKey() {
+      const field = byId('mcpBearerKey');
+      if (!field.value) return;
+      const wasMasked = field.type === 'password';
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(field.value);
+        } else {
+          field.type = 'text';
+          field.select();
+          if (!document.execCommand('copy')) throw new Error('clipboard unavailable');
+          field.setSelectionRange(0, 0);
+          if (wasMasked) field.type = 'password';
+        }
+        notice('New MCP Bearer key copied to clipboard.', 'good');
+      } catch (_) {
+        if (wasMasked) field.type = 'password';
+        notice('Could not copy the MCP key; reveal it and copy it manually.', 'error');
+      }
     }
 
     function formatBytes(value) {
@@ -1072,23 +1187,46 @@
         : 'The H4 did not return its device capabilities.';
     }
 
-    function renderSdDeviceInfo(state, files = [], totalBytes = 0, detail = '') {
+    function renderSdDeviceInfo(state, files = [], totalBytes = 0, detail = '', cardInfo = null, filesSupported = true) {
       const target = byId('h4SdInfo');
       target.replaceChildren();
       if (state === 'available') {
-        metric(target, 'Card access', 'Available');
-        metric(target, 'Files', String(files.length));
-        metric(target, 'Listed file sizes', formatBytes(totalBytes));
-        byId('h4SdInfoStatus').textContent =
-          'H4 reports file names and sizes only; total card capacity and free space are not exposed.';
+        const infoAvailable = cardInfo && cardInfo.state === 'available' &&
+          typeof cardInfo.present === 'boolean';
+        metric(target, 'Card detected', infoAvailable
+          ? (cardInfo.present ? 'Yes' : 'No')
+          : (cardInfo && cardInfo.state === 'unavailable' ? 'Unavailable' : 'Not reported'));
+        metric(target, 'Filesystem', infoAvailable && cardInfo.present &&
+          typeof cardInfo.filesystem === 'string' ? cardInfo.filesystem : '—');
+        metric(target, 'Files', filesSupported ? String(files.length) : 'Not advertised');
+        metric(target, 'Listed file sizes', filesSupported ? formatBytes(totalBytes) : 'Not advertised');
+        if (infoAvailable && cardInfo.present) {
+          byId('h4SdInfoStatus').textContent =
+            `Card presence and filesystem are reported by the H4. ${filesSupported ? 'Total card capacity and free space are not exposed.' : 'File listing is not supported by this H4 firmware.'}`;
+        } else if (infoAvailable) {
+          byId('h4SdInfoStatus').textContent =
+            `The H4 reports no SD card present; filesystem, capacity and free space are unavailable.${filesSupported ? '' : ' File listing is not supported by this H4 firmware.'}`;
+        } else if (cardInfo && cardInfo.state === 'unavailable') {
+          byId('h4SdInfoStatus').textContent =
+            filesSupported
+              ? 'The H4 listed files but could not report card presence or filesystem type.'
+              : 'The H4 could not report card presence or filesystem type; SD file listing is not supported.';
+        } else {
+          byId('h4SdInfoStatus').textContent =
+            filesSupported
+              ? 'This H4 firmware lists file names and sizes but does not report card presence or filesystem type; capacity and free space are also unavailable.'
+              : 'This H4 firmware does not report card presence or filesystem type, or advertise SD file access.';
+        }
       } else if (state === 'checking') {
-        metric(target, 'Card access', 'Checking…');
-        byId('h4SdInfoStatus').textContent = 'Checking the H4 SD-card file list…';
+        metric(target, 'Card detected', 'Checking…');
+        metric(target, 'Filesystem', 'Checking…');
+        byId('h4SdInfoStatus').textContent = 'Checking H4 SD-card status and file list…';
       } else if (state === 'unsupported') {
         metric(target, 'SD file support', 'Not advertised');
         byId('h4SdInfoStatus').textContent = 'The H4 firmware does not advertise SD-file access; card presence cannot be determined.';
       } else {
-        metric(target, 'Card access', 'Unavailable');
+        metric(target, 'Card detected', 'Unavailable');
+        metric(target, 'Filesystem', 'Unavailable');
         byId('h4SdInfoStatus').textContent = detail ||
           (state === 'error' ? 'The H4 SD-card file list could not be read.' : 'SD-card information is unavailable until the H4 responds.');
       }
@@ -1132,9 +1270,10 @@
 
         capabilities = result;
         const sdFilesAvailable = capabilities.features.sd_files === true;
+        const sdInfoAvailable = capabilities.features.sd_info === true;
         byId('sdCardPanel').classList.toggle('hidden', !sdFilesAvailable);
-        renderSdDeviceInfo(sdFilesAvailable ? 'checking' : 'unsupported');
-        if (sdFilesAvailable) {
+        renderSdDeviceInfo(sdFilesAvailable || sdInfoAvailable ? 'checking' : 'unsupported');
+        if (sdFilesAvailable || sdInfoAvailable) {
           refreshSdFiles().catch(error => {
             byId('sdCardStatus').textContent = `Could not read H4 SD card: ${error.message}`;
           });
@@ -1195,6 +1334,9 @@
       notice('Signed in. Wi-Fi setup is ready; checking NanoVNA-H4 features in the background…', 'good');
       loadSerialSettings().catch(error => {
         byId('serialSettingsStatus').textContent = `Could not load serial settings: ${error.message}`;
+      });
+      loadMcpSettings().catch(error => {
+        byId('mcpSettingsStatus').textContent = `Could not load MCP settings: ${error.message}`;
       });
       startSerialConsolePolling();
       loadCapabilities();
@@ -1322,10 +1464,15 @@
         throw error;
       }
       const files = Array.isArray(result.files) ? result.files : [];
+      const filesSupported = result.files_supported === true;
       const validFiles = files.filter(file => file && typeof file.name === 'string' &&
         Number.isSafeInteger(file.size) && file.size >= 0);
       const totalListedBytes = validFiles.reduce((total, file) => total + file.size, 0);
-      renderSdDeviceInfo('available', validFiles, totalListedBytes);
+      renderSdDeviceInfo('available', validFiles, totalListedBytes, '', result.card_info, filesSupported);
+      if (!filesSupported) {
+        byId('sdCardStatus').textContent = 'The H4 reports card information but does not advertise SD file access.';
+        return;
+      }
       if (files.length === 0) {
         byId('sdCardStatus').textContent = 'No files found on the H4 SD card.';
         return;
@@ -2320,6 +2467,18 @@
       event.preventDefault();
       withBusy(saveSerialSettings, 'serial');
     });
+    byId('mcpSettingsForm').addEventListener('submit', event => {
+      event.preventDefault();
+      withBusy(saveMcpSettings, 'mcp');
+    });
+    byId('mcpBearerKeyRotate').addEventListener('click', () => withBusy(rotateMcpKey, 'mcp'));
+    byId('mcpBearerKeyToggle').addEventListener('click', () => {
+      const field = byId('mcpBearerKey');
+      const show = field.type === 'password';
+      field.type = show ? 'text' : 'password';
+      byId('mcpBearerKeyToggle').textContent = show ? 'Hide' : 'Show';
+    });
+    byId('mcpBearerKeyCopy').addEventListener('click', copyMcpKey);
     byId('serialSessionTokenToggle').addEventListener('click', () => {
       const field = byId('serialSessionToken');
       const show = field.type === 'password';

@@ -7,6 +7,7 @@
 #include "driver/uart.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "uart_response_terminator.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
@@ -17,7 +18,6 @@
 #define VNA_UART_PORT UART_NUM_1
 #define UART_RX_BUFFER_SIZE 4096
 #define UART_TX_BUFFER_SIZE 1024
-#define UART_PROMPT "ch> "
 #define UART_SETTINGS_NAMESPACE "uart_bridge"
 #define UART_SETTINGS_BAUD_KEY "baud"
 
@@ -128,9 +128,9 @@ static esp_err_t uart_bridge_execute(const char *command, char *response,
   if (uart_write_bytes(VNA_UART_PORT, &carriage_return, 1) != 1)
     return ESP_FAIL;
 
-  static const char prompt[] = UART_PROMPT;
-  size_t prompt_length = sizeof(prompt) - 1;
-  size_t prompt_match = 0;
+  uart_response_terminator_t terminator;
+  uart_response_terminator_init(&terminator);
+  bool detect_dtapi_end = strncmp(command, "dtapi ", 6) == 0;
   size_t response_length = 0;
   bool overflow = false;
   int64_t deadline = esp_timer_get_time() + (int64_t)timeout_ms * 1000;
@@ -148,14 +148,12 @@ static esp_err_t uart_bridge_execute(const char *command, char *response,
       else
         overflow = true;
 
-      if (ch == prompt[prompt_match]) {
-        prompt_match++;
-      } else {
-        prompt_match = ch == prompt[0] ? 1 : 0;
-      }
-      if (prompt_match == prompt_length) {
-        if (!overflow)
-          response_length -= prompt_length;
+      uart_response_terminator_result_t terminator_result =
+          uart_response_terminator_feed(&terminator, (uint8_t)ch,
+                                        detect_dtapi_end);
+      if (terminator_result != UART_RESPONSE_INCOMPLETE) {
+        if (!overflow && terminator_result == UART_RESPONSE_PROMPT)
+          response_length -= sizeof("ch> ") - 1;
         response[response_length] = '\0';
         return overflow ? ESP_ERR_INVALID_SIZE : ESP_OK;
       }

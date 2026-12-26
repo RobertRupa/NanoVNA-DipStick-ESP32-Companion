@@ -11,8 +11,71 @@ assert.match(html, /id="detectedCapabilitiesTitle">Detected capabilities<\/h2>/,
 assert.match(inlineScript[1], /byId\('detectedCapabilitiesTitle'\)\.textContent\s*=\s*source\s*&&\s*typeof source\.name === 'string'[\s\S]*?source\.name[\s\S]*?'Detected capabilities'/,
              'the capability section title must use the advertised name as text');
 const capabilitiesServerSource = fs.readFileSync(new URL('../main/web_server.c', import.meta.url), 'utf8');
+const uartBridgeSource = fs.readFileSync(new URL('../main/uart_bridge.c', import.meta.url), 'utf8');
+assert.match(uartBridgeSource,
+             /bool detect_dtapi_end\s*=\s*strncmp\(command, "dtapi ", 6\)\s*==\s*0;[\s\S]*?uart_response_terminator_feed\(&terminator,\s*\(uint8_t\)ch,\s*detect_dtapi_end\)/,
+             'DTAPI replies must complete on their END record even when H4 omits the shell prompt');
+const webRouteTable = capabilitiesServerSource.match(
+  /const httpd_uri_t routes\[\] = \{([\s\S]*?)\n  \};/);
+const wikiServerSource = fs.readFileSync(new URL('../main/wiki_server.c', import.meta.url), 'utf8');
+const wikiRouteTable = wikiServerSource.match(
+  /const httpd_uri_t routes\[\] = \{([\s\S]*?)\n  \};/);
+assert.ok(webRouteTable && wikiRouteTable, 'WebGUI and wiki HTTP routes must be declared');
+const handlerCapacity = Number(capabilitiesServerSource.match(
+  /config\.max_uri_handlers\s*=\s*(\d+)/)?.[1]);
+const registeredHandlerCount =
+  (webRouteTable[1].match(/\.uri\s*=/g) || []).length +
+  (wikiRouteTable[1].match(/\.uri\s*=/g) || []).length;
+assert.ok(Number.isInteger(handlerCapacity) &&
+          handlerCapacity >= registeredHandlerCount + 16,
+          `HTTP handler capacity (${handlerCapacity}) must leave at least 16 slots beyond ${registeredHandlerCount} routes`);
+const capabilitiesHandler = capabilitiesServerSource.match(
+  /static esp_err_t capabilities_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
+assert.ok(capabilitiesHandler, 'the authenticated capabilities API must exist');
+assert.match(capabilitiesHandler[0],
+             /needs_refresh\s*=\s*capabilities_state\s*==\s*CAPABILITIES_EMPTY\s*;/,
+             'polling must return a failed capability state instead of hiding it with an automatic retry');
+assert.match(capabilitiesHandler[0],
+             /if\s*\(needs_refresh\s*\|\|\s*force_refresh\)\s*schedule_capabilities_refresh\(force_refresh\)/,
+             'capability refresh must still be available through an explicit refresh request');
+const capabilitiesRefreshTask = capabilitiesServerSource.match(
+  /static void capabilities_refresh_task\(void \*context\)[\s\S]*?\n}\n/);
+assert.ok(capabilitiesRefreshTask, 'the asynchronous capabilities refresh task must exist');
+assert.match(capabilitiesRefreshTask[0],
+             /xSemaphoreTake\(h4_operation_lock,\s*pdMS_TO_TICKS\(CAPABILITIES_LOCK_TIMEOUT_MS\)\)/,
+             'capability refresh must stop waiting for a busy H4 operation instead of staying loading forever');
 assert.match(capabilitiesServerSource, /cJSON_AddStringToObject\(json, "name", caps->name\)/,
              'the capabilities API must expose the name advertised by the STM32');
+assert.match(capabilitiesServerSource,
+             /cJSON_AddBoolToObject\(features, "sd_files", \(caps->features & DIPSTICK_FEATURE_SD_FILES\) != 0\)/,
+             'the capabilities API must expose whether H4 advertised SD file access');
+assert.match(capabilitiesServerSource,
+             /cJSON_AddBoolToObject\(features, "sd_info", \(caps->features & DIPSTICK_FEATURE_SD_INFO\) != 0\)/,
+             'the capabilities API must expose whether H4 advertised SD-card metadata');
+assert.match(capabilitiesServerSource,
+             /dipstick_service_sd_info\(&info\)[\s\S]*?"filesystem", info\.filesystem/,
+             'the SD files API must include card presence and filesystem metadata when available');
+const sdFilesHandler = capabilitiesServerSource.match(
+  /static esp_err_t sd_files_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
+assert.ok(sdFilesHandler, 'the authenticated SD information endpoint must exist');
+assert.match(sdFilesHandler[0],
+             /files_supported = h4_sd_files_available\(\)[\s\S]*?info_supported = h4_sd_info_available\(\)[\s\S]*?if \(!files_supported && !info_supported\)/,
+             'SD device information must remain available when file listing is unsupported');
+assert.match(sdFilesHandler[0],
+             /files_supported \? dipstick_service_sd_list\(&list\) : DIPSTICK_OK/,
+             'the API must not issue an SD list command unless sd_files was advertised');
+assert.match(capabilitiesServerSource,
+             /capabilities_state == CAPABILITIES_READY[\s\S]*?startup_capabilities_loaded[\s\S]*?DIPSTICK_FEATURE_SD_FILES/,
+             'SD access must require a successfully loaded capability report advertising sd_files');
+const commandHandler = capabilitiesServerSource.match(
+  /static esp_err_t command_handler\(httpd_req_t \*request\)[\s\S]*?\n}\n/);
+assert.ok(commandHandler, 'the authenticated H4 command API must exist');
+assert.match(commandHandler[0],
+             /is_sd_access_command[\s\S]*?h4_sd_files_available[\s\S]*?503 Service Unavailable[\s\S]*?uart_bridge_command/,
+             'SD commands must be blocked before UART access unless capabilities confirm support');
+assert.match(commandHandler[0],
+             /is_sd_info_command[\s\S]*?h4_sd_info_available/,
+             'the SD-info command must additionally require its advertised capability');
 for (const feature of ['config', 'chart', 'advanced']) {
   assert.match(capabilitiesServerSource, new RegExp(`cJSON_AddBoolToObject\\(features, "${feature}"`),
                `the capabilities API must expose the ${feature} feature`);
@@ -75,8 +138,10 @@ assert.match(html, /id="h4DeviceInfo"[\s\S]*?id="h4Stm32Info"[\s\S]*?id="h4SdInf
              'H4 controls must show STM32 and SD-card device information');
 assert.match(inlineScript[1], /function renderH4DeviceInfo\(source, firmwareVersion\)[\s\S]*?source\.protocol[\s\S]*?stm32_control_available/,
              'device info must include the H4 firmware, DTAPI, UART and STM32 control state');
-assert.match(inlineScript[1], /function renderSdDeviceInfo\(state, files = \[\], totalBytes = 0, detail = ''\)[\s\S]*?Listed file sizes[\s\S]*?total card capacity and free space are not exposed/,
-             'SD info must summarize listed files without claiming card capacity');
+assert.match(inlineScript[1], /function renderSdDeviceInfo\(state, files = \[\], totalBytes = 0, detail = '', cardInfo = null, filesSupported = true\)[\s\S]*?Card detected[\s\S]*?Filesystem[\s\S]*?Listed file sizes[\s\S]*?total card capacity and free space are not exposed/i,
+             'SD info must show H4-reported card presence and filesystem without claiming unavailable capacity');
+assert.match(inlineScript[1], /const sdInfoAvailable = capabilities\.features\.sd_info === true[\s\S]*?if \(sdFilesAvailable \|\| sdInfoAvailable\)/,
+             'the WebGUI must query card info even when the H4 does not support file listing');
 assert.match(inlineScript[1], /byId\('h4DeviceInfoRefresh'\)\.addEventListener\('click',[\s\S]*?loadCapabilities\(true\)/,
              'device info refresh must reload H4 capabilities and read-only information');
 assert.match(inlineScript[1], /function showCapabilitiesError\([\s\S]*?byId\('sdCardPanel'\)\.classList\.add\('hidden'\)/,

@@ -31,8 +31,9 @@ enum {
   DIPSTICK_FEATURE_FILTER = 1U << 10,
   DIPSTICK_FEATURE_CHOKE = 1U << 11,
   DIPSTICK_FEATURE_SD_FILES = 1U << 12,
+  DIPSTICK_FEATURE_SD_INFO = 1U << 13,
   DIPSTICK_FEATURE_LEGACY = (1U << 6) - 1,
-  DIPSTICK_FEATURE_ALL = (1U << 13) - 1,
+  DIPSTICK_FEATURE_ALL = (1U << 14) - 1,
 };
 
 enum {
@@ -173,6 +174,11 @@ typedef struct {
 } dipstick_sd_list_t;
 
 typedef struct {
+  bool present;
+  char filesystem[17];
+} dipstick_sd_info_t;
+
+typedef struct {
   uint16_t flags;
   int32_t delay_ps, loss_low_hundredths, loss_high_hundredths;
   uint32_t low_hz, high_hz;
@@ -225,6 +231,7 @@ int dipstick_service_filter(uint32_t start_hz, uint32_t stop_hz,
                             dipstick_filter_result_t *result);
 int dipstick_service_choke(dipstick_choke_result_t *result);
 int dipstick_service_sd_list(dipstick_sd_list_t *result);
+int dipstick_service_sd_info(dipstick_sd_info_t *result);
 int dipstick_service_sd_read(const char *name, uint8_t *data,
                              size_t capacity, size_t *length);
 bool dipstick_service_sd_filename_valid(const char *name);
@@ -234,3 +241,5 @@ int dipstick_service_cable(dipstick_cable_result_t *result);
 int dipstick_service_coax(const char *action, dipstick_coax_result_t *result);
 int dipstick_service_results(const char *action, uint16_t sequence,
                              uint16_t other_sequence, dipstick_results_t *results);
+int dipstick_service_command(const char *command, char *response,
+                             size_t response_size);

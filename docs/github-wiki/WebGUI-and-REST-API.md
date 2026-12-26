@@ -69,6 +69,82 @@ not enabled by this project. Configure the device only from a trusted local
 network; do not expose the WebGUI/API to the internet, and enable flash/NVS
 encryption separately if protection against physical flash reads is required.
 
+### MCP server
+
+Firmware with NanoVNA-H4 DipStick (`DTAPI/1`) support includes an optional MCP
+Streamable HTTP endpoint at `http://<device-address>/mcp`. It is disabled by
+default. In the authenticated WebGUI, open **Settings → MCP**, enable the
+service, and generate a separate Bearer key. Settings reads report only
+`key_configured`; they never return the secret. Generate or rotate the key to
+reveal a new value once, then store it securely. Rotation immediately invalidates
+the previous value. The key is independent from the WebGUI session token.
+
+Configure the HTTP endpoint manually in an MCP client that permits custom
+headers. The following is an illustrative client configuration; adapt its shape
+to the client in use:
+
+```json
+{
+  "mcpServers": {
+    "dipstick": {
+      "url": "http://192.168.4.1/mcp",
+      "headers": {
+        "Authorization": "Bearer <key-generated-in-Settings>"
+      }
+    }
+  }
+}
+```
+
+This static-key implementation does not provide OAuth 2.1 or OAuth discovery;
+the client must send `Authorization: Bearer <key>` itself. Use `http://dipstick.local/mcp`
+only on a network that supports mDNS. HTTP is not encrypted, and this project
+does not enable NVS encryption, so use MCP only on a trusted local network.
+Never paste a live key into source control, shared logs, screenshots, or an
+untrusted client configuration.
+
+The endpoint implements MCP protocol version `2025-11-25` with JSON-RPC
+`initialize`, `ping`, `tools/list`, and `tools/call`. Send one JSON-RPC message
+per `POST`, with `Content-Type: application/json` and an `Accept` header that
+includes both `application/json` and `text/event-stream`. Include
+`MCP-Protocol-Version: 2025-11-25` on requests after initialization. The server
+returns JSON only, does not create persistent sessions or stream SSE, and
+returns `405 Method Not Allowed` for authenticated `GET /mcp`. Notifications
+receive `202 Accepted` with an empty body.
+
+The WebGUI **Allowed browser Origins** field accepts one exact HTTP(S) origin
+per line (for example `http://localhost:3000`), with no wildcard or path. A
+browser request with a non-listed `Origin` is rejected with `403`; an empty list
+rejects all browser Origins. Native clients that omit `Origin` may still
+connect with the Bearer key. The key is required regardless of Origin. The
+service serializes MCP and REST H4 operations through the same operation lock.
+
+`tools/list` is restricted to features reported by the connected H4 firmware.
+If the initial list contains only `get_device_capabilities`, call that tool and
+then request `tools/list` again. Tool availability can also change when H4
+firmware/capabilities change. All schemas reject extra arguments and validate
+values before issuing an H4 operation:
+
+| Tool | Input and behavior |
+| --- | --- |
+| `get_device_capabilities` | `{}`. Reads device identity, selected band/mode, calibration state, feature flags, advertised bands/regions/modes, and advanced action IDs. |
+| `scan` | Required `band_id`, `region_id`, `mode_id` from the capability response; optional `points` 2–201 (default 201); optional paired `start_hz`/`stop_hz` integer frequencies from 50 kHz to 3 GHz inside the band's limits. Selects and measures; does not save. |
+| `tune` | Required `frequency_hz`, integer Hz in 50 kHz–3 GHz. Performs a one-frequency measurement. |
+| `calibration` | `action` is `status`, `begin`, `open`, `short`, `load`, or `abort`. `begin` requires `range` 0–3; every state-changing action requires `confirm:true`. Connect the OPEN, SHORT, or LOAD standard to PORT 1 when requested; calibration changes device state and calibration data. |
+| `cable_check` | `{}`. Measures the connected cable and returns delay in ps, loss in dB, frequency in Hz, and the 12-point result. It does not save. |
+| `coax_test` | `action` is `open` or `short`; keep the same cable and fixture for both measurements. Returns impedance, delay, and loss measurements; it does not save. |
+| `saved_results` | `action` is `list`, `get`, `compare`, `save`, or `delete`; IDs are 1–65535. `get` needs `sequence`; `compare` needs two distinct IDs; `delete` needs `sequence`. `save` and `delete` require `confirm:true`; saving writes a current valid analysis to H4 storage and deleting removes the selected stored result. |
+| `get_h4_configuration` | `{}`. Reads supported H4 configuration fields and their unsigned integer values. |
+| `set_h4_configuration` | `field` is one of `theme`, `brightness`, `screen`, `jog`, `reference`, `region`, `generator`, `connection`, or `serial_speed`; `value` is an unsigned 32-bit integer; `confirm:true` is required. H4 validates/persists the setting; the server reads it back to verify. |
+| `sd_files` | Only when H4 advertises SD-file support. `action:"list"` takes no filename; `action:"read"` requires a 1–48 character basename using ASCII letters, digits, `.`, `_`, or `-` (not `.` or `..`). Read-only, but may expose file contents. |
+| `run_advanced` | The `action` enum is built from actions advertised by H4: chart actions `swr`, `smith`, `rx`, `loss`, plus `filter` and/or `choke` when supported. Chart actions and `filter` need `start_hz`, `stop_hz` (integer Hz, 50 kHz–3 GHz) and `points` (2–201); `choke` takes only `action`. Runs a validated measurement and returns H4 text; it does not save. |
+
+The MCP catalog intentionally has no unrestricted UART/terminal tool and no
+STM32 reset, bootloader, or firmware-update tools. Invalid Origin, missing or
+incorrect key, malformed requests, invalid tool arguments, missing H4
+capabilities, UART contention, and H4 errors are rejected without executing an
+unavailable operation. No OAuth login is implied by the Bearer header.
+
 ## REST API reference
 
 ### Authentication and endpoint list
@@ -95,8 +171,8 @@ panels from the reported bands, modes, regions, and supported functions.
 | `POST /api/v1/wifi/connect` | Authenticated router setup: `{"ssid":"Home Wi-Fi","password":"router-secret"}`. Saves credentials only after connection and mDNS succeed; returns the next URL and DHCP IP. An empty password is allowed for open networks. |
 | `POST /api/v1/wifi/forget` | Authenticated removal: `{"confirm":true}` clears saved router credentials and returns to the setup AP after the response. |
 | `POST /api/v1/uart/baud` | `{"baud":38400}` changes the ESP32 UART to one of 9600, 19200, 38400, 57600, or 115200 baud until restart. Optional `"persist":true` saves it across restarts. Configure the H4 to match. |
-| `GET /api/v1/capabilities` | H4 band profiles and frequency limits, modes, ITU regions, current selection, calibration state, and supported feature flags, including `loss`, `filter`, `choke`, and `sd_files`. |
-| `GET /api/v1/sd/files` | Lists files from an H4 SD card when its `DTAPI/1 CAPS` advertises `sd_files`. |
+| `GET /api/v1/capabilities` | H4 band profiles and frequency limits, modes, ITU regions, current selection, calibration state, and supported feature flags, including `loss`, `filter`, `choke`, `sd_files`, and `sd_info`. |
+| `GET /api/v1/sd/files` | Lists files when the H4 advertises `sd_files`; when it advertises only `sd_info`, returns card metadata with `files_supported:false` and an empty file list. |
 | `POST /api/v1/sd/read` | `{"name":"ESP32.INI"}` downloads a safe-named file as `application/octet-stream`; files over 4096 bytes are rejected. |
 | `POST /api/v1/sd/import` | `{"confirm":true}` reads and validates `ESP32.INI`, then applies Wi-Fi credentials and/or a persistent UART baud rate. The response never includes credentials. |
 | `POST /api/v1/scan` | Single scan: `{"band_id":5,"region_id":2,"mode_id":0,"points":201}`. Optional `start_hz` and `stop_hz` must be supplied together and stay inside the selected band. |
@@ -117,6 +193,9 @@ panels from the reported bands, modes, regions, and supported functions.
 | `POST /api/v1/stm32/reset` | `{"confirm":true}` resets the STM32 with BOOT0 low so the H4 flash application starts. |
 | `POST /api/v1/stm32/firmware` | Raw application `.bin` body (`application/octet-stream`) or a sparse `H4FW` segment envelope (`X-STM32-Image-Format: sparse-v1`), plus `X-Confirm-STM32-Update: true`. Authenticated; requires the BOOT0/NRST GPIO controls and a supported STM32F303 ROM bootloader. |
 | `POST /api/v1/ota` | Raw ESP32 `.bin` image body; validates and reboots into the new image. |
+| `GET /api/v1/mcp/settings` | WebGUI-session-authenticated MCP state, endpoint, exact allowed Origins, and a boolean `key_configured`; never returns the Bearer key. |
+| `POST /api/v1/mcp/settings` | WebGUI-session-authenticated MCP settings: `{"enabled":false,"allowed_origins":"http://localhost:3000"}`; Origins are newline-separated exact values. |
+| `POST /api/v1/mcp/key` | WebGUI-session-authenticated key generation/rotation; empty body, returns the new key once with `Cache-Control: no-store`. |
 
 The server validates band IDs, region/mode IDs, frequencies, scan point
 counts, action names, and result sequence IDs before building H4 commands.
@@ -154,9 +233,11 @@ protocol error instead of being presented as measurement data.
 
 #### H4 SD-card DTAPI contract
 
-The SD routes are authenticated and available only when the H4 advertises
-`sd_files`. They use the serialized H4 operation queue and allow at least 30
-seconds for each SD operation. File names are restricted to 1–48 ASCII letters,
+The SD file-list/read routes are authenticated and available only when the H4
+advertises `sd_files`. The list route is also available for card metadata when
+the H4 advertises `sd_info`, even if it does not support file listing. The
+routes use the serialized H4 operation queue and allow at least 30 seconds for
+each SD operation. File names are restricted to 1–48 ASCII letters,
 digits, periods, underscores, or hyphens; directory separators and `.`/`..`
 are rejected. The listing is limited to 32 entries. Downloads are limited to
 4096 bytes and are not cached by the browser or ESP32 response.
@@ -165,6 +246,12 @@ The H4 commands and responses are:
 
 - `dtapi sd list` returns `DTAPI/1 SDFILES`, zero or more
   `F,<filename>,<size_bytes>` records, and `END`.
+- When `sd_info` is advertised, `dtapi sd info` returns `DTAPI/1 SDINFO`, one
+  `P,<present>,<filesystem>` record, and `END`. `<present>` is `0` or `1`; for
+  an absent card `<filesystem>` is `none`, otherwise it is the filesystem name
+  (for example `FAT32`). The WebGUI shows the reported card presence and
+  filesystem. Older H4 firmware without `sd_info` continues to provide file
+  listings, but card presence and filesystem type are shown as not reported.
 - `dtapi sd read <filename>` returns `DTAPI/1 SDFILE`, `N,<filename>`,
   `S,<size_bytes>`, one or more `D,<base64_chunk>` records for non-empty files,
   and `END`. Chunks are concatenated before Base64 decoding. The decoded byte
