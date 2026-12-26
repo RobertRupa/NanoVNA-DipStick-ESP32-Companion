@@ -7,6 +7,7 @@
 #include "driver/uart.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "h4_status_protocol.h"
 #include "uart_response_terminator.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -43,6 +44,7 @@ static uart_console_ring_buffer_t console_buffer;
 static portMUX_TYPE console_buffer_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool serial_busy;
 static uart_bridge_source_t serial_source;
+static int64_t last_non_status_activity_us;
 static uart_bridge_activity_callback_t activity_callback;
 static void *activity_callback_context;
 
@@ -63,6 +65,8 @@ static void set_serial_activity(bool busy, uart_bridge_source_t source)
   changed = serial_busy != busy || (busy && serial_source != source);
   serial_busy = busy;
   serial_source = busy ? source : UART_BRIDGE_SOURCE_HTTP;
+  if (source != UART_BRIDGE_SOURCE_STATUS)
+    last_non_status_activity_us = esp_timer_get_time();
   if (changed) {
     callback = activity_callback;
     context = activity_callback_context;
@@ -70,6 +74,17 @@ static void set_serial_activity(bool busy, uart_bridge_source_t source)
   portEXIT_CRITICAL(&bridge_state_lock);
   if (callback != NULL)
     callback(context, busy, source);
+}
+
+static bool status_quiet_period_elapsed(void)
+{
+  int64_t now_us = esp_timer_get_time();
+  portENTER_CRITICAL(&bridge_state_lock);
+  int64_t last_activity_us = last_non_status_activity_us;
+  bool busy = serial_busy;
+  portEXIT_CRITICAL(&bridge_state_lock);
+  return !busy &&
+         h4_status_idle_period_elapsed(now_us, last_activity_us);
 }
 
 static void console_buffer_append(const uint8_t *data, size_t length)
@@ -176,6 +191,9 @@ static void uart_worker_task(void *context)
     } else {
       if (bootloader_is_pending())
         request->result = ESP_ERR_INVALID_STATE;
+      else if (request->source == UART_BRIDGE_SOURCE_STATUS &&
+               !status_quiet_period_elapsed())
+        request->result = ESP_ERR_INVALID_STATE;
       else {
         bool track_activity = request->source != UART_BRIDGE_SOURCE_STATUS;
         if (track_activity)
@@ -227,6 +245,10 @@ esp_err_t uart_bridge_init(void)
     return ESP_ERR_NO_MEM;
   }
 
+  portENTER_CRITICAL(&bridge_state_lock);
+  last_non_status_activity_us = esp_timer_get_time();
+  portEXIT_CRITICAL(&bridge_state_lock);
+
   BaseType_t core_id = SOC_CPU_CORES_NUM > 1 ? 1 : 0;
   if (xTaskCreatePinnedToCore(uart_worker_task, "stm32_uart", 4096, NULL, 5,
                               NULL, core_id) != pdPASS) {
@@ -270,6 +292,9 @@ static esp_err_t set_uart_baud(uint32_t baud, bool persist)
     if (err != ESP_OK)
       apply_uart_baud(previous_baud);
   }
+  portENTER_CRITICAL(&bridge_state_lock);
+  last_non_status_activity_us = esp_timer_get_time();
+  portEXIT_CRITICAL(&bridge_state_lock);
   xSemaphoreGive(uart_access_lock);
   return err;
 }
@@ -341,6 +366,7 @@ esp_err_t uart_bridge_bootloader_end(uint32_t baud)
   portENTER_CRITICAL(&bridge_state_lock);
   bootloader_owner = NULL;
   bootloader_pending = false;
+  last_non_status_activity_us = esp_timer_get_time();
   portEXIT_CRITICAL(&bridge_state_lock);
   xSemaphoreGive(uart_access_lock);
   return baud_err;

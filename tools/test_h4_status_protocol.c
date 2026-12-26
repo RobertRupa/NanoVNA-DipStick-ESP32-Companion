@@ -22,44 +22,77 @@ static int check_rssi(void)
   return 0;
 }
 
+static int check_update_quiet_period(void)
+{
+  const int64_t quiet_period_us = 15000000;
+  if (h4_status_update_due(true, false, quiet_period_us - 1, 0, 0)) {
+    fputs("status update was sent before the 15-second quiet period\n", stderr);
+    return 1;
+  }
+  if (!h4_status_update_due(true, false, quiet_period_us,
+                            0, 0)) {
+    fputs("status update was not allowed after 15 seconds of quiet\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(true, true, quiet_period_us * 2, 0, 0)) {
+    fputs("status update was allowed while the UART was busy\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(false, false, quiet_period_us * 2, 0, 0)) {
+    fputs("unchanged status was sent without a pending update\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(true, false, quiet_period_us * 2,
+                           quiet_period_us + 1, 0)) {
+    fputs("recent UART activity did not restart the quiet period\n", stderr);
+    return 1;
+  }
+  if (h4_status_update_due(true, false, quiet_period_us * 2,
+                           0, quiet_period_us + 1)) {
+    fputs("recent status report did not restart the quiet period\n", stderr);
+    return 1;
+  }
+  return 0;
+}
+
 int main(void)
 {
-  int failures = check_rssi();
+  int failures = check_rssi() + check_update_quiet_period();
   h4_status_packet_t packet = {
     .wifi_mode = "AP+STA",
-    .wifi_ssid = "Field Test",
     .wifi_rssi_percent = 80,
-    .bluetooth_status = "disabled",
-    .bluetooth_state = "not_initialized",
     .serial_busy = true,
     .serial_source = "webgui",
-    .webgui_ip = "192.168.4.1",
   };
   char command[H4_STATUS_COMMAND_MAX_LENGTH];
   static const char expected[] =
-      "dtapi status connected AP+STA 4669656c642054657374 80 disabled "
-      "not_initialized busy webgui 192.168.4.1";
+      "dtapi status AP+STA 80 busy webgui";
   if (!h4_status_format_command(&packet, command, sizeof(command)) ||
       strcmp(command, expected) != 0 || strchr(command, '\n') != NULL ||
       strchr(command, '\r') != NULL) {
     fputs("status command is not one correctly encoded line\n", stderr);
     failures++;
   }
+  static const char *const valid_modes[] = {
+    "OFF", "STA", "AP", "AP+STA", "unknown",
+  };
+  for (size_t i = 0; i < sizeof(valid_modes) / sizeof(valid_modes[0]); i++) {
+    strcpy(packet.wifi_mode, valid_modes[i]);
+    if (!h4_status_format_command(&packet, command, sizeof(command))) {
+      fputs("documented Wi-Fi mode was rejected\n", stderr);
+      failures++;
+    }
+  }
+  strcpy(packet.wifi_mode, "AP+STA");
 
-  packet.wifi_ssid[0] = '\0';
   packet.wifi_rssi_percent = 0;
   packet.serial_busy = false;
-  packet.serial_source[0] = 'n';
-  packet.serial_source[1] = 'o';
-  packet.serial_source[2] = 'n';
-  packet.serial_source[3] = 'e';
-  packet.serial_source[4] = '\0';
-  packet.webgui_ip[0] = '\0';
-  static const char empty_expected[] =
-      "dtapi status connected AP+STA - 0 disabled not_initialized idle none -";
+  strcpy(packet.serial_source, "none");
+  static const char idle_expected[] =
+      "dtapi status AP+STA 0 idle none";
   if (!h4_status_format_command(&packet, command, sizeof(command)) ||
-      strcmp(command, empty_expected) != 0) {
-    fputs("empty status fields were not represented safely\n", stderr);
+      strcmp(command, idle_expected) != 0) {
+    fputs("idle status was formatted incorrectly\n", stderr);
     failures++;
   }
 
@@ -84,6 +117,11 @@ int main(void)
   strcpy(packet.wifi_mode, "AP STA");
   if (h4_status_format_command(&packet, command, sizeof(command))) {
     fputs("unsafe status token was accepted\n", stderr);
+    failures++;
+  }
+  strcpy(packet.wifi_mode, "ADHOC");
+  if (h4_status_format_command(&packet, command, sizeof(command))) {
+    fputs("unsupported Wi-Fi mode was accepted\n", stderr);
     failures++;
   }
   strcpy(packet.wifi_mode, "AP+STA");

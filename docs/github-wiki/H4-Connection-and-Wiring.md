@@ -111,20 +111,22 @@ For browser-based installation and illustrated wiring instructions, see the
 
 ## NanoVNA-H4 UART connection
 
-After startup, the ESP32 sends an initial status command and sends another when
-a reported value changes. The command is a CR-terminated line; its exact field
-semantics, example, signal thresholds, and receiver limitation are documented
-in [the ESP32-to-H4 status protocol specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
+After startup, the ESP32 waits for 15 seconds without other UART activity before
+sending its initial status command. Later state changes are coalesced and sent
+only after 15 seconds without another UART operation or status report. The
+CR-terminated command follows the NanoVNA-H4 DTAPI form
+`dtapi status <wifi-mode> <rssi-percent> <idle|busy> <source>`; its field
+semantics, example, and signal thresholds are documented in [the
+ESP32-to-NanoVNA-H4 status protocol specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
 
-This repository implements only the ESP32 sender. The NanoVNA-H4 firmware must also
-implement the `dtapi status` receiver to accept and display this command; the
-current NanoVNA-H4 DTAPI command set does not include that receiver yet.
+This repository implements only the ESP32 sender. Use NanoVNA-H4 firmware
+whose DTAPI includes the `status` receiver; valid updates are accepted silently.
 
 Build the companion NanoVNA-H4 image from the root of the
 [NanoVNA-DipStick repository](https://github.com/RobertRupa/NanoVNA-DipStick):
 
 ```sh
-make TARGET=F303 ESP32=1
+make TARGET=F303 ESP32=1 DTAPI=1
 ```
 
 On the NanoVNA-H4, open **Settings → Serial** and press **CHANGE** until the

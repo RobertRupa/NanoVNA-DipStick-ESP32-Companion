@@ -62,10 +62,13 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
   PSRAM, UART, and partition details. Resource bars show CPU clock relative to
   the chip maximum, heap usage, and each partition's share of flash capacity;
   they do not represent instantaneous CPU load or firmware bytes used.
-- Sends Wi-Fi, serial-activity, Bluetooth, and WebGUI-IP status to the NanoVNA-H4 as a
-  `dtapi status` command when reported values change. The Companion implements
-  the sender only; NanoVNA-H4 firmware needs a matching receiver to display it. See
-  [the status protocol specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
+- Sends Wi-Fi mode, quantized signal strength, and serial activity/source to the
+  NanoVNA-H4 as `dtapi status <wifi-mode> <rssi-percent> <idle|busy> <source>`
+  after at least 15 seconds without other UART activity or a prior status
+  report; state changes during that interval are coalesced. The Companion
+  implements the sender only; use NanoVNA-H4 firmware with the matching DTAPI
+  receiver. See [the status protocol
+  specification](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/esp32-h4-status.md).
 
 **NanoVNA-H4 firmware prerequisite:** NanoVNA-H4 operation requires firmware
 firmware build containing the changes in

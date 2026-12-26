@@ -54,6 +54,11 @@ int main(void)
                    "ordinary console output did not terminate on the shell prompt");
 
   uart_response_terminator_init(&terminator);
+  passed &= expect(feed_text(&terminator, "ch> ", true) ==
+                       UART_RESPONSE_PROMPT,
+                   "silent DTAPI status did not terminate on the shell prompt");
+
+  uart_response_terminator_init(&terminator);
   passed &= expect(feed_text(&terminator, "DTAPI/1 CAPS\r\nEND\r\nch> ",
                              true) == UART_RESPONSE_DTAPI_END,
                    "DTAPI response waited for a prompt after END");

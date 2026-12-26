@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -17,8 +18,7 @@
 #define H4_STATUS_ACTIVITY_QUEUE_LENGTH 16
 
 typedef struct {
-  bool busy;
-  uart_bridge_source_t source;
+  int64_t occurred_us;
 } h4_status_activity_t;
 
 static const char *TAG = "h4_status";
@@ -42,17 +42,9 @@ static void collect_status(h4_status_packet_t *packet)
   wifi_manager_status_t wifi_status;
   wifi_manager_get_status(&wifi_status);
   strlcpy(packet->wifi_mode, wifi_status.mode, sizeof(packet->wifi_mode));
-  strlcpy(packet->wifi_ssid, wifi_status.connected_ssid,
-          sizeof(packet->wifi_ssid));
   packet->wifi_rssi_percent = wifi_status.station_connected
                                   ? h4_status_rssi_percent(wifi_status.rssi)
                                   : 0;
-  strlcpy(packet->bluetooth_status, "disabled",
-          sizeof(packet->bluetooth_status));
-  strlcpy(packet->bluetooth_state, "not_initialized",
-          sizeof(packet->bluetooth_state));
-  strlcpy(packet->webgui_ip, wifi_status.webgui_ip,
-          sizeof(packet->webgui_ip));
 
   bool busy = false;
   uart_bridge_source_t source = UART_BRIDGE_SOURCE_HTTP;
@@ -66,10 +58,12 @@ static void collect_status(h4_status_packet_t *packet)
 static void activity_changed(void *context, bool busy,
                              uart_bridge_source_t source)
 {
+  (void)busy;
+  (void)source;
   QueueHandle_t queue = context;
   if (queue == NULL)
     return;
-  h4_status_activity_t activity = {.busy = busy, .source = source};
+  h4_status_activity_t activity = {.occurred_us = esp_timer_get_time()};
   if (xQueueSend(queue, &activity, 0) != pdTRUE) {
     xQueueReset(queue);
     xQueueSend(queue, &activity, 0);
@@ -81,23 +75,28 @@ static void h4_status_task(void *context)
   (void)context;
   h4_status_packet_t previous = {0};
   bool have_previous = false;
+  int64_t last_activity_us = esp_timer_get_time();
+  int64_t last_report_us = last_activity_us;
+  int64_t retry_after_us = 0;
 
   for (;;) {
     h4_status_activity_t activity;
-    bool has_activity = xQueueReceive(
-        activity_queue, &activity,
-        pdMS_TO_TICKS(have_previous ? H4_STATUS_POLL_INTERVAL_MS : 0)) ==
-        pdTRUE;
+    if (xQueueReceive(activity_queue, &activity,
+                      pdMS_TO_TICKS(H4_STATUS_POLL_INTERVAL_MS)) == pdTRUE &&
+        activity.occurred_us > last_activity_us)
+      last_activity_us = activity.occurred_us;
+    while (xQueueReceive(activity_queue, &activity, 0) == pdTRUE)
+      if (activity.occurred_us > last_activity_us)
+        last_activity_us = activity.occurred_us;
 
     h4_status_packet_t current;
     collect_status(&current);
-    if (has_activity) {
-      current.serial_busy = activity.busy;
-      strlcpy(current.serial_source,
-              activity.busy ? serial_source_name(activity.source) : "none",
-              sizeof(current.serial_source));
-    }
-    if (have_previous && h4_status_packet_equal(&previous, &current))
+    bool has_pending_update = !have_previous ||
+                              !h4_status_packet_equal(&previous, &current);
+    int64_t now_us = esp_timer_get_time();
+    if (retry_after_us > now_us ||
+        !h4_status_update_due(has_pending_update, current.serial_busy,
+                              now_us, last_activity_us, last_report_us))
       continue;
 
     char command[H4_STATUS_COMMAND_MAX_LENGTH];
@@ -112,10 +111,12 @@ static void h4_status_task(void *context)
     if (err == ESP_OK) {
       previous = current;
       have_previous = true;
+      last_report_us = esp_timer_get_time();
+      retry_after_us = 0;
     } else {
       ESP_LOGD(TAG, "Status packet send failed: %s", esp_err_to_name(err));
-      vTaskDelay(pdMS_TO_TICKS(H4_STATUS_RETRY_DELAY_MS));
-      ulTaskNotifyTake(pdTRUE, 0);
+      retry_after_us = esp_timer_get_time() +
+                       (int64_t)H4_STATUS_RETRY_DELAY_MS * 1000;
     }
   }
 }
