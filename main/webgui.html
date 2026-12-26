@@ -89,6 +89,10 @@
     .serial-toggle input { margin: 0; padding: 0; }
     .serial-token-row { display: flex; flex-wrap: wrap; gap: .5rem; }
     .serial-token-row input { flex: 1 1 16rem; min-width: 0; }
+    .device-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; }
+    .device-info-panel { min-width: 0; padding: .75rem; border: 1px solid var(--border); border-radius: .5rem; }
+    .device-info-panel h4 { margin: 0 0 .65rem; }
+    .device-info-panel .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
     .board-info-progress-list { display: grid; gap: .75rem; }
     .board-info-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: center; }
     .board-info-progress progress { grid-column: 1 / -1; width: 100%; height: .8rem; accent-color: var(--accent); }
@@ -178,6 +182,24 @@
 
     <details id="h4Controls" class="card">
       <summary>NanoVNA-H4 controls</summary>
+      <section id="h4DeviceInfo" class="card" aria-labelledby="h4DeviceInfoTitle">
+        <h3 id="h4DeviceInfoTitle">Device info</h3>
+        <div class="device-info-grid">
+          <section class="device-info-panel" aria-labelledby="h4Stm32InfoTitle">
+            <h4 id="h4Stm32InfoTitle">NanoVNA-H4 / STM32</h4>
+            <div id="h4Stm32Info" class="metrics" aria-live="polite"></div>
+            <p id="h4Stm32InfoStatus" class="hint" role="status" aria-live="polite">Waiting for the H4 firmware response…</p>
+          </section>
+          <section class="device-info-panel" aria-labelledby="h4SdInfoTitle">
+            <h4 id="h4SdInfoTitle">SD card</h4>
+            <div id="h4SdInfo" class="metrics" aria-live="polite"></div>
+            <p id="h4SdInfoStatus" class="hint" role="status" aria-live="polite">Waiting for SD-card capability information…</p>
+          </section>
+        </div>
+        <div class="actions">
+          <button id="h4DeviceInfoRefresh" class="action-button" type="button">Refresh device info</button>
+        </div>
+      </section>
       <details class="card" aria-labelledby="uartBaudTitle">
         <summary id="uartBaudTitle">STM32 serial baud rate</summary>
         <div class="actions">
@@ -1031,8 +1053,53 @@
         : 'No Advanced tools were listed by the H4 firmware.';
     }
 
+    function renderH4DeviceInfo(source, firmwareVersion) {
+      const target = byId('h4Stm32Info');
+      target.replaceChildren();
+      metric(target, 'H4 firmware', firmwareVersion || 'Unavailable');
+      metric(target, 'Device name', source && typeof source.name === 'string' && source.name.trim()
+        ? source.name.trim() : 'Unavailable');
+      metric(target, 'DTAPI protocol', source && typeof source.protocol === 'string'
+        ? source.protocol : 'Unavailable');
+      metric(target, 'H4 UART link', source ? 'Connected' : 'Unavailable');
+      metric(target, 'UART baud', deviceStatus && Number.isInteger(deviceStatus.uart_baud)
+        ? `${deviceStatus.uart_baud} baud` : 'Unavailable');
+      metric(target, 'STM32 reset controls', deviceStatus
+        ? (deviceStatus.stm32_control_available === true ? 'Configured' : 'Not configured')
+        : 'Unknown');
+      byId('h4Stm32InfoStatus').textContent = source
+        ? 'Read-only H4 runtime information. STM32 ROM identity and flash size are not queried because that requires resetting into its bootloader.'
+        : 'The H4 did not return its device capabilities.';
+    }
+
+    function renderSdDeviceInfo(state, files = [], totalBytes = 0, detail = '') {
+      const target = byId('h4SdInfo');
+      target.replaceChildren();
+      if (state === 'available') {
+        metric(target, 'Card access', 'Available');
+        metric(target, 'Files', String(files.length));
+        metric(target, 'Listed file sizes', formatBytes(totalBytes));
+        byId('h4SdInfoStatus').textContent =
+          'H4 reports file names and sizes only; total card capacity and free space are not exposed.';
+      } else if (state === 'checking') {
+        metric(target, 'Card access', 'Checking…');
+        byId('h4SdInfoStatus').textContent = 'Checking the H4 SD-card file list…';
+      } else if (state === 'unsupported') {
+        metric(target, 'SD file support', 'Not advertised');
+        byId('h4SdInfoStatus').textContent = 'The H4 firmware does not advertise SD-file access; card presence cannot be determined.';
+      } else {
+        metric(target, 'Card access', 'Unavailable');
+        byId('h4SdInfoStatus').textContent = detail ||
+          (state === 'error' ? 'The H4 SD-card file list could not be read.' : 'SD-card information is unavailable until the H4 responds.');
+      }
+    }
+
     function showCapabilitiesError(error, diagnostic) {
       renderCapabilityPanels(null);
+      byId('sdCardPanel').classList.add('hidden');
+      renderH4DeviceInfo(null, 'Unavailable');
+      renderSdDeviceInfo('unavailable', [], 0,
+        'The H4 did not return its device capabilities.');
       byId('featureStatus').textContent = error || 'Could not load NanoVNA-H4 capabilities.';
       byId('featureDiagnostic').textContent = diagnostic || capabilityDiagnostic;
       byId('featureDiagnostic').classList.remove('hidden');
@@ -1043,6 +1110,9 @@
     async function loadCapabilities(forceRefresh = false) {
       capabilities = null;
       renderCapabilityPanels(null);
+      renderH4DeviceInfo(null, 'Loading…');
+      renderSdDeviceInfo('checking');
+      byId('h4Stm32InfoStatus').textContent = 'Querying the NanoVNA-H4 over UART…';
       byId('featureStatus').textContent = 'Loading available functions from the NanoVNA-H4…';
       byId('featureDiagnostic').classList.add('hidden');
       byId('capabilityRetry').classList.add('hidden');
@@ -1063,6 +1133,7 @@
         capabilities = result;
         const sdFilesAvailable = capabilities.features.sd_files === true;
         byId('sdCardPanel').classList.toggle('hidden', !sdFilesAvailable);
+        renderSdDeviceInfo(sdFilesAvailable ? 'checking' : 'unsupported');
         if (sdFilesAvailable) {
           refreshSdFiles().catch(error => {
             byId('sdCardStatus').textContent = `Could not read H4 SD card: ${error.message}`;
@@ -1070,6 +1141,7 @@
         }
         const h4Version = (await runFeatureCommand('version').catch(() => ''))
           .replace(/\s+/g, ' ').trim();
+        renderH4DeviceInfo(capabilities, h4Version || 'Unavailable');
         const panelCount = renderCapabilityPanels(capabilities);
         renderAdvancedActions(capabilities);
         if (capabilities.features.scan === true) {
@@ -1237,11 +1309,23 @@
 
     async function refreshSdFiles() {
       byId('sdCardStatus').textContent = 'Reading files from the H4 SD card…';
-      const result = await api('/api/v1/sd/files', 'GET', undefined,
-                               SD_CARD_REQUEST_TIMEOUT_MS);
-      const files = Array.isArray(result.files) ? result.files : [];
       const target = byId('sdFileList');
       target.replaceChildren();
+      renderSdDeviceInfo('checking');
+      let result;
+      try {
+        result = await api('/api/v1/sd/files', 'GET', undefined,
+                           SD_CARD_REQUEST_TIMEOUT_MS);
+      } catch (error) {
+        renderSdDeviceInfo('error', [], 0, `Could not read the H4 SD-card file list: ${error.message}`);
+        byId('sdCardStatus').textContent = `Could not read H4 SD card: ${error.message}`;
+        throw error;
+      }
+      const files = Array.isArray(result.files) ? result.files : [];
+      const validFiles = files.filter(file => file && typeof file.name === 'string' &&
+        Number.isSafeInteger(file.size) && file.size >= 0);
+      const totalListedBytes = validFiles.reduce((total, file) => total + file.size, 0);
+      renderSdDeviceInfo('available', validFiles, totalListedBytes);
       if (files.length === 0) {
         byId('sdCardStatus').textContent = 'No files found on the H4 SD card.';
         return;
@@ -2209,6 +2293,7 @@
     byId('wifiRefresh').addEventListener('click', () => withBusy(refreshWifiStatus, 'wifi'));
     byId('wifiForget').addEventListener('click', () => withBusy(forgetWifi, 'wifi'));
     byId('sdFilesRefresh').addEventListener('click', () => withBusy(refreshSdFiles, 'sd'));
+    byId('h4DeviceInfoRefresh').addEventListener('click', () => withBusy(() => loadCapabilities(true)));
     byId('sdConfigImport').addEventListener('click', () => withBusy(importSdConfig, 'sd'));
     byId('sdFileList').addEventListener('click', event => {
       const button = event.target.closest('button[data-sd-file]');

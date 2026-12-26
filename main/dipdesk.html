@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DipDesk · NanoVNA</title>
+  <style>
+    :root{color-scheme:dark;font:15px system-ui,sans-serif;--bg:#000;--panel:#0b0b0b;--raised:#151515;--edge:#303030;--text:#f2f2f2;--muted:#999;--accent:#ffe000;--good:#00e676;--warn:#ff9a4d;background:var(--bg);color:var(--text)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text)}button,input,select{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--edge);border-radius:.45rem;padding:.55rem .7rem}button{cursor:pointer}button:hover:not(:disabled),button[aria-current=page]{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.55;cursor:wait}a{color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .shell{display:grid;grid-template-columns:215px minmax(0,1fr);min-height:100vh}aside{padding:1rem .7rem;background:#171920;border-right:1px solid var(--edge)}.brand{font-weight:800;letter-spacing:.12em;padding:.35rem .5rem 1rem}.nav{display:grid;gap:.22rem}.nav button{text-align:left;background:transparent;border-color:transparent}.group{margin:.8rem .55rem .1rem;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em}main{padding:clamp(.7rem,2vw,1.4rem);min-width:0}header{display:flex;justify-content:space-between;align-items:center;gap:1rem}h1{font-size:clamp(1.3rem,3vw,1.8rem);margin:.1rem 0}h2{font-size:1.15rem;margin:0 0 .7rem}.subtle,.help,label{color:var(--muted)}.subtle{font-size:.84rem;margin:.15rem 0}.card{background:var(--panel);border:1px solid var(--edge);border-radius:.7rem;padding:1rem;margin:.7rem 0}.config,.row,.actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}.config{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr))}.field{display:grid;gap:.28rem;flex:1 1 9rem;min-width:0}label{font-size:.82rem;font-weight:650}input,select{width:100%}.primary{border-color:var(--accent);color:var(--accent)}.screen{display:none}.screen.active{display:block}.help{font-size:.88rem;line-height:1.5}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem;margin:.8rem 0}.metric{padding:.65rem;background:var(--raised);border:1px solid var(--edge);border-radius:.5rem;overflow-wrap:anywhere}.metric span,.metric strong{display:block}.metric span{font-size:.75rem;color:var(--muted)}.metric strong{margin-top:.2rem}.good{color:var(--good)}.warn{color:var(--warn)}.notice{min-height:1.4rem;color:var(--muted)}.notice.error{color:var(--warn)}.notice.success{color:var(--good)}.hidden{display:none!important}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--edge)}th{font-size:.8rem;color:var(--muted)}canvas{display:block;width:100%;height:290px;border:1px solid var(--edge);border-radius:.4rem}#multiBands{min-height:11rem}
+    @media(max-width:740px){.shell{grid-template-columns:1fr}aside{padding:.45rem;border:0;border-bottom:1px solid var(--edge)}.brand{padding:.2rem .4rem .5rem}.nav{display:flex;overflow:auto;padding-bottom:.25rem}.nav button{white-space:nowrap;flex:none}.group{display:none}main{padding:.65rem}.config{grid-template-columns:repeat(2,minmax(0,1fr))}canvas{height:245px}}
+    @media print{aside,.back,.config,.actions,.notice,.theme-picker,.reference-tools,.chart-readout{display:none!important}.shell{display:block}main{padding:0}.screen{display:none!important}.screen.active{display:block!important}.card{break-inside:avoid}}
+    :root[data-theme="green"]{--bg:#07130c;--panel:#102319;--raised:#173322;--edge:#31533b;--text:#e2f5e7;--muted:#9bb8a1;--accent:#6af28b;--good:#6af28b;--warn:#ffc266}
+    :root[data-theme="red"]{--bg:#160d10;--panel:#261519;--raised:#351c22;--edge:#5a3038;--text:#f7e8eb;--muted:#c2a3aa;--accent:#ff786f;--good:#68dfa1;--warn:#ffab69}
+    :root[data-theme="blue"]{--bg:#0b111c;--panel:#141e2e;--raised:#1e2b3f;--edge:#354861;--text:#e8eff8;--muted:#a4b3c5;--accent:#82b5ff;--good:#62dfa2;--warn:#ffc266}
+    .theme-picker{display:flex;align-items:center;gap:.45rem;color:var(--muted);font-size:.82rem;white-space:nowrap}.theme-picker select{width:auto;padding:.42rem .55rem}.reference-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}.reference-tools h2{margin:0}.reference-tools input[type=file]{max-width:min(100%,22rem)}.reference-tools output{flex:1 1 14rem;color:var(--muted);font-size:.85rem}.reference-tools output.error{color:var(--warn)}.reference-tools output.success{color:var(--good)}.chart-readout{display:block;min-height:1.5rem;margin-top:.5rem;color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    @media(max-width:740px){main header{flex-wrap:wrap}.theme-picker{margin-left:auto}}
+    .reference-phase canvas{height:220px}
+    .credits{margin:1.5rem auto .5rem;max-width:70rem;color:var(--muted);font-size:.8rem;line-height:1.6;text-align:center}
+    .multi-legend{display:flex;flex-wrap:wrap;gap:.65rem;margin:.6rem 0;color:var(--muted);font-size:.84rem}.multi-legend span{display:inline-flex;align-items:center;gap:.3rem}.multi-legend i{width:.72rem;height:.72rem;border-radius:50%}
+    .shell{grid-template-columns:235px minmax(0,1fr)}
+    aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:0;background:#030303;border-right:1px solid #303030}
+    .brand{display:flex;align-items:center;gap:.65rem;height:44px;padding:0 .55rem;border-bottom:1px solid #303030;color:var(--accent);font-size:.9rem;font-weight:800;letter-spacing:.1em}
+    .brand-mark{width:34px;height:34px;padding:3px;background:var(--accent);color:#000}
+    .brand-mark path{fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+    .nav{display:grid;gap:0;padding:0}
+    .group{padding:14px 16px 6px;color:#8a8a8a;font-size:.68rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+    .nav button{min-height:45px;padding:.65rem 16px;border:0;border-bottom:1px solid #202020;border-radius:0;background:#030303;color:#eee;font-size:.9rem;font-weight:600;text-align:left}
+    .nav button:hover:not(:disabled),.nav button[aria-current=page]{padding-left:10px;border-left:6px solid var(--accent);border-bottom-color:#303030;background:#151515;color:var(--accent)}
+    main{min-width:0;padding:0 12px 12px}
+    main header{min-height:46px;margin:0 -12px 10px;padding:0 12px;border-bottom:1px solid #303030;background:#050505}
+    main header h1{margin:0;color:var(--accent);font-size:.92rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+    main header .subtle{margin:.12rem 0 0;color:#9b9b9b;font-size:.73rem}
+    .header-tools{display:flex;align-items:center;gap:10px}
+    .header-band{display:grid;grid-template-columns:auto minmax(140px,190px);align-items:center;gap:.55rem}
+    .header-band label{color:var(--accent);font-size:.76rem;font-weight:700;white-space:nowrap}
+    .header-band select{min-width:0;padding:.38rem .5rem}
+    .theme-picker{color:#bbb}
+    .theme-picker select{padding:.35rem .5rem}
+    .back{padding:.3rem .1rem;font-size:.78rem;white-space:nowrap}
+    button,input,select{border-radius:0;border-color:#424242;background:#151515}
+    button{min-height:36px;font-size:.86rem}
+    button:hover:not(:disabled),button[aria-current=page]{border-color:var(--accent);color:var(--accent)}
+    button.primary{border-color:var(--accent);background:var(--accent);color:#000;font-weight:800}
+    button.primary:hover:not(:disabled){background:#fff000;color:#000}
+    .notice{margin:8px 0 10px;padding:0;border:0;background:transparent;color:var(--good);font-size:.82rem}
+    .notice.error{color:#ff7373}
+    .card{margin-bottom:8px;padding:10px;border:1px solid #303030;border-radius:0;background:#080808;box-shadow:none}
+    .card h2{margin:.05rem 0 .45rem;font-size:1rem}
+    .help{margin:.35rem 0 .75rem;color:#aaa;font-size:.82rem;line-height:1.5}
+    .config{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .field label{margin-bottom:.25rem;color:#aaa;font-size:.75rem}
+    .field input,.field select{min-height:36px;padding:.4rem .55rem}
+    .reference-tools{gap:.5rem;padding:8px 0;border:0;border-bottom:1px solid #303030;background:transparent}
+    .reference-tools h2{font-size:.9rem;white-space:nowrap}
+    .reference-tools output{font-size:.76rem}
+    .screen>.card{min-height:calc(100vh - 190px)}
+    .metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:.6rem 0}
+    .metric{min-width:0;padding:.55rem .6rem;border:1px solid #272727;border-radius:0;background:#050505}
+    .metric span{color:#999;font-size:.66rem;letter-spacing:.03em;text-transform:uppercase}
+    .metric strong{font-size:.9rem;overflow-wrap:anywhere}
+    canvas{display:block;height:clamp(260px,56vh,500px);border:1px solid #303030;border-radius:0;background:#000}
+    .reference-phase canvas{height:220px}
+    .table-wrap{border:1px solid #303030;border-radius:0}
+    table{background:#050505}
+    th{color:var(--accent)}
+    .credits{margin:1rem auto .3rem;font-size:.72rem}
+    @media(max-width:900px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.screen>.card{min-height:0}}
+    @media(max-width:740px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;overflow:visible}.brand{height:40px}.nav{display:flex;overflow-x:auto}.nav button{min-height:40px}.group{display:none}main{padding:0 8px 10px}main header{margin:0 -8px 8px;padding:6px 8px}.header-tools{flex-wrap:wrap;justify-content:flex-end}.header-band{grid-template-columns:auto minmax(110px,1fr)}.config{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.reference-tools{align-items:flex-start}.reference-tools input[type=file]{max-width:100%}canvas{height:300px}}
+    /* Workbench layout: keep setup, readings and plots in distinct instrument panels. */
+    :root{--bg:#070909;--panel:#101312;--raised:#171b19;--edge:#303633;--text:#f2f5f2;--muted:#a0aaa4;--accent:#ffd400;--good:#39dc89;--warn:#ff9b55;--surface:#0c0f0e;--line:#252b28;--rail:#050706;--topbar:rgba(7,9,9,.96);--card-start:#101312;--card-end:#0b0e0d;--metric-surface:#0a0e0c;--canvas-surface:#050706;--table-surface:#090c0a;--table-head:#141916;--notice-surface:#0a1710;--notice-edge:#1d4733;--notice-error:#1a110c;--nav-hover:#121714;--nav-active:rgba(255,212,0,.1);--nav-active-edge:#544b13}
+    :root[data-theme=green]{--rail:#061009;--topbar:rgba(7,19,12,.96);--card-start:#102319;--card-end:#0b1a11;--metric-surface:#0a160e;--canvas-surface:#050c07;--table-surface:#0a160e;--table-head:#102319;--notice-surface:#0c2013;--notice-edge:#31533b;--notice-error:#261513;--nav-hover:#102319;--nav-active:rgba(106,242,139,.1);--nav-active-edge:#31533b}
+    :root[data-theme=red]{--rail:#10080a;--topbar:rgba(22,13,16,.96);--card-start:#261519;--card-end:#1a1013;--metric-surface:#1c1013;--canvas-surface:#10090b;--table-surface:#1c1013;--table-head:#261519;--notice-surface:#261519;--notice-edge:#5a3038;--notice-error:#351c22;--nav-hover:#261519;--nav-active:rgba(255,120,111,.1);--nav-active-edge:#5a3038}
+    :root[data-theme=blue]{--rail:#080d16;--topbar:rgba(11,17,28,.96);--card-start:#141e2e;--card-end:#0f1826;--metric-surface:#0d1725;--canvas-surface:#070d17;--table-surface:#0d1725;--table-head:#141e2e;--notice-surface:#141e2e;--notice-edge:#354861;--notice-error:#1e2b3f;--nav-hover:#141e2e;--nav-active:rgba(130,181,255,.1);--nav-active-edge:#354861}
+    body{background:var(--bg);font-size:14px;line-height:1.45}
+    .shell{grid-template-columns:228px minmax(0,1fr);align-items:start;min-height:100vh}
+    aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:0;background:var(--rail);border-right:1px solid var(--edge)}
+    .brand{height:58px;padding:0 16px;border-bottom:1px solid var(--edge);font-size:.92rem;letter-spacing:.14em}
+    .brand-mark{width:32px;height:32px;padding:3px}
+    .nav{display:grid;gap:3px;padding:14px 10px}
+    .group{padding:14px 10px 6px;color:#77817a;font-size:.65rem;letter-spacing:.13em}
+    .nav button{display:flex;align-items:center;min-height:42px;padding:9px 12px;border:1px solid transparent;border-radius:7px;background:transparent;color:#d9dfdb;font-size:.86rem;font-weight:600;transition:background .16s ease,border-color .16s ease,color .16s ease}
+    .nav button:hover:not(:disabled){padding-left:12px;border:1px solid var(--edge);background:var(--nav-hover);color:#fff}
+    .nav button[aria-current=page]{padding-left:12px;border:1px solid var(--nav-active-edge);border-left:3px solid var(--accent);background:linear-gradient(90deg,var(--nav-active),transparent);color:var(--accent)}
+    main{min-width:0;padding:0 22px 24px}
+    main header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:68px;margin:0 -22px 14px;padding:9px 22px;border-bottom:1px solid var(--edge);background:var(--topbar);backdrop-filter:blur(12px)}
+    main header h1{color:var(--text);font-size:1.12rem;font-weight:750;letter-spacing:.01em;text-transform:none}
+    main header .subtle{margin-top:3px;color:var(--muted);font-size:.73rem}
+    .header-tools{gap:14px}
+    .header-band{grid-template-columns:auto minmax(155px,220px);gap:8px}
+    .header-band label{color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase}
+    .header-band select,.theme-picker select{min-height:36px;border-radius:7px}
+    .back{padding:.45rem .65rem;border:1px solid var(--edge);border-radius:7px;color:var(--muted);font-size:.76rem;text-decoration:none;transition:color .16s ease,border-color .16s ease}
+    .back:hover{border-color:var(--accent);color:var(--accent)}
+    .theme-picker{gap:7px;font-size:.72rem}
+    .theme-picker select{padding:.35rem .55rem}
+    #notice{display:flex;align-items:center;gap:9px;min-height:34px;margin:0 0 12px;padding:7px 11px;border:1px solid var(--notice-edge);border-radius:7px;background:var(--notice-surface);color:var(--good);font-size:.78rem}
+    #notice::before{width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;content:"";box-shadow:0 0 9px currentColor}
+    #notice.error{border-color:var(--warn);background:var(--notice-error);color:var(--warn)}
+    #workbench{max-width:1680px;margin:0 auto}
+    button,input,select{border:1px solid var(--edge);border-radius:7px;background:var(--raised);transition:border-color .15s ease,background .15s ease,color .15s ease}
+    button{min-height:38px;padding:.55rem .8rem;font-size:.82rem;font-weight:600}
+    button:hover:not(:disabled){border-color:#777f79;background:var(--nav-hover);color:#fff}
+    button.primary{border-color:var(--accent);background:var(--accent);color:#111;font-weight:800;box-shadow:0 2px 12px rgba(255,212,0,.1)}
+    button.primary:hover:not(:disabled){border-color:#ffe34a;background:#ffe34a;color:#111;box-shadow:0 3px 16px rgba(255,212,0,.2)}
+    button:disabled{opacity:.42}
+    a{color:var(--accent)}
+    .card{margin-bottom:12px;padding:16px;border:1px solid var(--edge);border-radius:10px;background:linear-gradient(145deg,var(--card-start),var(--card-end) 72%);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+    .card h2{margin:0;color:#f4f6f4;font-size:1rem;font-weight:720;letter-spacing:.005em}
+    .help{max-width:82ch;margin:0;color:var(--muted);font-size:.78rem;line-height:1.55}
+    .reference-tools{display:grid;grid-template-columns:max-content minmax(180px,300px) max-content minmax(0,1fr);align-items:center;gap:10px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--edge);border-radius:9px;background:var(--surface)}
+    .reference-tools h2{font-size:.78rem;font-weight:700;white-space:nowrap}
+    .reference-tools input[type=file]{width:100%;max-width:100%;min-width:0;padding:5px;font-size:.74rem}
+    .reference-tools button{min-height:34px;padding:.4rem .65rem;font-size:.73rem;white-space:nowrap}
+    .reference-tools output{min-width:0;color:var(--muted);font-size:.73rem;line-height:1.4}
+    .reference-tools output.error{color:#ffad70}.reference-tools output.success{color:var(--good)}
+    .reference-phase{padding:14px}.reference-phase canvas{height:190px}
+    .config{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(130px,.55fr);gap:10px;margin-bottom:12px;padding:13px;border:1px solid var(--edge);border-radius:9px;background:var(--surface)}
+    .config::before{grid-column:1/-1;color:#87918a;font-size:.64rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase;content:"Sweep setup"}
+    .field{min-width:0}
+    .field label{display:block;margin-bottom:5px;color:#aab3ad;font-size:.69rem;font-weight:650;letter-spacing:.025em}
+    .field input,.field select{width:100%;min-width:0;min-height:38px;padding:.48rem .65rem;border-radius:6px;font-size:.81rem}
+    .screen>.card{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:13px;min-height:0;margin-bottom:12px;padding:18px}
+    .screen>.card>h2{grid-area:heading;padding-bottom:10px;border-bottom:1px solid var(--line)}
+    .screen>.card>.help{grid-area:help}
+    .row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}
+    .row>.field{flex:1 1 145px}
+    .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+    .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+    .metric{display:flex;min-width:0;min-height:61px;flex-direction:column;justify-content:space-between;gap:6px;padding:9px 10px;border:1px solid var(--edge);border-radius:7px;background:var(--metric-surface)}
+    .metric span{color:#93a098;font-size:.63rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .metric strong{overflow-wrap:anywhere;color:#f3f5f3;font-size:.9rem;font-variant-numeric:tabular-nums}
+    .metric strong.good{color:var(--good)}.metric strong.warn{color:var(--warn)}
+    canvas{display:block;width:100%;height:clamp(290px,52vh,520px);border:1px solid var(--edge);border-radius:7px;background:var(--canvas-surface)}
+    .table-wrap{max-width:100%;overflow:auto;border:1px solid var(--edge);border-radius:8px;background:var(--table-surface)}
+    table{min-width:540px;background:transparent;border-collapse:collapse}
+    th{position:sticky;top:0;z-index:1;background:var(--table-head);color:#aeb8b1;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+    td,th{padding:10px 12px;border-bottom:1px solid #242b27}
+    td{font-size:.78rem}td:first-child{color:#f1f3f1;font-weight:650}tr:last-child td{border-bottom:0}
+    .multi-legend{gap:8px;margin:0;color:var(--muted);font-size:.75rem}
+    .multi-legend span{padding:4px 8px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+    .multi-legend i{width:8px;height:8px}
+    .chart-readout{min-height:1.4rem;margin-top:6px;color:var(--muted);font-size:.76rem}
+    .credits{max-width:90ch;margin:22px auto 8px;padding:14px;border-top:1px solid var(--line);font-size:.7rem;line-height:1.65}
+    .credits p+p{margin-top:5px}
+    .screen[data-screen=antenna]>.card{grid-template-columns:minmax(265px,330px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "controls chartTools" "metrics chart";grid-template-rows:auto auto auto minmax(300px,1fr);min-height:min(690px,calc(100dvh - 245px));}
+    .screen[data-screen=antenna] .row{grid-area:controls;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);padding:0}
+    .screen[data-screen=antenna] .row>.field{flex:auto}
+    .screen[data-screen=antenna] .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .screen[data-screen=antenna] .actions .primary{grid-column:1/-1}
+    .screen[data-screen=antenna] #antennaMetrics{grid-area:metrics;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+    .screen[data-screen=antenna] .card>.field{grid-area:chartTools;display:flex;align-items:center;gap:10px}
+    .screen[data-screen=antenna] .card>.field label{flex:none;margin:0}
+    .screen[data-screen=antenna] .card>.field select{max-width:260px}
+    .screen[data-screen=antenna] #antennaChart{grid-area:chart;height:100%;min-height:300px}
+    .screen[data-screen=multi]>.card{grid-template-columns:minmax(230px,300px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "controls plot" "controls legend" "results results";grid-template-rows:auto auto minmax(320px,1fr) auto auto;}
+    .screen[data-screen=multi] .row{grid-area:controls;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);padding:0}
+    .screen[data-screen=multi] .row>.field{flex:auto}
+    #multiBands{min-height:240px;padding:7px}
+    #multiChart{grid-area:plot;height:100%;min-height:320px}
+    #multiLegend{grid-area:legend}
+    #multiResults{grid-area:results}
+    .screen[data-screen=tune]>.card{grid-template-columns:minmax(260px,340px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "controls plot" "metrics plot";grid-template-rows:auto auto auto minmax(300px,1fr);min-height:560px}
+    .screen[data-screen=tune] .row{grid-area:controls;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);padding:0}
+    .screen[data-screen=tune] .row>.field{flex:auto}
+    #tuneMetrics{grid-area:metrics;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+    #tuneChart{grid-area:plot;height:100%;min-height:300px}
+    .screen[data-screen=charts]>.card,.screen[data-screen=filter]>.card,.screen[data-screen=loss]>.card{grid-template-columns:minmax(250px,330px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "controls plot" "metrics plot";grid-template-rows:auto auto auto minmax(300px,1fr);min-height:560px}
+    .screen[data-screen=charts] .row,.screen[data-screen=filter] .row,.screen[data-screen=loss] .row{grid-area:controls;display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+    .screen[data-screen=charts] .row>.field,.screen[data-screen=filter] .row>.field,.screen[data-screen=loss] .row>.field{flex:auto}
+    .screen[data-screen=charts] .row>button,.screen[data-screen=filter] .row>button,.screen[data-screen=loss] .row>button{grid-column:1/-1}
+    #chartCanvas,#filterChart,#lossChart{grid-area:plot;height:100%;min-height:300px}
+    #filterMetrics,#lossMetrics{grid-area:metrics;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+    .screen[data-screen=cable]>.card{grid-template-columns:minmax(260px,350px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "controls points" "actions points" "metrics points";grid-template-rows:auto auto auto auto 1fr;min-height:540px}
+    .screen[data-screen=cable] .row{grid-area:controls;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);padding:0}
+    .screen[data-screen=cable] .row>.field{flex:auto}
+    .screen[data-screen=cable] .actions{grid-area:actions;align-self:start}
+    #cableMetrics{grid-area:metrics;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+    #cablePoints{grid-area:points;align-self:stretch}
+    .screen[data-screen=coax]>.card{grid-template-columns:minmax(280px,380px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "controls metrics" "actions metrics";grid-template-rows:auto auto auto 1fr;min-height:420px}
+    .screen[data-screen=coax] .row{grid-area:controls;display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+    .screen[data-screen=coax] .row>.field{flex:auto}
+    .screen[data-screen=coax] .actions{grid-area:actions;align-self:start}
+    #coaxMetrics{grid-area:metrics;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+    .screen[data-screen=choke]>.card{grid-template-columns:minmax(230px,300px) minmax(0,1fr);grid-template-areas:"heading heading" "help help" "action results";grid-template-rows:auto auto minmax(280px,1fr);min-height:420px}
+    .screen[data-screen=choke] .card>.primary{grid-area:action;align-self:start}
+    #chokeResults{grid-area:results;align-self:stretch}
+    .screen[data-screen=saved]>.card{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "help" "actions" "results" "chart"}
+    .screen[data-screen=saved] .actions{grid-area:actions}
+    #savedResults{grid-area:results}
+    #savedChart{grid-area:chart;min-width:0}
+    #savedChart canvas{height:340px}
+    .screen[data-screen=cal]>.card{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "help" "controls" "metrics"}
+    .screen[data-screen=cal] .row{grid-area:controls;align-items:end;padding:0}
+    #calMetrics{grid-area:metrics;grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media(max-width:1120px){
+      .shell{grid-template-columns:205px minmax(0,1fr)}
+      main{padding-right:16px;padding-left:16px}
+      main header{margin-right:-16px;margin-left:-16px;padding-right:16px;padding-left:16px}
+      .screen[data-screen=antenna]>.card,.screen[data-screen=multi]>.card,.screen[data-screen=tune]>.card,.screen[data-screen=charts]>.card,.screen[data-screen=filter]>.card,.screen[data-screen=loss]>.card,.screen[data-screen=cable]>.card,.screen[data-screen=coax]>.card,.screen[data-screen=choke]>.card{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "help" "controls" "metrics" "chartTools" "plot" "legend" "points" "action" "results";grid-template-rows:auto;min-height:0}
+      .screen[data-screen=antenna] .row,.screen[data-screen=multi] .row,.screen[data-screen=tune] .row,.screen[data-screen=charts] .row,.screen[data-screen=filter] .row,.screen[data-screen=loss] .row,.screen[data-screen=cable] .row,.screen[data-screen=coax] .row{display:flex;align-items:flex-end;flex-wrap:wrap;padding:0}
+      .screen[data-screen=antenna] .row>.field,.screen[data-screen=multi] .row>.field,.screen[data-screen=tune] .row>.field,.screen[data-screen=charts] .row>.field,.screen[data-screen=filter] .row>.field,.screen[data-screen=loss] .row>.field,.screen[data-screen=cable] .row>.field,.screen[data-screen=coax] .row>.field{flex:1 1 180px}
+      .screen[data-screen=antenna] #antennaChart,.screen[data-screen=multi] #multiChart,.screen[data-screen=tune] #tuneChart,#chartCanvas,#filterChart,#lossChart{height:clamp(300px,48vh,480px)}
+      .screen[data-screen=cable] .actions,.screen[data-screen=coax] .actions{grid-area:auto}
+      #cablePoints,#coaxMetrics{grid-area:auto}
+    }
+    @media(max-width:740px){
+      .shell{grid-template-columns:minmax(0,1fr)}
+      aside{position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--edge)}
+      .brand{height:44px;padding:0 12px}
+      .nav{display:flex;gap:5px;overflow-x:auto;padding:7px 8px;scrollbar-width:thin}
+      .nav button{min-width:max-content;min-height:38px;padding:7px 10px;font-size:.76rem}
+      .nav button:hover:not(:disabled),.nav button[aria-current=page]{padding-left:10px}
+      .group{display:none}
+      main{padding:0 10px 18px}
+      main header{position:relative;min-height:62px;flex-wrap:wrap;gap:8px;margin:0 -10px 10px;padding:9px 10px}
+      main header h1{font-size:1rem}
+      .header-tools{flex:1 1 100%;justify-content:space-between;gap:8px}
+      .header-band{grid-template-columns:auto minmax(120px,1fr);flex:1 1 190px}
+      .back{font-size:.7rem}
+      .theme-picker{margin-left:auto}
+      #notice{margin-bottom:9px;font-size:.72rem}
+      .reference-tools{grid-template-columns:minmax(0,1fr) max-content;gap:8px}
+      .reference-tools h2{grid-column:1/-1}
+      .reference-tools input[type=file]{grid-column:1/-1}
+      .reference-tools output{grid-column:1/-1}
+      .config{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+      .config::before{grid-column:1/-1}
+      .config .field:last-child{grid-column:1/-1}
+      .screen>.card{gap:11px;padding:13px;border-radius:9px}
+      .screen[data-screen=antenna]>.card,.screen[data-screen=multi]>.card,.screen[data-screen=tune]>.card,.screen[data-screen=charts]>.card,.screen[data-screen=filter]>.card,.screen[data-screen=loss]>.card,.screen[data-screen=cable]>.card,.screen[data-screen=coax]>.card,.screen[data-screen=choke]>.card{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "help" "controls" "metrics" "chartTools" "plot" "legend" "points" "action" "results";min-height:0}
+      .screen[data-screen=antenna] .row,.screen[data-screen=multi] .row,.screen[data-screen=tune] .row,.screen[data-screen=charts] .row,.screen[data-screen=filter] .row,.screen[data-screen=loss] .row,.screen[data-screen=cable] .row,.screen[data-screen=coax] .row{display:flex;align-items:stretch;flex-direction:column;gap:9px}
+      .screen[data-screen=antenna] .row>.field,.screen[data-screen=multi] .row>.field,.screen[data-screen=tune] .row>.field,.screen[data-screen=charts] .row>.field,.screen[data-screen=filter] .row>.field,.screen[data-screen=loss] .row>.field,.screen[data-screen=cable] .row>.field,.screen[data-screen=coax] .row>.field{flex:auto;width:100%}
+      .screen[data-screen=antenna] .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .screen[data-screen=antenna] .card>.field{align-items:center}
+      .screen[data-screen=antenna] .card>.field select{max-width:none}
+      #multiBands{min-height:155px}
+      .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #calMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+      canvas,.screen[data-screen=antenna] #antennaChart,.screen[data-screen=multi] #multiChart,.screen[data-screen=tune] #tuneChart,#chartCanvas,#filterChart,#lossChart{height:300px;min-height:250px}
+      .screen[data-screen=coax] .actions,.screen[data-screen=cable] .actions{display:grid;grid-template-columns:1fr}
+      .screen[data-screen=cal] .row{align-items:stretch}
+      .screen[data-screen=cal] .row>*{flex:1 1 140px}
+      .credits{padding:12px 4px;font-size:.66rem}
+    }
+    @media(max-width:390px){.metrics,#calMetrics{grid-template-columns:minmax(0,1fr)}.header-tools{align-items:stretch}.reference-tools{grid-template-columns:minmax(0,1fr)}.reference-tools button{width:100%}.screen[data-screen=antenna] .actions{grid-template-columns:1fr}.screen[data-screen=antenna] .actions .primary{grid-column:auto}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+    @media print{body{background:#fff;color:#111}.screen>.card{display:block!important;min-height:0!important;padding:0;border:0;background:#fff;box-shadow:none}.screen>.card>*{margin-bottom:10px}.metric,canvas,.table-wrap{break-inside:avoid}.metric{background:#fff;color:#111}.metric strong{color:#111}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside><div class="brand"><svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 5c4 0 5 1 7 6l7 17 7-17c2-5 3-6 7-6"/></svg><span>DIPDESK</span></div><nav class="nav" aria-label="DipDesk screens">
+    <div class="group">Measure</div><button data-view="antenna">Antenna Check</button><button data-view="multi">Multi-band Scan</button><button data-view="tune">Tune Mode</button><button data-view="charts">Charts</button><button data-view="filter">Filter / S21</button><button data-view="loss">Loss / Gain</button><button data-view="choke">Choke Check</button>
+    <div class="group">Cable &amp; data</div><button data-view="cable">Cable Check</button><button data-view="coax">Coax Test</button><button data-view="saved">Saved Results</button><button data-view="cal">Calibrate</button>
+  </nav></aside>
+  <main>
+    <header><div><h1 id="title">Antenna Check</h1><p id="device" class="subtle">Connecting to the Companion…</p></div><div class="header-tools"><div class="field header-band"><label for="band">Band</label><select id="band"></select></div><a class="back" href="/">Companion WebGUI</a></div></header>
+    <p id="notice" class="notice" role="status" aria-live="polite">Loading NanoVNA capabilities…</p>
+    <section id="signin" class="card hidden"><h2>Sign in first</h2><p>Sign in to the Companion WebGUI, then return to this authenticated DipDesk workbench.</p><a href="/">Open Companion WebGUI</a></section>
+    <section id="workbench" class="hidden">
+      <section class="card config" aria-label="Measurement setup"><div class="field"><label for="region">ITU region</label><select id="region"></select></div><div class="field"><label for="mode">Mode</label><select id="mode"></select></div><div class="field"><label for="points">Points (2–201)</label><input id="points" type="number" min="2" max="201" value="201"></div></section>
+      <section class="screen active" data-screen="antenna"><div class="card"><h2>Antenna Check</h2><p class="help">Sweep the selected band for SWR, resonance, impedance and bandwidth. Calibrate at the frequencies you intend to use. The trim hint is approximate; shorten or lengthen a little at a time and rescan.</p><div class="row"><div class="field"><label for="target">Target frequency (Hz)</label><input id="target" type="number" min="50000" max="3000000000"></div><div class="actions"><button id="scan" class="primary">Scan selected band</button><button id="s1p" disabled>Export S1P</button><button id="csv" disabled>Export CSV</button><button id="print">Print report</button></div></div><div id="antennaMetrics" class="metrics"></div><div class="field"><label for="antennaKind">Chart</label><select id="antennaKind"><option value="swr">SWR</option><option value="smith">Smith (S11)</option><option value="rx">Resistance + reactance</option><option value="rl">Return loss</option></select></div><canvas id="antennaChart" aria-label="Antenna measurement chart"></canvas></div></section>
+      <section class="screen" data-screen="multi"><div class="card"><h2>Multi-band Scan</h2><p class="help">Choose up to 10 bands. Each band is scanned separately with up to 51 points, then plotted together on a logarithmic frequency axis. Separate sweeps avoid inflating ESP32 memory use; the lines are not one continuous sweep.</p><div class="row"><div class="field"><label for="multiBands">Bands (Ctrl/⌘ to select several)</label><select id="multiBands" multiple></select></div><button id="multi" class="primary">Scan selected bands</button></div><canvas id="multiChart" aria-label="Combined multi-band SWR chart with logarithmic frequency axis"></canvas><div id="multiLegend" class="multi-legend" aria-label="Band chart legend"></div><div id="multiResults" class="table-wrap"></div></div></section>
+      <section class="screen" data-screen="tune"><div class="card"><h2>Tune Mode</h2><p class="help">Repeatedly measure a single frequency while adjusting an antenna or matching network. Measurements stop when you leave this screen.</p><div class="row"><div class="field"><label for="tuneHz">Frequency (Hz)</label><input id="tuneHz" type="number" min="50000" max="3000000000"></div><button id="tune" class="primary">Start live tune</button></div><div id="tuneMetrics" class="metrics"></div><canvas id="tuneChart" aria-label="Live SWR history"></canvas></div></section>
+      <section class="screen" data-screen="charts"><div class="card"><h2>Charts</h2><p class="help">Run an S11 sweep inside the selected band. Samples can be exported as S1P or CSV from Antenna Check.</p><div class="row"><div class="field"><label for="chartStart">Start (Hz)</label><input id="chartStart" type="number"></div><div class="field"><label for="chartStop">Stop (Hz)</label><input id="chartStop" type="number"></div><div class="field"><label for="chartPoints">Points</label><input id="chartPoints" type="number" min="2" max="201" value="201"></div><div class="field"><label for="chartKind">Chart</label><select id="chartKind"><option value="swr">SWR</option><option value="smith">Smith (S11)</option><option value="rx">R + jX</option><option value="rl">Return loss</option></select></div><button id="chart" class="primary">Run chart sweep</button></div><canvas id="chartCanvas" aria-label="Custom range chart"></canvas></div></section>
+      <section class="screen" data-screen="filter"><div class="card"><h2>Filter / S21</h2><p class="help">Connect the filter between PORT 1 and PORT 2. Accurate readings require calibration with the THRU step.</p><div class="row"><div class="field"><label for="filterStart">Start (Hz)</label><input id="filterStart" type="number"></div><div class="field"><label for="filterStop">Stop (Hz)</label><input id="filterStop" type="number"></div><div class="field"><label for="filterPoints">Points</label><input id="filterPoints" type="number" min="2" max="201" value="201"></div><button id="filter" class="primary">Measure filter</button></div><div id="filterMetrics" class="metrics"></div><canvas id="filterChart" aria-label="Filter S21 chart"></canvas></div></section>
+      <section class="screen" data-screen="loss"><div class="card"><h2>Loss / Gain</h2><p class="help">Measure transmission (S21) between PORT 1 and PORT 2; a THRU calibration is needed for accurate readings.</p><div class="row"><div class="field"><label for="lossStart">Start (Hz)</label><input id="lossStart" type="number"></div><div class="field"><label for="lossStop">Stop (Hz)</label><input id="lossStop" type="number"></div><div class="field"><label for="lossPoints">Points</label><input id="lossPoints" type="number" min="2" max="201" value="201"></div><button id="loss" class="primary">Measure loss / gain</button></div><div id="lossMetrics" class="metrics"></div><canvas id="lossChart" aria-label="S21 loss and gain chart"></canvas></div></section>
+      <section class="screen" data-screen="choke"><div class="card"><h2>Choke Check</h2><p class="help">Connect the common-mode choke between PORT 1 and PORT 2. The H4 reports band-by-band blocking; THRU calibration is recommended.</p><button id="choke" class="primary">Measure choke</button><div id="chokeResults" class="table-wrap"></div></div></section>
+      <section class="screen" data-screen="cable"><div class="card"><h2>Cable Check</h2><p class="help">Connect the cable to PORT 1 and leave its far end open. Enter a velocity factor (use Coax Test if you know the cable length) to estimate length and loss per 100 units. Typical solid-polyethylene coax is about 0.66; actual values vary.</p><div class="row"><div class="field"><label for="cableVf">Velocity factor (0.30–1.00)</label><input id="cableVf" type="number" min="0.3" max="1" step="0.01" value="0.66"></div><div class="field"><label for="cableUnits">Display units</label><select id="cableUnits"><option value="m">Meters</option><option value="ft">Feet</option></select></div></div><div class="actions"><button id="cable" class="primary">Measure cable</button><button id="useCoaxVf" disabled>Use Coax Test VF</button></div><div id="cableMetrics" class="metrics"></div><div id="cablePoints" class="table-wrap"></div></div></section>
+      <section class="screen" data-screen="coax"><div class="card"><h2>Coax Test</h2><p class="help">Measure with the cable far end open, then shorted. Enter its known length to estimate velocity factor; the OPEN delay is round-trip. The calculated VF can be saved for Cable Check.</p><div class="row"><div class="field"><label for="coaxLength">Known cable length (optional)</label><input id="coaxLength" type="number" min="0.01" step="0.01" placeholder="Length"></div><div class="field"><label for="coaxUnits">Length units</label><select id="coaxUnits"><option value="m">Meters</option><option value="ft">Feet</option></select></div></div><div class="actions"><button id="coaxOpen" class="primary">Measure OPEN</button><button id="coaxShort">Measure SHORT</button><button id="coaxUseVf" disabled>Save measured VF for Cable Check</button></div><div id="coaxMetrics" class="metrics"></div></div></section>
+      <section class="screen" data-screen="saved"><div class="card"><h2>Saved Results</h2><p class="help">Results are stored on the H4. Saving and deleting require confirmation.</p><div class="actions"><button id="save" class="primary" disabled>Save latest scan</button><button id="refresh">Refresh</button><button id="compare">Compare selected</button></div><div id="savedResults" class="table-wrap"></div><div id="savedChart"></div></div></section>
+      <section class="screen" data-screen="cal"><div class="card"><h2>Calibrate</h2><p class="help">Calibration changes the H4 measurement state. Follow its instructions and confirm each standard before measuring it.</p><div class="row"><div class="field"><label for="calRange">Range</label><select id="calRange"><option value="0">HF all bands</option><option value="1">VHF / UHF</option><option value="2">LoRa / 33cm</option><option value="3">Selected band only</option></select></div><button id="calBegin" class="primary">Begin</button><button data-cal="open">Measure OPEN</button><button data-cal="short">Measure SHORT</button><button data-cal="load">Measure LOAD</button><button data-cal="abort">Abort</button></div><div id="calMetrics" class="metrics"></div></div></section>
+    </section>
+    <footer class="credits">
+      <p>DipDesk is an independent project by <a href="https://github.com/myqrplife" target="_blank" rel="noopener noreferrer">myqrplife</a>. Visit the <a href="https://github.com/myqrplife/DipDesk" target="_blank" rel="noopener noreferrer">DipDesk project on GitHub</a>.</p>
+      <p>DipDesk credits the measurement methods, band plans, wording and look of <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">DipStick by Dude Tested and Friends</a>, built on <a href="https://github.com/DiSlord/NanoVNA-D" target="_blank" rel="noopener noreferrer">NanoVNA-D by DiSlord</a> and the original <a href="https://github.com/edy555/NanoVNA" target="_blank" rel="noopener noreferrer">NanoVNA by edy555</a>.</p>
+    </footer>
+  </main>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), timeout=180000;
+let caps=null,lastScan=null,view='antenna',tuneOn=false,tuneHistory=[],selected=new Set(),coaxMeasurements={open:null,short:null},multiScanResults=[];
+function msg(text,kind=''){ $('notice').textContent=text; $('notice').className='notice'+(kind?' '+kind:''); }
+async function api(path,method='GET',body,ms=30000){const token=sessionStorage.getItem('dipstick-token');if(!token)throw Error('Sign in to the Companion WebGUI first.');const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(path,{method,headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:c.signal});const d=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401){sessionStorage.removeItem('dipstick-token');window.location.replace('/');throw Error('Session expired. Redirecting to sign in.')}throw Error(d.error||`Request failed (${r.status}).`)}return d}catch(e){if(e.name==='AbortError')throw Error('The H4 request timed out. Check its UART connection.');throw e}finally{clearTimeout(t)}}
+async function run(id,fn){const b=$(id);if(b.disabled)return;b.disabled=true;try{await fn()}catch(e){msg(e.message||String(e),'error')}finally{b.disabled=false}}
+function measure(id,name,value,cls=''){const e=document.createElement('div');e.className='metric';const l=document.createElement('span'),v=document.createElement('strong');l.textContent=name;v.textContent=value;if(cls)v.className=cls;e.append(l,v);$(id).append(e)}
+function mhz(n){return Number.isFinite(n)?`${(n/1e6).toFixed(n>=1e8?2:4).replace(/0+$/,'').replace(/\.$/,'')} MHz`:'—'}
+function swr(p){const m=Math.hypot(+p.gamma_re||0,+p.gamma_im||0);return m>=.99?9999:(1+m)/(1-m)}
+function z(p){if(Number.isFinite(p.resistance_ohms)&&Number.isFinite(p.reactance_ohms))return[p.resistance_ohms,p.reactance_ohms];const a=+p.gamma_re||0,b=+p.gamma_im||0,d=Math.max((1-a)**2+b*b,1e-9);return[50*(1-a*a-b*b)/d,100*b/d]}
+function band(){return caps.bands.find(b=>b.id===+$('band').value)}
+/* DIPDESK_ANALYSIS_START */
+function dipdeskTrimHint(dipHz,targetHz,calibrated,startHz,stopHz){if(!Number.isFinite(dipHz)||dipHz<=0||!Number.isFinite(targetHz)||targetHz<=0)return{text:'No clear SWR dip was found; do not trim from this scan.',tone:'warn'};if(dipHz<startHz||dipHz>stopHz||targetHz<startHz||targetHz>stopHz)return{text:'The dip or target is outside the scanned range; scan a range that includes both.',tone:'warn'};if(!calibrated)return{text:'Not calibrated: the dip direction is only a rough indication. Calibrate before trimming.',tone:'warn'};const correction=(1-dipHz/targetHz)*100;if(Math.abs(correction)<.3)return{text:'Dip is on target. Make no length change.',tone:'good'};return{text:`${correction>0?'SHORTEN':'LENGTHEN'} by about ${Math.abs(correction).toFixed(1)}%; make a small change, then scan again.`,tone:''}}
+function dipdeskVelocityFactor(lengthMeters,roundTripDelayPs){if(!Number.isFinite(lengthMeters)||lengthMeters<=0||!Number.isFinite(roundTripDelayPs)||roundTripDelayPs<=0)return null;return 2*lengthMeters/(299792458*roundTripDelayPs*1e-12)}
+function dipdeskCableLengthM(velocityFactor,roundTripDelayPs){if(!Number.isFinite(velocityFactor)||velocityFactor<.3||velocityFactor>1||!Number.isFinite(roundTripDelayPs)||roundTripDelayPs<=0)return null;return 299792458*velocityFactor*roundTripDelayPs*1e-12/2}
+function dipdeskLengthMeters(length,units){if(!Number.isFinite(length)||length<=0)return null;return units==='ft'?length*0.3048:length}
+/* DIPDESK_ANALYSIS_END */
+function chart(id,series,x0,x1,y0,y1,label){const cv=$(id);if(!cv)return;const d=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;cv.width=w*d;cv.height=h*d;const c=cv.getContext('2d');c.scale(d,d);const s=getComputedStyle(document.documentElement),edge=s.getPropertyValue('--edge'),muted=s.getPropertyValue('--muted'),colors=['#ffce32','#53d893','#86a8ff'],L=58,R=15,T=15,B=32,pw=w-L-R,ph=h-T-B;c.clearRect(0,0,w,h);c.font='12px system-ui';for(let i=0;i<=4;i++){const y=T+ph*i/4;c.strokeStyle=edge;c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.fillStyle=muted;c.textAlign='right';c.fillText(Number((y1-(y1-y0)*i/4).toPrecision(3)).toString(),L-6,y+4);const x=L+pw*i/4;c.textAlign=i===0?'left':i===4?'right':'center';c.fillText(((x0+(x1-x0)*i/4)/1e6).toFixed(2),x,h-12)}series.forEach((s,j)=>{c.strokeStyle=colors[j%3];c.lineWidth=2;c.beginPath();let start=false;for(const p of s.points){const x=L+(p.x-x0)/Math.max(1,x1-x0)*pw,y=T+(y1-Math.max(y0,Math.min(y1,p.y)))/Math.max(1e-9,y1-y0)*ph;if(!Number.isFinite(x)||!Number.isFinite(y))continue;if(!start){c.moveTo(x,y);start=true}else c.lineTo(x,y)}if(start)c.stroke()});c.fillStyle=muted;c.textAlign='left';c.fillText(label,8,12)}
+function smith(id,points){const cv=$(id),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;cv.width=w*d;cv.height=h*d;const c=cv.getContext('2d');c.scale(d,d);c.clearRect(0,0,w,h);const r=Math.min(w-32,h-32)/2,x=w/2,y=h/2;c.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--edge');c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.moveTo(x-r,y);c.lineTo(x+r,y);c.stroke();for(const q of [.25,.5,.75]){c.beginPath();c.arc(x-r*(1-q),y,r*q,-Math.PI/2,Math.PI/2);c.stroke();c.beginPath();c.arc(x+r*(1-q),y,r*q,Math.PI/2,Math.PI*1.5);c.stroke()}c.strokeStyle='#ffce32';c.lineWidth=2;c.beginPath();points.forEach((p,i)=>{const a=x+(+p.gamma_re||0)*r,b=y-(+p.gamma_im||0)*r;i?c.lineTo(a,b):c.moveTo(a,b)});c.stroke()}
+function drawS11(id,points,type,f0,f1){if(!points?.length)return;if(type==='smith'){smith(id,points);return}const fx=(i)=>f0+(f1-f0)*i/Math.max(1,points.length-1);let series,y0,y1,label;if(type==='rx'){const r=points.map((p,i)=>({x:fx(i),y:z(p)[0]})),x=points.map((p,i)=>({x:fx(i),y:z(p)[1]})),lim=Math.max(50,...r.flatMap((p,i)=>[Math.abs(p.y),Math.abs(x[i].y)]));series=[{points:r},{points:x}];y0=-lim;y1=lim;label='Ohms'}else{const ps=points.map((p,i)=>({x:fx(i),y:type==='rl'?-20*Math.log10(Math.max(Math.hypot(p.gamma_re,p.gamma_im),1e-6)):Math.min(10,swr(p))}));series=[{points:ps}];y0=type==='rl'?Math.min(0,...ps.map(p=>p.y)):1;y1=type==='rl'?Math.max(1,...ps.map(p=>p.y)):Math.max(3,...ps.map(p=>p.y));label=type==='rl'?'dB':'SWR'}chart(id,series,f0,f1,y0,y1,label)}
+function bandFill(id,list,value,text){const e=$(id);e.replaceChildren(...list.map(x=>new Option(text(x),x.id)));if(list.some(x=>x.id===value))e.value=String(value)}
+function renderAntenna(s){const ps=s.points||[];if(!ps.length)return;let best=0;ps.forEach((p,i)=>{if(swr(p)<swr(ps[best]))best=i});const target=+$('target').value,targetInRange=target>=s.start_hz&&target<=s.stop_hz,ti=Math.max(0,Math.min(ps.length-1,Math.round((target-s.start_hz)/(s.stop_hz-s.start_hz)*(ps.length-1)))),q=ps[ti],zz=z(q),res=ps.reduce((a,b)=>Math.abs(z(b)[1])<Math.abs(z(a)[1])?b:a,ps[0]),usable=ps.filter(p=>swr(p)<=2),at=i=>mhz(ps[i].frequency_hz);$('antennaMetrics').replaceChildren();measure('antennaMetrics','SWR at target',targetInRange?(swr(q)>=9999?'HI':swr(q).toFixed(2)):'Outside scan range',targetInRange?(swr(q)<=1.5?'good':swr(q)>2?'warn':''):'warn');measure('antennaMetrics','Best SWR',`${swr(ps[best])>=9999?'HI':swr(ps[best]).toFixed(2)} at ${at(best)}`);measure('antennaMetrics','Most resonant',mhz(res.frequency_hz));measure('antennaMetrics','Impedance at target',targetInRange?`${zz[0].toFixed(1)} ${zz[1]<0?'−':'+'} j${Math.abs(zz[1]).toFixed(1)} Ω`:'—');measure('antennaMetrics','2:1 bandwidth',usable.length>1?mhz(usable.at(-1).frequency_hz-usable[0].frequency_hz):'None');const dipHz=Number.isFinite(s.analysis?.dip_hz)?s.analysis.dip_hz:ps[best].frequency_hz,hint=dipdeskTrimHint(dipHz,target,s.calibration_state!==0,s.start_hz,s.stop_hz);measure('antennaMetrics','Trim hint',hint.text,hint.tone);drawS11('antennaChart',ps,$('antennaKind').value,s.start_hz,s.stop_hz);$('s1p').disabled=$('csv').disabled=$('save').disabled=false}
+function scanBody(){const n=+$('points').value;if(!Number.isInteger(n)||n<2||n>201)throw Error('Choose 2–201 points.');return{band_id:+$('band').value,region_id:+$('region').value,mode_id:+$('mode').value,points:n}}
+async function scan(range){const body=scanBody();if(range){if(!Number.isSafeInteger(range[0])||!Number.isSafeInteger(range[1])||range[0]<band().low_hz||range[1]>band().high_hz||range[1]<=range[0])throw Error('Range must be inside the selected band.');body.start_hz=range[0];body.stop_hz=range[1]}msg('Scanning the H4…');const d=await api('/api/v1/scan','POST',body,timeout);if(!d.scan?.points)throw Error('H4 did not return scan samples.');lastScan=d.scan;renderAntenna(lastScan);if(view==='charts')drawS11('chartCanvas',lastScan.points,$('chartKind').value,lastScan.start_hz,lastScan.stop_hz);msg(`Scan complete · ${lastScan.points.length} points · ${mhz(lastScan.start_hz)}–${mhz(lastScan.stop_hz)}.`,'success')}
+function drawMultiChart(scans){const canvas=$('multiChart'),valid=scans.filter(s=>Array.isArray(s.points)&&s.points.length>1&&s.start_hz>0&&s.stop_hz>s.start_hz);if(!canvas)return;const ratio=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;canvas.width=w*ratio;canvas.height=h*ratio;const c=canvas.getContext('2d');c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);const colors=['#ffce32','#53d893','#86a8ff','#ff786f','#c792ea','#4dd0e1','#ffb74d','#aed581','#f06292','#90a4ae'];if(!valid.length){$('multiLegend').replaceChildren();return}const low=Math.min(...valid.map(s=>s.start_hz)),high=Math.max(...valid.map(s=>s.stop_hz)),logLow=Math.log10(low),logHigh=Math.log10(high),L=58,R=16,T=42,B=38,pw=w-L-R,ph=h-T-B,x=f=>L+(Math.log10(f)-logLow)/Math.max(1e-9,logHigh-logLow)*pw,y=v=>T+(10-Math.max(1,Math.min(10,v)))/9*ph,style=getComputedStyle(document.documentElement),edge=style.getPropertyValue('--edge'),muted=style.getPropertyValue('--muted');c.font='12px system-ui';c.fillStyle=muted;c.textAlign='left';c.fillText('SWR · logarithmic frequency',L,15);for(const v of [1,1.5,2,3,5,10]){const yy=y(v);c.strokeStyle=edge;c.beginPath();c.moveTo(L,yy);c.lineTo(w-R,yy);c.stroke();c.fillStyle=muted;c.textAlign='right';c.fillText(String(v),L-7,yy+4)}valid.forEach((s,i)=>{const a=x(s.start_hz),b=x(s.stop_hz);c.fillStyle=i%2?'rgba(255,255,255,.025)':'rgba(255,255,255,.045)';c.fillRect(a,T,Math.max(1,b-a),ph);c.fillStyle=colors[i%colors.length];c.textAlign='center';const name=caps.bands.find(q=>q.id===s.band_id)?.name||`Band ${s.band_id}`;if(b-a>24)c.fillText(name,(a+b)/2,31)});const ticks=new Set([low,high]);for(let e=Math.ceil(logLow);e<=Math.floor(logHigh);e++)ticks.add(10**e);[...ticks].sort((a,b)=>a-b).forEach((f,i,all)=>{const xx=x(f);c.strokeStyle=edge;c.beginPath();c.moveTo(xx,T);c.lineTo(xx,T+ph);c.stroke();c.fillStyle=muted;c.textAlign=i===0?'left':i===all.length-1?'right':'center';c.fillText(f>=1e6?`${(f/1e6).toFixed(f>=1e8?0:1)} MHz`:`${(f/1e3).toFixed(0)} kHz`,xx,h-12)});valid.forEach((s,i)=>{c.strokeStyle=colors[i%colors.length];c.lineWidth=2;c.beginPath();let started=false;for(const p of s.points){const f=Number(p.frequency_hz),v=p.swr==null?10:Number(p.swr);if(!Number.isFinite(f)||f<=0||!Number.isFinite(v))continue;const xx=x(f),yy=y(v);if(!started){c.moveTo(xx,yy);started=true}else c.lineTo(xx,yy)}if(started)c.stroke()});$('multiLegend').replaceChildren(...valid.map((s,i)=>{const item=document.createElement('span'),dot=document.createElement('i');dot.style.background=colors[i%colors.length];const name=caps.bands.find(q=>q.id===s.band_id)?.name||`Band ${s.band_id}`;item.append(dot,document.createTextNode(name));return item}))}
+function renderMultiResults(scans){multiScanResults=scans;const table=document.createElement('table');table.innerHTML='<thead><tr><th>Band</th><th>Best SWR</th><th>Dip</th><th>2:1 bandwidth</th></tr></thead>';const body=document.createElement('tbody');scans.forEach(s=>{const row=document.createElement('tr'),name=caps.bands.find(b=>b.id===s.band_id)?.name||`Band ${s.band_id}`,a=s.analysis||{};[name,Number.isFinite(a.swr)?a.swr.toFixed(2):'HI',mhz(a.dip_hz),a.bandwidth_2to1_high_hz>a.bandwidth_2to1_low_hz?mhz(a.bandwidth_2to1_high_hz-a.bandwidth_2to1_low_hz):'—'].forEach(v=>{const cell=document.createElement('td');cell.textContent=v;row.append(cell)});body.append(row)});table.append(body);$('multiResults').replaceChildren(table);drawMultiChart(scans)}
+async function multiScan(){const ids=[...$('multiBands').selectedOptions].map(o=>+o.value);if(!ids.length||ids.length>10)throw Error('Select between 1 and 10 bands.');const base=scanBody(),points=Math.min(51,base.points),scans=[];multiScanResults=[];$('multiResults').replaceChildren();$('multiLegend').replaceChildren();drawMultiChart([]);for(let i=0;i<ids.length;i++){msg(`Multi-band scan · ${i+1} of ${ids.length}: ${caps.bands.find(b=>b.id===ids[i])?.name||`Band ${ids[i]}`}`);const d=await api('/api/v1/scan','POST',{region_id:base.region_id,mode_id:base.mode_id,band_id:ids[i],points},timeout);if(!Array.isArray(d.scan?.points)||d.scan.points.length<2)throw Error(`Band ${ids[i]} returned no scan samples; completed bands remain visible.`);scans.push({band_id:ids[i],...d.scan});renderMultiResults(scans)}msg(`Multi-band scan complete · ${scans.length} band(s).`,'success')}
+async function tuneLoop(){while(tuneOn&&view==='tune'){try{const f=+$('tuneHz').value;if(!Number.isSafeInteger(f)||f<50000||f>3e9)throw Error('Enter a frequency from 50 kHz to 3 GHz.');const r=await api('/api/v1/tune','POST',{frequency_hz:f},20000);tuneHistory.push(r.swr);if(tuneHistory.length>100)tuneHistory.shift();$('tuneMetrics').replaceChildren();measure('tuneMetrics','SWR',Number.isFinite(r.swr)?r.swr.toFixed(2):'HI',r.swr<=1.5?'good':r.swr>2?'warn':'');measure('tuneMetrics','Resistance',r.resistance_ohms==null?'—':`${r.resistance_ohms.toFixed(1)} Ω`);measure('tuneMetrics','Reactance',r.reactance_ohms==null?'—':`${r.reactance_ohms.toFixed(1)} Ω`);measure('tuneMetrics','Calibration',r.calibration_state===0?'None':r.calibration_state===2?'Starter':'Applied');chart('tuneChart',[{points:tuneHistory.map((y,x)=>({x,y}))}],0,Math.max(1,tuneHistory.length-1),1,Math.max(3,...tuneHistory),'SWR');msg(`Live tune · ${mhz(f)}`,'success')}catch(e){msg(e.message,'error');tuneOn=false;$('tune').textContent='Start live tune';break}await new Promise(r=>setTimeout(r,900))}}
+function range(prefix){const start=+$(prefix+'Start').value,stop=+$(prefix+'Stop').value,points=+$(prefix+'Points').value;if(!Number.isSafeInteger(start)||!Number.isSafeInteger(stop)||start<50000||stop<=start||stop>3e9)throw Error('Enter a valid frequency range.');if(!Number.isInteger(points)||points<2||points>201)throw Error('Choose 2–201 points.');return{start,stop,points}}
+async function advanced(prefix,kind){const r=range(prefix),body={start_hz:r.start,stop_hz:r.stop,points:r.points};msg(`Measuring ${kind} on the H4…`);if(kind==='FILTER'){const d=await api('/api/v1/filter','POST',body,timeout);if(!Array.isArray(d.points)||d.points.length!==r.points)throw Error('Incomplete filter response.');$('filterMetrics').replaceChildren();measure('filterMetrics','Type',String(d.filter_type));measure('filterMetrics','Peak',`${d.peak_db.toFixed(2)} dB at ${mhz(d.peak_hz)}`);measure('filterMetrics','Notch',mhz(d.notch_hz));measure('filterMetrics','Pass range',`${mhz(d.pass_low_hz)}–${mhz(d.pass_high_hz)}`);const values=d.points.map(p=>({x:p.frequency_hz,y:p.level_db}));chart('filterChart',[{points:values}],r.start,r.stop,Math.min(0,...values.map(p=>p.y))-1,Math.max(1,...values.map(p=>p.y))+1,'dB')}else{const d=await api('/api/v1/chart','POST',{...body,kind:'loss'},timeout);if(!Array.isArray(d.points)||d.points.length!==r.points)throw Error('Incomplete S21 response.');const values=d.points.map(p=>({x:p.frequency_hz,y:p.loss_db})),best=values.reduce((a,b)=>b.y>a.y?b:a,values[0]);$('lossMetrics').replaceChildren();measure('lossMetrics',best.y>.5?'Most gain':'Least loss',`${best.y.toFixed(2)} dB at ${mhz(best.x)}`);chart('lossChart',[{points:values}],r.start,r.stop,Math.min(0,...values.map(p=>p.y))-1,Math.max(1,...values.map(p=>p.y))+1,'dB')}msg(`${kind==='FILTER'?'Filter':'S21'} measurement complete.`,'success')}
+async function chokeRun(){msg('Measuring choke on the H4…');const d=await api('/api/v1/choke','POST',undefined,timeout),rows=(d.bands||[]).map(b=>{const ok=b.valid===true,db=b.blocking_db,z=b.impedance_ohms;return[b.name,ok?`${db.toFixed(2)} dB`:'—',ok?`${z} Ω`:'—',!ok?'No reading':db<=-30?'Good':db<=-20?'OK':'Not effective']});const t=document.createElement('table');t.innerHTML='<thead><tr><th>Band</th><th>Blocking</th><th>Impedance</th><th>Rating</th></tr></thead>';const b=document.createElement('tbody');rows.forEach(x=>{const r=document.createElement('tr');x.forEach(v=>{const c=document.createElement('td');c.textContent=v;r.append(c)});b.append(r)});t.append(b);$('chokeResults').replaceChildren(t);msg(`Choke Check complete · ${rows.length} band(s).`,'success')}
+function currentCableVf(){const vf=+$('cableVf').value;if(!Number.isFinite(vf)||vf<.3||vf>1)throw Error('Enter a velocity factor between 0.30 and 1.00.');return vf}
+function cableRunLengthText(lengthM,units){if(lengthM==null)return'—';const value=units==='ft'?lengthM/0.3048:lengthM;return`${value.toFixed(value<10?2:1)} ${units}`}
+async function cableRun(){const vf=currentCableVf(),units=$('cableUnits').value,r=await api('/api/v1/cable','POST',{},timeout),lengthM=dipdeskCableLengthM(vf,r.delay_ps);$('cableMetrics').replaceChildren();measure('cableMetrics','Estimated run length',cableRunLengthText(lengthM,units));measure('cableMetrics','One-way delay',Number.isFinite(r.delay_ps)?`${(r.delay_ps/2000).toFixed(2)} ns`:'—');measure('cableMetrics','Low-band loss',r.loss_low_db==null?'—':`${r.loss_low_db.toFixed(2)} dB`);measure('cableMetrics','High-band loss',r.loss_high_db==null?'—':`${r.loss_high_db.toFixed(2)} dB`);measure('cableMetrics','Flags',`0x${r.flags.toString(16)}`);const t=document.createElement('table');t.innerHTML=`<thead><tr><th>Frequency</th><th>Loss</th><th>Loss / 100 ${units}</th></tr></thead>`;const b=document.createElement('tbody'),runUnits=lengthM==null?0:units==='ft'?lengthM/0.3048:lengthM;(r.loss_points||[]).forEach(p=>{const row=document.createElement('tr'),loss=Number.isFinite(p.loss_db)&&p.loss_db>=0?p.loss_db:null,per=loss!=null&&runUnits>=.5?`${(loss*100/runUnits).toFixed(2)} dB`: '—';[mhz(p.frequency_hz),loss==null?'—':`${loss.toFixed(2)} dB`,per].forEach(v=>{const cell=document.createElement('td');cell.textContent=v;row.append(cell)});b.append(row)});t.append(b);$('cablePoints').replaceChildren(t);msg('Cable Check complete. Length and normalized loss use the selected velocity factor; verify the cable type before relying on them.','success')}
+function coaxLengthMeters(){return dipdeskLengthMeters(+$('coaxLength').value,$('coaxUnits').value)}
+function measuredCoaxVf(){return coaxMeasurements.open?dipdeskVelocityFactor(coaxLengthMeters(),coaxMeasurements.open.delay_ps):null}
+function renderCoax(){const out=$('coaxMetrics');out.replaceChildren();const open=coaxMeasurements.open,short=coaxMeasurements.short;if(open){measure('coaxMetrics','One-way delay',Number.isFinite(open.delay_ps)?`${(open.delay_ps/2000).toFixed(2)} ns`:'—');measure('coaxMetrics','OPEN range',`${mhz(open.low_hz)}–${mhz(open.high_hz)}`);measure('coaxMetrics','OPEN flags',`0x${open.flags.toString(16)}`)}if(short){measure('coaxMetrics','Characteristic impedance',Number.isFinite(short.z0_ohms)?`${short.z0_ohms.toFixed(2)} Ω`:'—');measure('coaxMetrics','SHORT flags',`0x${short.flags.toString(16)}`)}const vf=measuredCoaxVf();if(vf!=null){const plausible=vf>=.3&&vf<=1;measure('coaxMetrics','Estimated velocity factor',plausible?vf.toFixed(3):`${vf.toFixed(3)} · check length`,plausible?'good':'warn')}else if(open)measure('coaxMetrics','Estimated velocity factor','Enter a known cable length');$('coaxUseVf').disabled=!(Number.isFinite(vf)&&vf>=.3&&vf<=1)}
+async function coaxRun(action){if(action==='short'&&!coaxMeasurements.open)throw Error('Measure the cable with its far end OPEN first.');const instruction=action==='open'?'Connect the cable to PORT 1 and leave its far end open.':'Keep the cable on PORT 1 and short its far end.';if(!confirm(`${instruction} Continue with the ${action.toUpperCase()} measurement?`))return;const r=await api('/api/v1/coax','POST',{action},timeout);if(action==='open')coaxMeasurements={open:r,short:null};else coaxMeasurements.short=r;renderCoax();msg(`Coax ${action.toUpperCase()} measurement complete.`,'success')}
+function saveFile(name,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function exportS1P(s){saveFile('dipdesk-scan.s1p',`! DipDesk S11 export\n# Hz S RI R 50\n${s.points.map(p=>`${p.frequency_hz} ${p.gamma_re} ${p.gamma_im}`).join('\n')}\n`,'text/plain')}
+async function refreshSaved(){const d=await api('/api/v1/results'),t=document.createElement('table');t.innerHTML='<thead><tr><th>Compare</th><th>Sequence</th><th>Band</th><th>SWR</th><th>Dip</th><th>Actions</th></tr></thead>';const body=document.createElement('tbody');(d.results||[]).forEach(x=>{const r=document.createElement('tr'),check=document.createElement('input');check.type='checkbox';check.checked=selected.has(x.sequence);check.onchange=()=>check.checked?selected.add(x.sequence):selected.delete(x.sequence);const c=document.createElement('td');c.append(check);r.append(c);[x.sequence,caps.bands.find(b=>b.id===x.band_id)?.name||`Band ${x.band_id}`,Number.isFinite(x.swr)?x.swr.toFixed(2):'HI',mhz(x.dip_hz)].forEach(v=>{const e=document.createElement('td');e.textContent=v;r.append(e)});const a=document.createElement('td'),v=document.createElement('button'),del=document.createElement('button');v.textContent='View';v.onclick=()=>run('refresh',()=>viewSaved(x.sequence));del.textContent='Delete';del.onclick=()=>run('refresh',()=>deleteSaved(x.sequence));a.append(v,' ',del);r.append(a);body.append(r)});if(!body.children.length){const r=document.createElement('tr'),c=document.createElement('td');c.colSpan=6;c.textContent='No saved H4 results.';r.append(c);body.append(r)}t.append(body);$('savedResults').replaceChildren(t);msg(`Loaded ${body.children.length} saved result(s).`,'success')}
+async function viewSaved(id){const d=await api(`/api/v1/results?seq=${id}`),x=d.results?.[0];if(!x?.swr_curve)throw Error('Saved curve is unavailable.');const ps=x.swr_curve.map((y,i)=>({x:x.start_hz+(x.stop_hz-x.start_hz)*i/Math.max(1,x.swr_curve.length-1),y}));$('savedChart').replaceChildren();const c=document.createElement('canvas');c.id='savedCanvas';$('savedChart').append(c);chart('savedCanvas',[{points:ps}],x.start_hz,x.stop_hz,1,Math.max(3,...ps.map(p=>p.y)),'SWR')}
+async function compareSaved(){const ids=[...selected];if(ids.length!==2)throw Error('Select exactly two results to compare.');const d=await api(`/api/v1/results?compare=${ids[0]}&with=${ids[1]}`),rs=(d.results||[]).filter(x=>x.swr_curve);if(rs.length!==2)throw Error('Both saved curves were not returned.');const lo=Math.min(...rs.map(x=>x.start_hz)),hi=Math.max(...rs.map(x=>x.stop_hz)),series=rs.map(x=>({points:x.swr_curve.map((y,i)=>({x:x.start_hz+(x.stop_hz-x.start_hz)*i/Math.max(1,x.swr_curve.length-1),y}))}));$('savedChart').replaceChildren();const c=document.createElement('canvas');c.id='savedCanvas';$('savedChart').append(c);chart('savedCanvas',series,lo,hi,1,Math.max(3,...series.flatMap(s=>s.points.map(p=>p.y))),'SWR');msg(`Compared results ${ids.join(' and ')}.`,'success')}
+async function deleteSaved(id){if(!confirm(`Delete saved result ${id} from the H4?`))return;await api(`/api/v1/results?seq=${id}&confirm=true`,'DELETE');selected.delete(id);await refreshSaved()}
+async function calStatus(){const d=await api('/api/v1/calibration');$('calMetrics').replaceChildren();measure('calMetrics','State',d.complete?'Complete':d.active?'In progress':'Not active');measure('calMetrics','Range',`${mhz(d.start_hz)}–${mhz(d.stop_hz)}`);measure('calMetrics','Next step',d.complete?'—':['OPEN','SHORT','LOAD'][d.step]||'—');measure('calMetrics','Flags',`0x${d.flags.toString(16)}`);$('calRange').querySelector('[value="3"]').disabled=caps.selected.band_id<0}
+async function calAction(action){const what={begin:'begin a new calibration',open:'measure OPEN',short:'measure SHORT',load:'measure LOAD',abort:'abort calibration'}[action];if(!confirm(`Confirm: ${what}? Connect the correct standard to PORT 1 before continuing.`))return;const body={action,confirm:true};if(action==='begin')body.range=+$('calRange').value;const d=await api('/api/v1/calibration','POST',body,timeout);$('calMetrics').replaceChildren();measure('calMetrics','State',d.complete?'Complete':d.active?'In progress':'Not active');measure('calMetrics','Range',`${mhz(d.start_hz)}–${mhz(d.stop_hz)}`);measure('calMetrics','Next step',d.complete?'—':['OPEN','SHORT','LOAD'][d.step]||'—');msg(`Calibration ${action} completed.`,'success')}
+function show(viewName){if(tuneOn&&viewName!=='tune'){tuneOn=false;$('tune').textContent='Start live tune'}view=viewName;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.dataset.screen===view));document.querySelectorAll('[data-view]').forEach(e=>{if(e.dataset.view===view)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});$('title').textContent=document.querySelector(`[data-view="${view}"]`)?.textContent||'DipDesk';window.history.replaceState(null,'',`${location.pathname}${location.search}#${view}`);if(view==='saved')run('refresh',refreshSaved);if(view==='cal')run('calBegin',calStatus)}
+async function init(){if(!sessionStorage.getItem('dipstick-token')){$('signin').classList.remove('hidden');msg('Sign in to the Companion WebGUI to use DipDesk.','error');return}try{const status=await api('/api/v1/status');$('device').textContent=`${status.target||status.device||'NanoVNA-H4'} · firmware ${status.version||'unknown'}`;let c;for(let i=0;i<20;i++){c=await api('/api/v1/capabilities');if(c.state!=='loading')break;await new Promise(r=>setTimeout(r,500))}if(c.state!=='ready')throw Error(c.error||c.diagnostic||'H4 capabilities unavailable.');caps=c;bandFill('band',c.bands,c.selected.band_id,b=>`${b.name} · ${mhz(b.low_hz)}–${mhz(b.high_hz)}`);bandFill('region',c.regions,c.selected.region_id,x=>x.name);bandFill('mode',c.modes,c.selected.mode_id,x=>x.name);$('multiBands').replaceChildren(...c.bands.map(b=>new Option(b.name,b.id)));const b=band(),f=c.selected.target_hz||Math.round((b.low_hz+b.high_hz)/2);$('target').value=$('tuneHz').value=f;for(const p of ['chart','filter','loss']){$(`${p}Start`).value=b.low_hz;$(`${p}Stop`).value=b.high_hz} $('workbench').classList.remove('hidden');const hash=location.hash.slice(1);show(document.querySelector(`[data-screen="${hash}"]`)?hash:'antenna');msg('H4 capabilities ready. Choose a measurement screen.','success')}catch(e){msg(e.message,'error');if(!sessionStorage.getItem('dipstick-token'))$('signin').classList.remove('hidden')}}
+$('scan').onclick=()=>run('scan',()=>scan());$('multi').onclick=()=>run('multi',multiScan);$('chart').onclick=()=>run('chart',()=>scan([+$('chartStart').value,+$('chartStop').value]));$('filter').onclick=()=>run('filter',()=>advanced('filter','FILTER'));$('loss').onclick=()=>run('loss',()=>advanced('loss','CHART'));$('choke').onclick=()=>run('choke',chokeRun);$('cable').onclick=()=>run('cable',cableRun);$('coaxOpen').onclick=()=>run('coaxOpen',()=>coaxRun('open'));$('coaxShort').onclick=()=>run('coaxShort',()=>coaxRun('short'));$('tune').onclick=()=>{tuneOn=!tuneOn;history=[];$('tune').textContent=tuneOn?'Stop live tune':'Start live tune';if(tuneOn)tuneLoop()};$('antennaKind').onchange=()=>lastScan&&renderAntenna(lastScan);$('chartKind').onchange=()=>lastScan&&drawS11('chartCanvas',lastScan.points,$('chartKind').value,lastScan.start_hz,lastScan.stop_hz);$('s1p').onclick=()=>lastScan&&exportS1P(lastScan);$('csv').onclick=()=>lastScan&&saveFile('dipdesk-scan.csv',['Frequency (Hz),SWR,R (ohms),X (ohms),Gamma real,Gamma imaginary',...lastScan.points.map(p=>`${p.frequency_hz},${swr(p)},${p.resistance_ohms??''},${p.reactance_ohms??''},${p.gamma_re},${p.gamma_im}`)].join('\r\n')+'\r\n','text/csv');$('print').onclick=()=>print();$('save').onclick=()=>run('save',async()=>{if(!lastScan)throw Error('Run a scan first.');if(!confirm('Save the current H4 scan?'))return;await api('/api/v1/results','POST',{action:'save',confirm:true},timeout);msg('Scan saved on the H4.','success')});$('refresh').onclick=()=>run('refresh',refreshSaved);$('compare').onclick=()=>run('compare',compareSaved);$('calBegin').onclick=()=>run('calBegin',()=>calAction('begin'));document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>run('calBegin',()=>calAction(b.dataset.cal)));document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));$('band').onchange=()=>{const b=band();$('target').value=Math.round((b.low_hz+b.high_hz)/2);for(const p of ['chart','filter','loss']){$(`${p}Start`).value=b.low_hz;$(`${p}Stop`).value=b.high_hz}};addEventListener('resize',()=>{if(lastScan&&view==='antenna')renderAntenna(lastScan);if(lastScan&&view==='charts')drawS11('chartCanvas',lastScan.points,$('chartKind').value,lastScan.start_hz,lastScan.stop_hz)});init();
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const themeOptions = [['dark', 'DipStick'], ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red']];
+  const themeLabel = document.createElement('label');
+  themeLabel.className = 'theme-picker';
+  themeLabel.htmlFor = 'dipdeskTheme';
+  themeLabel.append('Theme');
+  const themeSelect = document.createElement('select');
+  themeSelect.id = 'dipdeskTheme';
+  themeSelect.setAttribute('aria-label', 'Color theme');
+  themeSelect.replaceChildren(...themeOptions.map(([value, name]) => new Option(name, value)));
+  let savedTheme = 'dark';
+  try { savedTheme = localStorage.getItem('dipdesk-theme') || 'dark'; } catch {}
+  if (!themeOptions.some(([value]) => value === savedTheme)) savedTheme = 'dark';
+  themeSelect.value = savedTheme;
+  document.documentElement.dataset.theme = savedTheme;
+  themeLabel.append(themeSelect);
+  document.querySelector('main header .back')?.before(themeLabel);
+
+  const referencePanel = document.createElement('section');
+  referencePanel.className = 'card reference-tools';
+  referencePanel.setAttribute('aria-label', 'Touchstone reference controls');
+  const referenceHeading = document.createElement('h2');
+  referenceHeading.textContent = 'Touchstone reference';
+  const referenceInput = document.createElement('input');
+  referenceInput.type = 'file';
+  referenceInput.accept = '.s1p,.s2p,.S1P,.S2P';
+  referenceInput.setAttribute('aria-label', 'Load local S1P or S2P reference file');
+  const referenceRemove = document.createElement('button');
+  referenceRemove.type = 'button';
+  referenceRemove.textContent = 'Remove reference';
+  referenceRemove.disabled = true;
+  const referenceStatus = document.createElement('output');
+  referenceStatus.setAttribute('aria-live', 'polite');
+  referenceStatus.textContent = 'Load a local S1P/S2P file to compare its trace; files stay in this browser.';
+  referencePanel.append(referenceHeading, referenceInput, referenceRemove, referenceStatus);
+  $('workbench')?.querySelector('.config')?.before(referencePanel);
+  const phasePanel = document.createElement('section');
+  phasePanel.className = 'card reference-phase hidden';
+  const phaseHeading = document.createElement('h2');
+  phaseHeading.textContent = 'S2P reference · S21 phase';
+  const phaseHelp = document.createElement('p');
+  phaseHelp.className = 'help';
+  phaseHelp.textContent = 'Unwrapped phase from the imported S2P file. The current H4 measurement API provides S21 magnitude only.';
+  const phaseCanvas = document.createElement('canvas');
+  phaseCanvas.id = 's21PhaseCanvas';
+  phaseCanvas.setAttribute('aria-label', 'Imported S2P S21 phase in degrees');
+  phasePanel.append(phaseHeading, phaseHelp, phaseCanvas);
+  referencePanel.insertAdjacentElement('afterend', phasePanel);
+
+  /* DIPDESK_TOUCHSTONE_PARSER_START */
+  function parseTouchstone(text, fileName) {
+    const extension = /\.s([12])p$/i.exec(fileName);
+    if (!extension) throw Error('Choose a Touchstone .s1p or .s2p file.');
+    const ports = Number(extension[1]);
+    const units = { hz: 1, khz: 1e3, mhz: 1e6, ghz: 1e9 };
+    let header = null;
+    const values = [];
+    for (const sourceLine of String(text).split(/\r?\n/)) {
+      const line = sourceLine.replace(/!.*/, '').trim();
+      if (!line) continue;
+      if (line.startsWith('[')) throw Error('Touchstone 2.0 files are not supported yet. Save this file as Touchstone 1.x.');
+      if (line.startsWith('#')) {
+        if (header) throw Error('The Touchstone file contains more than one option line.');
+        const options = line.slice(1).trim().toLowerCase().split(/\s+/);
+        const unit = options.find(option => Object.hasOwn(units, option));
+        const format = options.find(option => ['ri', 'ma', 'db'].includes(option));
+        const referenceIndex = options.indexOf('r');
+        const referenceOhms = referenceIndex >= 0 ? Number(options[referenceIndex + 1]) : 50;
+        if (!options.includes('s') || !unit || !format || !Number.isFinite(referenceOhms) || referenceOhms <= 0)
+          throw Error('Expected an option line such as “# MHz S RI R 50”.');
+        header = { frequencyScale: units[unit], format, referenceOhms };
+        continue;
+      }
+      if (!header) throw Error('The Touchstone option line must come before measurement data.');
+      for (const token of line.split(/[\s,]+/)) {
+        const number = Number(token.replace(/[dD]/, 'E'));
+        if (!Number.isFinite(number)) throw Error('The Touchstone file contains a non-numeric value.');
+        values.push(number);
+      }
+    }
+    if (!header) throw Error('The Touchstone option line is missing.');
+    const rowWidth = 1 + ports * ports * 2;
+    if (values.length < rowWidth * 2 || values.length % rowWidth !== 0)
+      throw Error('The Touchstone data is incomplete or has fewer than two samples.');
+    if (values.length / rowWidth > 32001) throw Error('The Touchstone file has too many samples (maximum 32,001).');
+    const complexAt = (row, pairIndex) => {
+      let first = row[1 + pairIndex * 2], second = row[2 + pairIndex * 2];
+      if (header.format === 'ri') return [first, second];
+      if (header.format === 'db') first = 10 ** (first / 20);
+      if (first < 0) throw Error('Touchstone magnitude values cannot be negative.');
+      const angle = second * Math.PI / 180;
+      return [first * Math.cos(angle), first * Math.sin(angle)];
+    };
+    const points = [];
+    let previousS21Phase = null;
+    for (let offset = 0; offset < values.length; offset += rowWidth) {
+      const row = values.slice(offset, offset + rowWidth);
+      const frequencyHz = row[0] * header.frequencyScale;
+      if (!Number.isSafeInteger(Math.round(frequencyHz)) || frequencyHz <= 0 ||
+          (points.length && frequencyHz <= points.at(-1).frequency_hz))
+        throw Error('Touchstone frequencies must be positive, increasing, and in range.');
+      const [gammaRe, gammaIm] = complexAt(row, 0);
+      const point = { frequency_hz: Math.round(frequencyHz), gamma_re: gammaRe, gamma_im: gammaIm };
+      if (ports === 2) {
+        [point.s21_re, point.s21_im] = complexAt(row, 1);
+        point.s21_db = 20 * Math.log10(Math.max(Math.hypot(point.s21_re, point.s21_im), 1e-12));
+        let phase = Math.atan2(point.s21_im, point.s21_re) * 180 / Math.PI;
+        if (previousS21Phase !== null) {
+          while (phase - previousS21Phase > 180) phase -= 360;
+          while (phase - previousS21Phase < -180) phase += 360;
+        }
+        point.s21_phase_deg = phase;
+        previousS21Phase = phase;
+      }
+      points.push(point);
+    }
+    return { ports, reference_ohms: header.referenceOhms, points };
+  }
+  /* DIPDESK_TOUCHSTONE_PARSER_END */
+
+  let reference = null;
+  const lineCharts = new Map();
+  const smithCharts = new Map();
+  const nativeChart = window.chart;
+  const nativeSmith = window.smith;
+
+  function installCanvas(id, kind) {
+    const canvas = $(id);
+    if (!canvas || canvas.dataset.dipdeskInteractive) return canvas;
+    canvas.dataset.dipdeskInteractive = 'true';
+    canvas.tabIndex = 0;
+    const output = document.createElement('output');
+    output.className = 'chart-readout';
+    output.setAttribute('aria-live', 'polite');
+    output.textContent = 'Point at the chart or focus it and use the ← / → keys to inspect a sample.';
+    canvas.insertAdjacentElement('afterend', output);
+    canvas.addEventListener('pointermove', event => {
+      const state = kind === 'smith' ? smithCharts.get(id) : lineCharts.get(id);
+      const index = state && pointerIndex(state, canvas, event, kind);
+      if (index == null) return;
+      state.hoverIndex = index;
+      paintState(state, kind);
+    });
+    canvas.addEventListener('pointerdown', event => {
+      const state = kind === 'smith' ? smithCharts.get(id) : lineCharts.get(id);
+      const index = state && pointerIndex(state, canvas, event, kind);
+      if (index == null) return;
+      state.pinnedIndex = index;
+      state.hoverIndex = index;
+      canvas.focus();
+      paintState(state, kind);
+    });
+    canvas.addEventListener('pointerleave', () => {
+      const state = kind === 'smith' ? smithCharts.get(id) : lineCharts.get(id);
+      if (!state) return;
+      state.hoverIndex = null;
+      paintState(state, kind);
+    });
+    canvas.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      const state = kind === 'smith' ? smithCharts.get(id) : lineCharts.get(id);
+      const points = kind === 'smith' ? state?.points : state?.series?.[0]?.points;
+      if (!points?.length) return;
+      event.preventDefault();
+      const current = state.pinnedIndex ?? 0;
+      state.pinnedIndex = Math.max(0, Math.min(points.length - 1, current + (event.key === 'ArrowRight' ? 1 : -1)));
+      state.hoverIndex = null;
+      paintState(state, kind);
+    });
+    return canvas;
+  }
+
+  function pointerIndex(state, canvas, event, kind) {
+    const bounds = canvas.getBoundingClientRect();
+    const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+    if (kind === 'smith') {
+      if (!state.points?.length) return null;
+      const radius = Math.min(bounds.width - 32, bounds.height - 32) / 2;
+      let nearest = 0, distance = Infinity;
+      state.points.forEach((point, index) => {
+        const px = bounds.width / 2 + (+point.gamma_re || 0) * radius;
+        const py = bounds.height / 2 - (+point.gamma_im || 0) * radius;
+        const d = (px - x) ** 2 + (py - y) ** 2;
+        if (d < distance) { distance = d; nearest = index; }
+      });
+      return distance <= 48 ** 2 ? nearest : null;
+    }
+    const points = state.series?.[0]?.points;
+    if (!points?.length) return null;
+    const left = 58, right = 15;
+    if (x < left || x > bounds.width - right) return null;
+    const target = state.x0 + (x - left) / Math.max(1, bounds.width - left - right) * (state.x1 - state.x0);
+    let low = 0, high = points.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (points[middle].x < target) low = middle + 1;
+      else high = middle;
+    }
+    if (low === 0) return 0;
+    if (low === points.length) return points.length - 1;
+    return target - points[low - 1].x <= points[low].x - target ? low - 1 : low;
+  }
+
+  function referenceCurves(id, state) {
+    if (!reference) return [];
+    const s11 = id === 'antennaChart' || id === 'chartCanvas';
+    const s21 = (id === 'filterChart' || id === 'lossChart') && reference.ports === 2 && reference.reference_ohms === 50;
+    if (!s11 && !s21) return [];
+    const mode = s21 ? 's21' : id === 'antennaChart' ? $('antennaKind')?.value : $('chartKind')?.value;
+    const points = reference.points.filter(point => point.frequency_hz >= state.x0 && point.frequency_hz <= state.x1)
+      .map(point => ({ ...point, ...referenceGamma(point) }));
+    if (s21) return [{ name: 'S21', points: points.map(point => ({ x: point.frequency_hz, y: point.s21_db })) }];
+    if (mode === 'rx') return [
+      { name: 'R', points: points.map(point => ({ x: point.frequency_hz, y: z(point)[0] })) },
+      { name: 'X', points: points.map(point => ({ x: point.frequency_hz, y: z(point)[1] })) },
+    ];
+    if (mode === 'rl') return [{ name: 'Return loss', points: points.map(point => ({ x: point.frequency_hz, y: -20 * Math.log10(Math.max(Math.hypot(point.gamma_re, point.gamma_im), 1e-6)) })) }];
+    return [{ name: 'SWR', points: points.map(point => ({ x: point.frequency_hz, y: Math.min(10, swr(point)) })) }];
+  }
+
+  function drawReferencePhase() {
+    if (!reference || reference.ports !== 2) {
+      phasePanel.classList.add('hidden');
+      return;
+    }
+    const points = reference.points.map(point => ({ x: point.frequency_hz, y: point.s21_phase_deg }));
+    const bounds = points.reduce((result, point) => ({
+      min: Math.min(result.min, point.y), max: Math.max(result.max, point.y),
+    }), { min: Infinity, max: -Infinity });
+    const padding = Math.max(5, (bounds.max - bounds.min) * 0.05);
+    let y0 = Math.floor((bounds.min - padding) / 45) * 45;
+    let y1 = Math.ceil((bounds.max + padding) / 45) * 45;
+    if (y0 === y1) { y0 -= 45; y1 += 45; }
+    phasePanel.classList.remove('hidden');
+    window.chart('s21PhaseCanvas', [{ name: 'S21 phase', points }], points[0].x,
+      points.at(-1).x, y0, y1, 'phase (°)');
+  }
+
+  function referenceGamma(point) {
+    if (reference.reference_ohms === 50) return { gamma_re: point.gamma_re, gamma_im: point.gamma_im };
+    const a = point.gamma_re, b = point.gamma_im;
+    const denominator = Math.max((1 - a) ** 2 + b ** 2, 1e-12);
+    const resistance = reference.reference_ohms * (1 - a ** 2 - b ** 2) / denominator;
+    const reactance = reference.reference_ohms * 2 * b / denominator;
+    const sum = (resistance + 50) ** 2 + reactance ** 2;
+    return { gamma_re: (resistance ** 2 + reactance ** 2 - 2500) / sum, gamma_im: 100 * reactance / sum };
+  }
+
+  function drawReference(state) {
+    const canvas = $(state.id), curves = referenceCurves(state.id, state);
+    if (!canvas || !curves.length || !canvas.clientWidth || !canvas.clientHeight) return;
+    const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
+    const ctx = canvas.getContext('2d'), left = 58, right = 15, top = 15, bottom = 32;
+    const plotWidth = width - left - right, plotHeight = height - top - bottom;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(left, top, plotWidth, plotHeight); ctx.clip();
+    ctx.strokeStyle = '#86a8ff'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    curves.forEach(curve => {
+      ctx.beginPath();
+      let active = false;
+      curve.points.forEach(point => {
+        const x = left + (point.x - state.x0) / Math.max(1, state.x1 - state.x0) * plotWidth;
+        const boundedY = Math.max(state.y0, Math.min(state.y1, point.y));
+        const y = top + (state.y1 - boundedY) / Math.max(1e-9, state.y1 - state.y0) * plotHeight;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (!active) { ctx.moveTo(x, y); active = true; } else ctx.lineTo(x, y);
+      });
+      if (active) ctx.stroke();
+    });
+    ctx.restore();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#86a8ff'; ctx.font = '12px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText(`REF · ${reference.name}`, width - right, 13);
+  }
+
+  function drawSmithReference(state) {
+    const canvas = $(state.id);
+    if (!reference || !canvas || !state.points?.length || !canvas.clientWidth || !canvas.clientHeight) return;
+    const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
+    const ctx = canvas.getContext('2d'), radius = Math.min(width - 32, height - 32) / 2;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.strokeStyle = '#86a8ff'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+    let active = false;
+    reference.points.forEach(point => {
+      const gamma = referenceGamma(point);
+      const x = width / 2 + gamma.gamma_re * radius, y = height / 2 - gamma.gamma_im * radius;
+      if (!active) { ctx.moveTo(x, y); active = true; } else ctx.lineTo(x, y);
+    });
+    if (active) ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = '#86a8ff'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
+    ctx.fillText(`REF · ${reference.name}`, 8, 13);
+  }
+
+  function selectedIndex(state) { return state.hoverIndex ?? state.pinnedIndex ?? null; }
+
+  function formatReadout(state, index, kind) {
+    if (index == null) return 'Point at the chart or focus it and use the ← / → keys to inspect a sample.';
+    if (kind === 'smith') {
+      const point = state.points[index];
+      if (!point) return '';
+      const impedance = z(point);
+      return `${frequencyText(point.frequency_hz)} · SWR ${swr(point).toFixed(2)} · ${impedance[0].toFixed(1)} ${impedance[1] < 0 ? '−' : '+'} j${Math.abs(impedance[1]).toFixed(1)} Ω`;
+    }
+    const first = state.series?.[0]?.points?.[index];
+    if (!first) return '';
+    let location = '';
+    if (['antennaChart', 'chartCanvas', 'filterChart', 'lossChart', 'savedCanvas', 's21PhaseCanvas'].includes(state.id)) location = `${frequencyText(first.x)} · `;
+    else if (state.id === 'tuneChart') location = `Sample ${index + 1} · ${frequencyText(+$('tuneHz')?.value)} · `;
+    const mode = state.id === 'antennaChart' ? $('antennaKind')?.value : state.id === 'chartCanvas' ? $('chartKind')?.value : '';
+    if (mode === 'rx' && state.series[1]?.points[index]) return `${location}R ${first.y.toFixed(1)} Ω · X ${state.series[1].points[index].y.toFixed(1)} Ω`;
+    const label = state.id === 's21PhaseCanvas' ? 'S21 phase' : state.id === 'filterChart' || state.id === 'lossChart' ? 'S21' : mode === 'rl' ? 'Return loss' : 'SWR';
+    const unit = label === 'S21 phase' ? '°' : label === 'Return loss' || label === 'S21' ? ' dB' : '';
+    return `${location}${label} ${Number(first.y).toFixed(2)}${unit}`;
+  }
+
+  function drawMarker(state, kind) {
+    const canvas = $(state.id), index = selectedIndex(state);
+    if (!canvas || index == null || !canvas.clientWidth || !canvas.clientHeight) return;
+    const ratio = window.devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+    if (kind === 'smith') {
+      const point = state.points[index];
+      if (point) {
+        const radius = Math.min(width - 32, height - 32) / 2;
+        const x = width / 2 + point.gamma_re * radius, y = height / 2 - point.gamma_im * radius;
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else {
+      const points = state.series?.[0]?.points, point = points?.[index];
+      if (point) {
+        const left = 58, right = 15, top = 15, bottom = 32;
+        const x = left + (point.x - state.x0) / Math.max(1, state.x1 - state.x0) * (width - left - right);
+        const y = top + (state.y1 - Math.max(state.y0, Math.min(state.y1, point.y))) / Math.max(1e-9, state.y1 - state.y0) * (height - top - bottom);
+        ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, height - bottom); ctx.stroke();
+        ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        if (state.series[1]?.points[index]) {
+          const second = state.series[1].points[index], sy = top + (state.y1 - Math.max(state.y0, Math.min(state.y1, second.y))) / Math.max(1e-9, state.y1 - state.y0) * (height - top - bottom);
+          ctx.beginPath(); ctx.arc(x, sy, 4, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function paintState(state, kind) {
+    if (kind === 'smith') { drawSmithReference(state); drawMarker(state, kind); }
+    else { drawReference(state); drawMarker(state, kind); }
+    const canvas = $(state.id);
+    const output = canvas?.nextElementSibling;
+    if (output?.classList.contains('chart-readout')) output.textContent = formatReadout(state, selectedIndex(state), kind);
+  }
+
+  function frequencyText(frequency) {
+    if (!Number.isFinite(frequency)) return 'frequency unavailable';
+    if (frequency >= 1e6) return `${(frequency / 1e6).toFixed(frequency >= 1e8 ? 3 : 4)} MHz`;
+    if (frequency >= 1e3) return `${(frequency / 1e3).toFixed(1)} kHz`;
+    return `${Math.round(frequency)} Hz`;
+  }
+
+  window.chart = function(id, series, x0, x1, y0, y1, label) {
+    nativeChart(id, series, x0, x1, y0, y1, label);
+    const previous = lineCharts.get(id);
+    const state = { id, series, x0, x1, y0, y1, label,
+      pinnedIndex: previous?.pinnedIndex ?? null, hoverIndex: previous?.hoverIndex ?? null };
+    lineCharts.set(id, state);
+    installCanvas(id, 'line');
+    paintState(state, 'line');
+  };
+
+  window.smith = function(id, points) {
+    nativeSmith(id, points);
+    const previous = smithCharts.get(id);
+    const state = { id, points, pinnedIndex: previous?.pinnedIndex ?? null, hoverIndex: previous?.hoverIndex ?? null };
+    smithCharts.set(id, state);
+    installCanvas(id, 'smith');
+    paintState(state, 'smith');
+  };
+
+  function redrawCharts() {
+    for (const state of lineCharts.values()) {
+      nativeChart(state.id, state.series, state.x0, state.x1, state.y0, state.y1, state.label);
+      paintState(state, 'line');
+    }
+    for (const state of smithCharts.values()) {
+      nativeSmith(state.id, state.points);
+      paintState(state, 'smith');
+    }
+  }
+
+  referenceInput.addEventListener('change', async () => {
+    const file = referenceInput.files?.[0];
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      referenceStatus.textContent = 'File exceeds the 20 MB limit.';
+      referenceStatus.className = 'error';
+      referenceInput.value = '';
+      return;
+    }
+    try {
+      const parsed = parseTouchstone(await file.text(), file.name);
+      reference = { ...parsed, name: file.name };
+      referenceRemove.disabled = false;
+      referenceStatus.className = 'success';
+      const s21Note = parsed.ports === 2 ? parsed.reference_ohms === 50 ? ' (S11 + S21 magnitude)' : ' (S11; S21 magnitude overlay hidden because Z0 is not 50 Ω)' : ' (S11)';
+      const phaseNote = parsed.ports === 2 ? ' Unwrapped S21 phase is plotted below.' : '';
+      referenceStatus.textContent = `${file.name} · ${parsed.points.length} points · S${parsed.ports}P${s21Note}.${phaseNote} Dashed blue trace is the reference.`;
+      drawReferencePhase();
+      redrawCharts();
+    } catch (error) {
+      reference = null;
+      referenceRemove.disabled = true;
+      referenceStatus.className = 'error';
+      referenceStatus.textContent = error.message || 'Could not read the Touchstone file.';
+      drawReferencePhase();
+      redrawCharts();
+    }
+  });
+
+  referenceRemove.addEventListener('click', () => {
+    reference = null;
+    referenceInput.value = '';
+    referenceRemove.disabled = true;
+    referenceStatus.className = '';
+    referenceStatus.textContent = 'Reference removed. Load a local S1P/S2P file to compare another trace.';
+    drawReferencePhase();
+    redrawCharts();
+  });
+
+  themeSelect.addEventListener('change', () => {
+    document.documentElement.dataset.theme = themeSelect.value;
+    try { localStorage.setItem('dipdesk-theme', themeSelect.value); } catch {}
+    redrawCharts();
+  });
+
+  try {
+    const savedVf = Number(localStorage.getItem('dipdesk-cable-vf'));
+    if (Number.isFinite(savedVf) && savedVf >= .3 && savedVf <= 1) $('cableVf').value = savedVf.toFixed(2);
+    const savedUnits = localStorage.getItem('dipdesk-cable-units');
+    if (savedUnits === 'm' || savedUnits === 'ft') $('cableUnits').value = savedUnits;
+  } catch {}
+  $('cableVf').addEventListener('change', () => {
+    try { const vf = currentCableVf(); localStorage.setItem('dipdesk-cable-vf', vf.toFixed(2)); } catch (error) { msg(error.message, 'error'); }
+  });
+  $('cableUnits').addEventListener('change', () => { try { localStorage.setItem('dipdesk-cable-units', $('cableUnits').value); } catch {} });
+  $('coaxLength').addEventListener('input', renderCoax);
+  $('coaxUnits').addEventListener('change', renderCoax);
+  const saveMeasuredVf = (buttonId) => run(buttonId, async () => {
+    const vf = measuredCoaxVf();
+    if (!Number.isFinite(vf) || vf < .3 || vf > 1) throw Error('Enter a known cable length and measure the OPEN end first; the resulting VF must be from 0.30 to 1.00.');
+    $('cableVf').value = vf.toFixed(2);
+    try { localStorage.setItem('dipdesk-cable-vf', vf.toFixed(2)); } catch {}
+    msg(`Saved velocity factor ${vf.toFixed(3)} for Cable Check.`, 'success');
+  });
+  $('coaxUseVf').onclick = () => saveMeasuredVf('coaxUseVf');
+  $('useCoaxVf').onclick = () => saveMeasuredVf('useCoaxVf');
+
+  window.addEventListener('resize', () => { redrawCharts(); drawMultiChart(multiScanResults); });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches('input, select, textarea, button, [contenteditable="true"], canvas')) return;
+    if (!/^[1-9]$/.test(event.key)) return;
+    const buttons = [...document.querySelectorAll('[data-view]')];
+    buttons[Number(event.key) - 1]?.click();
+  });
+})();
+</script>
+</body>
+</html>
