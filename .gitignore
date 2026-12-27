@@ -5,6 +5,7 @@
 build/
 build-*/
 build_*
+!tools/build_webgui.py
 release/
 release-*/
 release_*
