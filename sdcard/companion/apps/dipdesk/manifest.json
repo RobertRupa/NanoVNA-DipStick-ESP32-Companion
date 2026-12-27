@@ -1,0 +1,10 @@
+{
+  "format": "dipstick-app-v1",
+  "name": "DipDesk",
+  "version": "1.0.0",
+  "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-SD-DipDesk",
+  "thumbnail": "thumbnail.svg",
+  "description": "A NanoVNA-H4 workbench for antenna, filter, cable, saved-result, and calibration workflows.",
+  "requiresLogin": true,
+  "entry": "index.html"
+}

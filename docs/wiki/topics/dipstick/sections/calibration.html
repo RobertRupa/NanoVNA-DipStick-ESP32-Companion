@@ -1,0 +1,44 @@
+<section id="dipstick-calibration" aria-labelledby="dipstick-calibration-title">
+  <h2 id="dipstick-calibration-title">DipStick calibration and measurement workflow</h2>
+  <p>A calibration is valid only for the instrument state, frequency range, test leads and reference plane used to create it. DipStick's guided menus make the sequence easier; they cannot correct a wrong model profile, damaged standard, loose connector or unsuitable cable.</p>
+
+  <h3>One-port S11 / antenna calibration</h3>
+  <ol>
+    <li>Choose the precise band or start/stop span that will be measured. Use the same adapters and coax that will remain attached to the analyzer.</li>
+    <li>Connect the calibration standards at the end of that cable chain—the exact reference plane where the antenna/DUT will later connect.</li>
+    <li>Run the calibration wizard and connect the requested <strong>OPEN</strong>, <strong>SHORT</strong>, then <strong>LOAD</strong> standard to <strong>PORT 1</strong>. Wait for each step to finish; do not move the standards or cable during a reading.</li>
+    <li>Disconnect the standards, connect a known 50-ohm load and check that the reading is plausible across the span. If the check fails, inspect the adapter, connector, standard, chosen port and calibration status, then recalibrate.</li>
+    <li>Connect the antenna only after this check. Record the model/revision, firmware, range, calibration plane and cable arrangement with any result you plan to compare later.</li>
+  </ol>
+  <p>The H4 wizard provides HF, VHF/UHF, LoRa/33 cm and selected-band ranges on supported releases. Use the range shown by the device and by its documentation; do not extrapolate a calibration outside the frequency points it covers.</p>
+
+  <h3>Two-port S21 / PORT 2 measurements</h3>
+  <p>For loss/gain, filter or other transmission measurements, perform the one-port standards and then connect the calibration <strong>THRU</strong> between PORT 1 and PORT 2 when the wizard asks for it. A one-port OPEN/SHORT/LOAD calibration alone cannot calibrate transmission. Keep the through adapter, cables and port connections unchanged after the calibration, and confirm the screen indicates a valid two-port calibration before using PORT 2 results.</p>
+  <p>Choke and cable procedures may require their own fixture, short/open states or lead compensation. Follow the on-screen sequence for the exact build rather than applying a generic VNA workflow. A single S11 minimum does not determine radiation efficiency or prove an installed antenna is safe to transmit on.</p>
+
+  <h3>What changes calibration state</h3>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Change</th><th>Safe response</th></tr></thead>
+      <tbody>
+        <tr><td>Frequency range, span or reference plane changes</td><td>Calibrate again for the new span and test-lead arrangement.</td></tr>
+        <tr><td>Cable, adapter, connector or fixture changes</td><td>Recalibrate at the new DUT plane; do not rely on the previous error correction.</td></tr>
+        <tr><td>Firmware update / stock restore</td><td>Check the model-specific notes below. Confirm the calibration status and validate with known standards before measurement.</td></tr>
+        <tr><td>Move to S21 / PORT 2</td><td>Perform the THRU step as well as the requested one-port standards.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><strong>H4:</strong> some supported builds provide a rough built-in starter calibration for ranges without a user calibration. It is a convenience for immediate use, not a substitute for OPEN/SHORT/LOAD when measurement accuracy matters. Older stock firmware may store calibration in a different location and not import it; the upstream FAQ distinguishes stock 1.2.50 from 1.1.01.</li>
+    <li><strong>2.8-inch H and F V2:</strong> do not assume there is a usable starter calibration; upstream says to calibrate each range before use. F V2 Rev.C loses calibration and touch calibration when switching between stock and DipStick, but updates within DipStick keep them.</li>
+    <li><strong>F V2 Rev.D, F V3, original F, DeepVNA 101 and SAA-2N:</strong> check the exact card/release notes and verify calibration after a stock/custom transition. The F V3 test build has an upstream report of HF ALL calibration being stored in the wrong range on one unit, so check the saved range after restart.</li>
+    <li><strong>LiteVNA 64:</strong> the DipStick 2.1 test 3 notes say calibration made on test 1 or 2 is kept by test 3. Coming from DipStick 2.0, calibrate every range again, including its THRU step; verify calibration for each range before trusting results.</li>
+  </ul>
+
+  <h3>Backup, SD and limits</h3>
+  <p>On supported NanoVNA-H4 hardware (4.3 and later, with an SD slot), upstream DipStick offers <strong>Settings → Back up to SD</strong> and <strong>Restore from SD</strong> for an additional copy of calibration data. This does not replace keeping the exact stock firmware and a separate backup. A unit that reports 128 KiB flash has a documented calibration-retention caveat; follow the current H4 note before updating it. For card format and Companion file-service limits, see <a href="#dipstick-sd-storage">SD card files and storage limits</a>.</p>
+  <aside class="safety" role="note"><strong>Calibration is not a certification.</strong> Results depend on the standards, analyzer, fixture and setup. Never connect the analyzer to transmitting equipment or a source exceeding the exact model's input limits.</aside>
+
+  <h3>Sources</h3>
+  <p>Calibration slot behavior, stock-version differences, backup-to-SD and model-specific caveats checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">DipStick FAQ</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">project README</a>, and the <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/NANOVNA_F_V2" target="_blank" rel="noopener noreferrer">F V2 / V3 port notes</a>. See the model cards for manufacturer specifications and hardware limits.</p>
+</section>

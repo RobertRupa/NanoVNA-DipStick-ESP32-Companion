@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="title desc">
+  <title id="title">N-channel MOSFET low-side inductive-load switch</title>
+  <desc id="desc">A control input drives an N-channel MOSFET gate. A pull-down connects gate to source, and a flyback diode spans the inductive load.</desc>
+  <rect width="760" height="270" rx="18" fill="#182635"/>
+  <g fill="none" stroke="#9dc8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M65 155H160M285 155H345M345 130v50M380 125v60M380 125H560M560 45V75M345 155V172M345 202H380V185M560 45H635V75M635 105V125H560M380 185v40m-12 0h24m-18 8h12m-6-8v-8"/>
+    <path d="M160 155h10l10-16 16 32 16-32 16 32 16-32 16 32 16-16h13"/>
+    <rect x="333" y="172" width="24" height="30"/>
+    <rect x="520" y="75" width="80" height="50"/>
+    <path d="M625 75h20m-20 30 10-20 10 20z"/>
+  </g>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="17">
+    <text x="25" y="136">logic</text><text x="25" y="158">drive</text>
+    <text x="178" y="204">R<tspan baseline-shift="sub" font-size="12">G</tspan></text>
+    <text x="359" y="161">N-MOSFET</text><text x="545" y="35">+V</text>
+    <text x="267" y="227">gate pull-down</text><text x="546" y="105">coil</text>
+    <text x="620" y="145">flyback</text><text x="362" y="262">ground</text>
+  </g>
+</svg>

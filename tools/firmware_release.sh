@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s [OUTPUT_DIR]\n' "$0"
-  printf 'Build release factory images for all supported XIAO targets.\n'
+  printf 'Build factory images and package all release assets for supported XIAO targets.\n'
   printf 'The default output directory is release-assets/<current-tag-or-branch>.\n'
 }
 
@@ -119,6 +119,7 @@ PY
 done
 
 archive_name="nanovna-dipstick-webflasher-$release_id.zip"
+sdcard_archive_name="nanovna-dipstick-sdcard-$release_id.zip"
 python3 - "$stage_dir" "$repo_dir/webflasher" "$release_ref" "$archive_name" <<'PY'
 import hashlib
 import json
@@ -219,12 +220,15 @@ with zipfile.ZipFile(archive_path) as archive:
 print(f"Validated four factory images and {archive_path}")
 PY
 
+python3 tools/package_sdcard_release.py "$repo_dir/sdcard" "$stage_dir/$sdcard_archive_name"
+
 for filename in \
   dipstick-xiao-esp32c3-factory.bin \
   dipstick-xiao-esp32c5-factory.bin \
   dipstick-xiao-esp32c6-factory.bin \
   dipstick-xiao-esp32s3-factory.bin \
-  "$archive_name"; do
+  "$archive_name" \
+  "$sdcard_archive_name"; do
   mv -f -- "$stage_dir/$filename" "$output_dir/$filename"
 done
 
@@ -234,4 +238,5 @@ sha256sum \
   "$output_dir/dipstick-xiao-esp32c5-factory.bin" \
   "$output_dir/dipstick-xiao-esp32c6-factory.bin" \
   "$output_dir/dipstick-xiao-esp32s3-factory.bin" \
-  "$output_dir/$archive_name"
+  "$output_dir/$archive_name" \
+  "$output_dir/$sdcard_archive_name"

@@ -1,0 +1,20 @@
+<section aria-labelledby="resistors-title">
+  <h2 id="resistors-title">Resistors and practical ratings</h2>
+  <p>A resistor limits current, sets a bias point, forms a divider, or provides a defined path for a signal. Its resistance is only one part of its specification: also check tolerance, power rating, maximum working voltage, temperature coefficient, and pulse capability.</p>
+  <div class="two-col">
+    <article class="card">
+      <h3>Reading a through-hole color code</h3>
+      <p>In a common four-band code, the first two bands are significant digits, the third is a multiplier, and the separated fourth band is tolerance. Brown–black–red–gold means 10 × 100 = 1,000 Ω (1 kΩ), with ±5% tolerance. Five-band parts use three significant digits, a multiplier, and tolerance. Confirm band count and orientation before reading.</p>
+      <p>Color-code bands identify nominal resistance, not the measured value. Production tolerance, temperature, and meter accuracy explain small differences. The corresponding decoder in this guide is intended as a learning aid, not a substitute for checking an ambiguous or damaged component.</p>
+    </article>
+    <article class="card">
+      <h3>Power and heat</h3>
+      <p>Calculate dissipation using P = I²R or V²/R at the actual operating point. A resistor may need a higher rating when enclosed, exposed to repeated pulses, or operated at elevated temperature. Use the manufacturer’s derating curve; a nominal 0.25 W rating does not mean every board can safely dissipate 0.25 W continuously.</p>
+      <p>Resistors also have maximum working voltage and may fail if that limit is exceeded even when calculated power appears low. High-voltage designs need parts and spacing rated for that environment; this guide's examples stay in isolated low-voltage circuits.</p>
+    </article>
+  </div>
+  <article class="card">
+    <h3>Surface-mount markings</h3>
+    <p>Common three-digit SMD codes use two significant digits and a decimal multiplier: 472 is 47 × 10² Ω = 4.7 kΩ. Four-digit codes use three significant digits; 1001 is 100 × 10¹ Ω = 1 kΩ. A leading or trailing R often marks a decimal point (4R7 = 4.7 Ω). These are common conventions, not universal markings: some tiny resistors are unmarked and manufacturers may use other systems.</p>
+  </article>
+</section>

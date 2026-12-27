@@ -1,0 +1,69 @@
+<section id="antenna-calculators">
+  <h2>Offline antenna and feed-line calculators</h2>
+  <p>These calculators run entirely in this app and provide first-pass estimates, not a substitute for an antenna model, cable data sheet, measurement, safe installation, or local rules. Antenna dimensions vary with conductor diameter, insulation, supports, height, ground, and nearby objects. Enter manufacturer-provided cable attenuation at the frequency of interest.</p>
+  <figure>
+    <img src="assets/media/feedline-matching.svg" alt="Radio, feed line, matching network, and antenna connected as one system">
+    <figcaption>Measure and assess the complete system; a match at the transmitter end does not show all losses along a feed line.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Free-space wavelength in metres equals 299.792458 divided by frequency in megahertz; a feed-line section physical length equals wavelength times velocity factor times electrical fraction">λ<sub>0</sub> = 299.792458 / f<sub>MHz</sub> m &nbsp; • &nbsp; L<sub>line</sub> = λ<sub>0</sub> × VF × fraction</div>
+  <section class="calculator" data-antenna-calculator="dimensions" aria-labelledby="antenna-dimensions-title">
+    <h3 id="antenna-dimensions-title">Wavelength and wire-element starting estimates</h3>
+    <label for="antenna-frequency">Frequency (MHz)</label>
+    <input id="antenna-frequency" name="frequency" type="number" min="0.001" max="100000" step="any" value="7.1" required>
+    <button type="button" data-antenna-calculate>Calculate dimensions</button>
+    <output class="calculator-result" aria-live="polite">Enter a frequency and calculate.</output>
+    <p class="muted">Uses λ = 299.792458 / f<sub>MHz</sub> m and the common 143 / f<sub>MHz</sub> m total half-wave dipole starting estimate. Each dipole arm is half the total; practical dimensions require measurement and adjustment.</p>
+  </section>
+  <section class="calculator" data-antenna-calculator="feed-section" aria-labelledby="feed-section-title">
+    <h3 id="feed-section-title">Velocity-adjusted feed-line section</h3>
+    <label for="feed-frequency">Frequency (MHz)</label>
+    <input id="feed-frequency" name="frequency" type="number" min="0.001" max="100000" step="any" value="14.2" required>
+    <label for="feed-velocity-factor">Cable velocity factor (0–1)</label>
+    <input id="feed-velocity-factor" name="velocityFactor" type="number" min="0.01" max="1" step="any" value="0.66" required>
+    <label for="feed-electrical-fraction">Electrical wavelength fraction</label>
+    <select id="feed-electrical-fraction" name="fraction">
+      <option value="0.25">Quarter wave (0.25)</option>
+      <option value="0.5">Half wave (0.5)</option>
+      <option value="1">Full wave (1)</option>
+    </select>
+    <button type="button" data-antenna-calculate>Calculate cable length</button>
+    <output class="calculator-result" aria-live="polite">Enter cable data and calculate.</output>
+    <p class="muted">Physical length = free-space wavelength × velocity factor × electrical fraction. Connector and installation effects, the manufacturer’s velocity factor, and the intended impedance transformation still matter.</p>
+  </section>
+  <section class="calculator" data-antenna-calculator="feed-loss" aria-labelledby="feed-loss-title">
+    <h3 id="feed-loss-title">Matched feed-line attenuation estimate</h3>
+    <label for="feed-loss-length">Cable length (m)</label>
+    <input id="feed-loss-length" name="length" type="number" min="0.01" max="100000" step="any" value="30" required>
+    <label for="feed-loss-per-100m">Manufacturer’s matched loss (dB per 100 m, at the selected frequency)</label>
+    <input id="feed-loss-per-100m" name="lossPer100m" type="number" min="0" max="1000" step="any" value="2.5" required>
+    <label for="feed-input-power">Power entering the cable (W)</label>
+    <input id="feed-input-power" name="inputPower" type="number" min="0.001" max="1000000000" step="any" value="100" required>
+    <button type="button" data-antenna-calculate>Estimate cable loss</button>
+    <output class="calculator-result" aria-live="polite">Enter cable specifications and calculate.</output>
+    <p class="muted">This uses matched-line attenuation only: it excludes mismatch, connectors, temperature, aging, and installation damage. Loss is frequency-dependent; do not treat it as a measured result.</p>
+  </section>
+  <section class="calculator" data-antenna-calculator="resistive-swr" aria-labelledby="resistive-swr-title">
+    <h3 id="resistive-swr-title">Standing-wave ratio for a resistive load</h3>
+    <label for="swr-load-resistance">Load resistance (Ω)</label>
+    <input id="swr-load-resistance" name="loadResistance" type="number" min="0.001" max="1000000000" step="any" value="75" required>
+    <label for="swr-line-impedance">Line characteristic impedance (Ω)</label>
+    <input id="swr-line-impedance" name="lineImpedance" type="number" min="0.001" max="1000000000" step="any" value="50" required>
+    <button type="button" data-antenna-calculate>Calculate resistive SWR</button>
+    <output class="calculator-result" aria-live="polite">Enter resistances and calculate.</output>
+    <p class="muted">Assumes a purely resistive load with no reactance. For a complex impedance, use a suitable analyzer; a low SWR is not proof of antenna efficiency or a safe installation.</p>
+  </section>
+  <div class="card example">
+    <h3>Worked example: a 14.2 MHz dipole and coax section</h3>
+    <p>The wavelength estimate is 299.792458 / 14.2 ≈ 21.11 m, and the practical total dipole starting estimate is 143 / 14.2 ≈ 10.07 m. A quarter-wave section of cable with a velocity factor of 0.66 is about 21.11 × 0.66 / 4 ≈ 3.48 m. The wire estimate and the electrical cable length use different assumptions.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Before a build, use the frequency tool to check whether the intended wire span is plausible and the cable tool to estimate a section from its data sheet. Record the assumptions, build with safe adjustment margin, and verify the installed antenna and line with correctly rated equipment before any lawful on-air use.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.arrl.org/single-band-dipoles">ARRL, Single-Band Dipoles</a> — dipole starting dimensions and practical trimming guidance.</li>
+    <li><a href="https://www.arrl.org/files/file/Technology/tis/info/pdf/q1106037.pdf">ARRL, Understanding SWR by Example</a> — velocity factor, feed-line loss, and why transmitter-end SWR can mask conditions at the antenna.</li>
+    <li><a href="https://www.arrl.org/files/file/Technology/tis/info/pdf/0505qex044.pdf">ARRL, Measuring Cable Loss</a> — matched cable loss and measurement considerations.</li>
+  </ol>
+</section>

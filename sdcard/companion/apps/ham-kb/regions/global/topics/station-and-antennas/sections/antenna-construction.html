@@ -1,0 +1,47 @@
+<section id="antenna-construction">
+  <h2>Antenna types and construction choices</h2>
+  <p>An antenna is a system, not just a length of wire: element geometry, feed point, support height, nearby conductors, ground, feed line, and installation all affect its impedance, pattern, bandwidth, and efficiency. The sketches below are orientation aids, not fabrication drawings; use an antenna model or trusted design for the intended frequency and environment.</p>
+  <figure>
+    <img src="assets/media/antenna-types.svg" alt="Schematic comparison of a horizontal dipole, a vertical with a ground system, and a directional Yagi">
+    <figcaption>Common antenna families. Their patterns and feed impedances change with dimensions, height, surroundings, and feed arrangement.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="A practical half-wave dipole total wire length in metres is approximately 143 divided by frequency in megahertz">L<sub>dipole</sub> ≈ 143 / f<sub>MHz</sub> m &nbsp; • &nbsp; L<sub>arm</sub> ≈ L<sub>dipole</sub> / 2</div>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Type</th><th>Typical construction</th><th>Useful characteristics</th><th>Trade-offs to plan for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Half-wave dipole</th><td>Two nearly equal conductive arms fed near the center; horizontal, sloped, or inverted-V installation.</td><td>Simple wire build; broadside pattern; useful baseline for an HF station.</td><td>Needs span and supports; height and angle change impedance and radiation pattern. A coax-fed version may need common-mode control.</td></tr>
+        <tr><th scope="row">Quarter-wave vertical</th><td>One vertical element with a conductive ground plane or radial system, fed at its base.</td><td>Small horizontal footprint and nominally omnidirectional azimuth pattern over a suitable ground system.</td><td>Radials, soil, mounting, and nearby structures matter; a vehicle body or a few radials are not a universal substitute for a designed system.</td></tr>
+        <tr><th scope="row">Loop</th><td>A closed conductor, commonly a full-wave loop at the design frequency; a small transmitting loop is a different, resonant high-Q design.</td><td>Can fit a different footprint than a straight dipole; some loops offer useful multi-band behavior with a suitable feed.</td><td>Feed impedance depends on shape and feed point. Small transmitting loops have narrow bandwidth and can develop hazardous RF voltages.</td></tr>
+        <tr><th scope="row">Yagi-Uda</th><td>A driven element with parasitic reflector(s) and director(s) on a boom.</td><td>Directivity and front-to-back response can improve in a chosen direction; useful when aiming is practical.</td><td>Element spacing/length, boom, matching, wind load, mast, and rotator all need coordinated design; the beam must be pointed.</td></tr>
+        <tr><th scope="row">End-fed wire</th><td>Wire fed at a high-impedance point through a suitable transformer or matching network, normally with a planned counterpoise/current-return path.</td><td>Can be convenient where a center support or balanced feed is awkward.</td><td>The feed line can become part of the antenna if common-mode current is uncontrolled; matching does not remove loss or establish efficiency.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure>
+    <img src="assets/media/yagi-commons.svg" alt="Yagi-Uda antenna showing reflector, driven element, and director elements">
+    <figcaption>Yagi-Uda element roles. Source: Krishnavedala, Wikimedia Commons, CC0 1.0; included locally and unmodified.</figcaption>
+  </figure>
+  <h3>Construction workflow</h3>
+  <ol>
+    <li>Choose the intended frequency range, polarization, pattern, available space, support method, and legal operating purpose before selecting a design.</li>
+    <li>Calculate a starting geometry, then check it with a suitable antenna model or validated design. Record material diameter, insulation, feed point, and installation height.</li>
+    <li>Use mechanically sound conductors, strain relief, weather-resistant joints, and supports rated for wind and ice. Keep all conductors and guy wires away from people, power lines, and access routes.</li>
+    <li>Install the feed system and any balun, choke, radials, or counterpoise specified by the design. Keep balanced feed line clear of conductive objects and use cable bend radius and connectors specified by their manufacturers.</li>
+    <li>Measure at a stated reference plane with suitable equipment, adjust in small documented steps, and re-check the complete installed system. A tuner or a low SWR reading alone does not demonstrate efficiency, safe RF exposure, or compliance.</li>
+  </ol>
+  <div class="card example">
+    <h3>Worked example: a starting dipole size</h3>
+    <p>For a design frequency of 7.1 MHz, the practical half-wave wire estimate is 143 / 7.1 ≈ 20.14 m total, or about 10.07 m per arm. Leave extra wire for an adjustable end fold or trim allowance; nearby objects, wire diameter, height, and slope change the final resonant point. The estimate is not a guarantee of impedance or operating authorization.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>For a temporary station with enough span, compare a center-fed dipole with a vertical system before building: the dipole needs supports and has a direction-dependent pattern, while the vertical needs an effective return-current system and can be more sensitive to local noise and ground conditions. Select based on the actual site, desired paths, and safety constraints rather than a universal “best antenna” claim.</p>
+  </div>
+  <h3>References and asset attribution</h3>
+  <ol class="references">
+    <li><a href="https://www.arrl.org/single-band-dipoles">ARRL, Single-Band Dipoles</a> — practical wire construction and the 468/f<sub>MHz</sub> feet starting-length estimate.</li>
+    <li><a href="https://www.arrl.org/files/file/Antenna%20Modeling%20for%20Beginners%20Supplemental%20Files/Antennas%20101%20-%202013%20-%20The%20Basics.pdf">ARRL, Antennas 101: The Basics</a> — antenna patterns, impedance, polarization, and first-order design.</li>
+    <li><a href="https://commons.wikimedia.org/wiki/File:Yagi-uda_antenna.svg">Krishnavedala, Yagi-Uda antenna.svg, Wikimedia Commons</a> — CC0 1.0 Universal; locally included as-is.</li>
+  </ol>
+</section>

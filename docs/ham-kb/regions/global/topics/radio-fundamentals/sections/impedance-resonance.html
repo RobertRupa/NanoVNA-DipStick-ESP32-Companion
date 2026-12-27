@@ -1,0 +1,22 @@
+<section id="impedance-resonance">
+  <h2>Impedance and resonance</h2>
+  <p>Impedance <em>Z</em> relates sinusoidal voltage and current and includes resistance and reactance. For a simple series model, <em>Z</em> = <em>R</em> + <em>jX</em>; resistance dissipates average power, while reactance stores and returns energy. In an ideal series LC circuit the inductor and capacitor reactances cancel at resonance, but resonance does not automatically mean a 50 Ω match or an efficient antenna.</p>
+  <figure>
+    <img src="assets/media/series-resonance.svg" alt="Illustrative current response peaking near the resonant frequency of a series RLC circuit">
+    <figcaption>A series resonator has maximum current near <em>f</em><sub>0</sub> for a fixed source voltage; resistance and losses set the peak width.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Series LC resonant frequency equals one divided by two pi times the square root of inductance times capacitance">f<sub>0</sub> = 1 / (2π √(LC))</div>
+  <div class="card example">
+    <h3>Worked example: an LC resonator</h3>
+    <p>With L = 2.2 μH and C = 100 pF, f<sub>0</sub> = 1 / (2π√(2.2 × 10<sup>−6</sup> × 100 × 10<sup>−12</sup>)) ≈ 10.7 MHz. Component tolerance, parasitic capacitance, coil losses, and nearby objects shift the measured result.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>A tuned input or band-pass network can select a desired frequency range and reduce out-of-band signals. Confirm its response with suitable test equipment; a resonant circuit is not a substitute for checking safe transmitter load, matching, or emissions.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://openstax.org/books/university-physics-volume-2/pages/15-5-resonance-in-an-ac-circuit">OpenStax, University Physics Volume 2, Section 15.5</a> — series RLC resonance and its response.</li>
+    <li><a href="https://www.arrl.org/files/file/ARRL%20Handbook%20Supplemental%20Files/2023%20Edition/Radio%20Supplement.pdf">ARRL, Radio Mathematics supplement</a> — reactance and radio circuit calculations.</li>
+  </ol>
+</section>

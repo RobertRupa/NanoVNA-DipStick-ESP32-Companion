@@ -1,0 +1,29 @@
+<section id="dipstick-companion" aria-labelledby="companion-fallback-title">
+  <h2 id="companion-fallback-title">ESP32 DipStick Companion — compact guide</h2>
+  <p>Companion runs on supported Seeed XIAO ESP32-C3/C5/C6/S3 boards and communicates with compatible NanoVNA-H4 firmware over UART. The H4 performs measurements; the ESP32 and STM32 are separately updated processors. Companion functions require the H4 DTAPI interface (integration tracked in <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/pull/443" target="_blank" rel="noopener noreferrer">upstream PR #443</a>).</p>
+  <h3>Connect hardware</h3>
+  <p>Cross ESP32 TX to H4 USART1 RX (PA10), ESP32 RX to H4 USART1 TX (PA9), and connect ground. UART defaults to 921600 bit/s; set the H4 and Companion to the same rate. Board D-pad GPIOs vary. BOOT0/NRST are optional and only enable H4 reset/firmware control; verify power and logic levels in the <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/github-wiki/H4-Connection-and-Wiring.md" target="_blank" rel="noopener noreferrer">wiring guide</a>.</p>
+  <figure><img src="/wiki/assets/media/companion-h4-wiring.svg" alt="Signal-level wiring: cross H4 USART1 TX/RX with XIAO UART RX/TX, common ground, optional BOOT0/NRST."><figcaption>Original signal-only drawing; it omits power wiring deliberately. Never apply 5 V to a GPIO.</figcaption></figure>
+  <h3>Wi-Fi, login, and security</h3>
+  <ol>
+    <li>Connect to WPA2 setup AP <code>NanoVNA-DipStick</code> (default password <code>dipstick</code>) and browse to <code>http://192.168.4.1/</code>.</li>
+    <li>The initial WebGUI login is <code>dipstick</code> / <code>dipstick</code>; change it in the first-login prompt. This is separate from the AP password.</li>
+    <li>To join a router, use <strong>Settings → Wi-Fi</strong> to scan/select an SSID and save its password. Use the displayed DHCP address or <code>dipstick.local</code> if mDNS works.</li>
+  </ol>
+  <p>The AP password is build-time <code>CONFIG_DIPSTICK_AP_PASSWORD</code>, not a WebGUI setting. WebGUI/OTA use local HTTP, and optional TCP serial is unencrypted; keep it on a trusted network, leave TCP disabled unless needed, and never expose it publicly.</p>
+  <h3>Updates, SD apps, and recovery</h3>
+  <ul>
+    <li>ESP32 OTA accepts a raw <code>.bin</code> built for the detected XIAO chip. A merged image, wrong target, bootloader or partition-table change requires USB recovery. Verify version and OTA partition after restart.</li>
+    <li>H4 firmware is separate; its supported <code>.bin</code>/<code>.dfu</code> update needs BOOT0/NRST controls. Do not confuse the two update paths.</li>
+    <li>H4 SD assets require DTAPI/1 and SD assets enabled. Apps require a valid <code>dipstick-app-v1</code> manifest; public apps show before login, private ones after. They run in a script-only iframe, do not receive the host token, and have read-only resources. DipDesk actions use a validated fixed-operation host bridge.</li>
+    <li>SD file transfer is limited to 8 MiB/file and 126 UTF-8 bytes/path; DELETE/MKDIR depend on H4 peer extensions. The ESP32 does not mount SD storage itself.</li>
+  </ul>
+  <h3>Troubleshooting</h3>
+  <ul>
+    <li>No UI: check XIAO power/reset, SSID, <code>http://192.168.4.1/</code>, or router address.</li>
+    <li>No H4 link: cross TX/RX, join grounds, verify USART1/Serial and matching baud.</li>
+    <li>No measurements/apps: check H4 DTAPI capabilities, SD card paths and build flags.</li>
+    <li>OTA failure: confirm chip target and raw app image; use USB if firmware or partition metadata is not running.</li>
+  </ul>
+  <aside class="safety"><strong>Power carefully:</strong> confirm board revision, polarity and voltage. C5 battery sensing is not charging-status telemetry; see the linked wiring guide before powering from H4.</aside>
+</section>

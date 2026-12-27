@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="title description">
+  <title id="title">Radio wave electric and magnetic fields</title>
+  <desc id="description">Electric and magnetic field components oscillate at right angles to each other and to the direction of travel.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#bdcbd2"/></marker>
+  </defs>
+  <rect width="760" height="300" rx="18" fill="#182630"/>
+  <path d="M80 160h600" stroke="#bdcbd2" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M115 160c28-94 56-94 84 0s56 94 84 0 56-94 84 0 56 94 84 0 56-94 84 0 56 94 84 0 56-94 84 0" fill="none" stroke="#72d7c5" stroke-width="6"/>
+  <path d="M115 160v-86m84 86v74m84-74v-86m84 86v74m84-74v-86m84 86v74m84-74v-86" fill="none" stroke="#f2bd61" stroke-width="4" stroke-dasharray="8 7"/>
+  <text x="615" y="137" fill="#bdcbd2" font-family="sans-serif" font-size="17">travel</text>
+  <text x="150" y="52" fill="#72d7c5" font-family="sans-serif" font-size="18" font-weight="700">E field</text>
+  <text x="425" y="268" fill="#f2bd61" font-family="sans-serif" font-size="18" font-weight="700">B field (schematic)</text>
+</svg>

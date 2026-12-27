@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img" aria-labelledby="title desc">
+  <title id="title">Original NanoVNA-F schematic identification drawing</title>
+  <desc id="desc">Original outline of the BH5HNU / Deepelec NanoVNA-F family with a large display and two SMA ports, clearly distinguished from SYSJOINT F V2 and V3 models.</desc>
+  <rect width="640" height="230" rx="18" fill="#edf3f7"/>
+  <rect x="165" y="19" width="310" height="185" rx="20" fill="#38424a" stroke="#18232a" stroke-width="5"/>
+  <rect x="193" y="37" width="254" height="119" rx="6" fill="#c4e0e3" stroke="#5d8388" stroke-width="3"/>
+  <path d="M205 132 256 105l36 17 45-56 34 37 58-43" fill="none" stroke="#1c667d" stroke-width="5"/>
+  <text x="320" y="178" fill="#fff" font-family="sans-serif" font-size="17" text-anchor="middle">BH5HNU / Deepelec · original F</text>
+  <circle cx="215" cy="206" r="9" fill="#c5cbd0" stroke="#18232a" stroke-width="3"/>
+  <circle cx="425" cy="206" r="9" fill="#c5cbd0" stroke="#18232a" stroke-width="3"/>
+  <text x="37" y="70" fill="#20313e" font-family="sans-serif" font-size="15">NOT F V2 / V3</text>
+  <text x="37" y="94" fill="#526472" font-family="sans-serif" font-size="13">distinct firmware</text>
+  <text x="37" y="112" fill="#526472" font-family="sans-serif" font-size="13">and RF design</text>
+</svg>

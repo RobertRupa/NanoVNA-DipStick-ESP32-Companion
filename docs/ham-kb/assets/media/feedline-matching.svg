@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="title description">
+  <title id="title">Feed line and matching network</title>
+  <desc id="description">A transceiver connects through a feed line to an antenna, with a matching network shown at the antenna feed point.</desc>
+  <rect width="760" height="300" rx="18" fill="#182630"/>
+  <g fill="none" stroke="#72d7c5" stroke-width="5">
+    <rect x="55" y="105" width="145" height="82" rx="10"/>
+    <path d="M200 146h204"/>
+    <rect x="404" y="105" width="112" height="82" rx="10"/>
+    <path d="M516 146h122m-8-44v88m16-74v60m16-46v32"/>
+    <path d="M444 105v-31m-24 0h48m-48 0 20-20m-20 20 20 20"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="127" y="151">transceiver</text>
+    <text x="310" y="131">feed line</text>
+    <text x="460" y="151">match</text>
+    <text x="662" y="151">antenna</text>
+  </g>
+  <text x="460" y="224" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">network location matters</text>
+  <text x="380" y="274" fill="#f2bd61" font-family="sans-serif" font-size="16" text-anchor="middle">Matching changes impedance seen at a reference plane; it does not erase feed-line loss.</text>
+</svg>

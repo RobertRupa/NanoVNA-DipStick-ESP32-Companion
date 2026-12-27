@@ -1,0 +1,10 @@
+{
+  "format": "dipstick-app-v1",
+  "name": "Electrical KB",
+  "version": "1.0.0",
+  "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-Electrical-KB",
+  "thumbnail": "thumbnail.svg",
+  "description": "An offline guide to circuits, components, semiconductors, measurements, and safe low-voltage projects.",
+  "requiresLogin": false,
+  "entry": "index.html"
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="title description">
+  <title id="title">A courteous on-air contact sequence</title>
+  <desc id="description">Listen, check the frequency and local plan, make a brief call, exchange information, close politely, and log the contact.</desc>
+  <rect width="760" height="330" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="3">
+    <rect x="35" y="58" width="190" height="67" rx="12"/><rect x="285" y="58" width="190" height="67" rx="12"/>
+    <rect x="535" y="58" width="190" height="67" rx="12"/><rect x="535" y="193" width="190" height="67" rx="12"/>
+    <rect x="285" y="193" width="190" height="67" rx="12"/><rect x="35" y="193" width="190" height="67" rx="12"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="130" y="98">1. Listen</text><text x="380" y="98">2. Check local plan</text><text x="630" y="98">3. Brief call</text>
+    <text x="630" y="233">4. Exchange clearly</text><text x="380" y="233">5. Close politely</text><text x="130" y="233">6. Log details</text>
+  </g>
+  <g fill="none" stroke="#f2bd61" stroke-width="4" marker-end="url(#arrow)">
+    <path d="M225 91h55M475 91h55M630 125v55M535 226h-55M285 226h-55"/>
+  </g>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#f2bd61"/></marker></defs>
+  <text x="380" y="300" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Use the applicable rules and locally published operating guidance.</text>
+</svg>

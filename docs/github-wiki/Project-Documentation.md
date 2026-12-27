@@ -21,6 +21,7 @@ The project documentation is split into focused pages. Start with the overview, 
   - [Release builds](Build-and-Release#release-builds)
   - [Build and publish a release manually](Build-and-Release#build-and-publish-a-release-manually)
   - [Configure and build](Build-and-Release#configure-and-build)
+  - [Docker build and test environment](Build-and-Release#docker-build-and-test-environment)
   - [Add a new ESP32 board target](Build-and-Release#add-a-new-esp32-board-target)
   - [ESP-IDF build diagnostics](Build-and-Release#esp-idf-611-build-diagnostics)
 
@@ -45,11 +46,14 @@ The project documentation is split into focused pages. Start with the overview, 
 
 - [WebGUI and REST API](WebGUI-and-REST-API)
   - [Login and session](WebGUI-and-REST-API#login-and-session)
+  - [SD card web applications](WebGUI-and-REST-API#sd-card-web-applications)
   - [Settings and board information](WebGUI-and-REST-API#settings)
   - [Router Wi-Fi setup](WebGUI-and-REST-API#router-wi-fi-setup)
   - [Security considerations](WebGUI-and-REST-API#security-considerations)
   - [REST API reference and endpoints](WebGUI-and-REST-API#rest-api-reference)
     - [SD card file API](WebGUI-and-REST-API#sd-card-file-api)
+    - [SD card web application API](WebGUI-and-REST-API#sd-card-web-application-api)
+    - [Local WebGUI test adapter](WebGUI-and-REST-API#local-webgui-test-adapter)
   - [API request examples](WebGUI-and-REST-API#request-examples)
     - [SD card file examples](WebGUI-and-REST-API#sd-card-file-examples)
 

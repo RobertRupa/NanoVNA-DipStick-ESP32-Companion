@@ -1,0 +1,44 @@
+<section id="repeater-operation">
+  <h2>Amateur-radio repeaters: architecture and operation</h2>
+  <p>A repeater receives a signal on an assigned input channel and retransmits it on a separate output channel, often from a high site to extend coverage. The exact band, channel pair, access requirements, identification rules, power limits, and coordination process are jurisdiction-specific. <strong>Jurisdiction:</strong> general system concepts; the cited FCC rule is a United States example. <strong>Last reviewed:</strong> 2026-12-27. Check the official authority and local frequency coordinator before transmitting or planning a system.</p>
+  <figure>
+    <img src="assets/media/repeater-blocks.svg" alt="Conceptual repeater signal path from a user station to receiver, controller, transmitter, duplexer, and shared antenna">
+    <figcaption>A repeater is a coordinated radio system, not just two radios connected together. The drawing omits detailed RF, control, and site engineering.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="A user station receives on the repeater output frequency and, when authorized, transmits on its coordinated input frequency; the repeater frequency separation is the absolute difference between output and input frequencies">f<sub>user,RX</sub> = f<sub>repeater,out</sub> &nbsp; • &nbsp; f<sub>user,TX</sub> = f<sub>repeater,in</sub> &nbsp; • &nbsp; Δf = |f<sub>out</sub> − f<sub>in</sub>|</div>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>System part</th><th>Purpose</th><th>Planning concern</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Receiver and input</th><td>Listens for a user signal on the repeater’s assigned input and may check a documented access tone/code.</td><td>Use the exact coordinator/operator-published pair and access settings; arbitrary signals can cause interference.</td></tr>
+        <tr><th scope="row">Controller and identification</th><td>Manages keying, time limits, station identification, timeout and fault behavior, and any authorized network links.</td><td>Control and identification requirements vary by regulator; fail-safe behavior must prevent stuck transmission.</td></tr>
+        <tr><th scope="row">Transmitter and output</th><td>Rebroadcasts the received audio/data on the paired output frequency.</td><td>Clean emissions, power, duty cycle, thermal limits, and authorization must be engineered for the licensed service.</td></tr>
+        <tr><th scope="row">Duplexer, antenna, and site</th><td>Frequency-selective filters can allow a shared antenna to support simultaneous transmit and receive; a site may instead use separate antennas and filtering.</td><td>Isolation, feed-line loss, lightning protection, exposure, structural loading, access, and maintenance need qualified site planning.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>How to use an authorized repeater</h3>
+  <ol>
+    <li>Consult the current local repeater listing and its owner’s instructions. Confirm that your licence, radio, location, and intended use are authorized.</li>
+    <li>Program the published repeater output as your receive frequency and the assigned repeater input as your transmit frequency. Use only the documented offset/split and access tone/code.</li>
+    <li>Listen first, wait for a clear channel and any required courtesy signal, then make a brief identification/call consistent with local operating procedure.</li>
+    <li>Leave pauses for other users, observe the repeater’s timeout and link instructions, and stop if it behaves unexpectedly or appears to be in use for an emergency.</li>
+  </ol>
+  <p>CTCSS/DCS or another access tone is a receiver squelch/access convention, not encryption and not a licence. A tone listed for a system does not authorize an unlicensed user to transmit through it.</p>
+  <h3>Responsible system design (high-level)</h3>
+  <p>A lawful amateur repeater project normally needs an authorized operator/group, a coordinated pair in an amateur allocation, site permission, a receiver/transmitter pair, controller/identification functions, adequate RF isolation and filtering, and a suitable antenna/feed system. Before any on-air commissioning, qualified people must review emissions, duplexer performance, control failure modes, power/thermal limits, lightning/grounding, RF exposure, structural safety, and backup power. Bench checks should use properly rated loads and measurement equipment in a controlled setup. This article intentionally gives no build-level transmitter circuit, duplexer tuning procedure, or frequency pair; it does not apply to broadcast, aeronautical, or PMR services.</p>
+  <div class="card example">
+    <h3>Worked example: interpreting a listing</h3>
+    <p>A listing gives an authorized repeater output <em>f</em><sub>out</sub>, input <em>f</em><sub>in</sub>, and optional access tone. A properly configured user radio receives on <em>f</em><sub>out</sub> and—only when its operator is authorized—transmits on the listed <em>f</em><sub>in</sub>. The difference Δ<em>f</em> is the coordinated separation, not a value to guess from a generic “standard offset.”</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>A local amateur club may use an authorized hilltop repeater to connect handheld operators across a valley. Operators check the published pair and access settings, listen before calling, identify as required, keep transmissions concise, and report technical problems to the system owner rather than experimenting on-air.</p>
+  </div>
+  <h3>Official and technical references</h3>
+  <ol class="references">
+    <li><a href="https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97/section-97.205">United States eCFR, 47 CFR §97.205, Repeater Station</a> — US amateur-radio repeater station rules; other jurisdictions have their own regulations.</li>
+    <li><a href="https://www.iaru-r1.org/wp-content/uploads/2021/03/VHF_Handbook_V9.00.pdf">IARU Region 1 VHF Handbook, Version 9.00</a> — regional VHF/UHF band-planning context; consult the current local coordinator for operational assignments.</li>
+    <li><a href="https://www.iaru-r1.org/on-the-air/eop">IARU Region 1, Ethics and Operating Procedures for the Radio Amateur</a> — responsible operating practice and clear channel use.</li>
+  </ol>
+</section>

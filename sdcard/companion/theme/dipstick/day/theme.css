@@ -1,0 +1,18 @@
+:root {
+  --bg: #FFFFFF;
+  --panel: #F6EEE6;
+  --text: #181818;
+  --strong: #000000;
+  --muted: #5A5D5A;
+  --para: #292829;
+  --border: #8B898B;
+  --rule: #D5D2C5;
+  --accent: #1044BD;
+  --accent-text: #1044BD;
+  --on-accent: #FFFFFF;
+  --good: #087939;
+  --warn: #BD5000;
+  --trace-color: #1044BD;
+  --band-fill: #E6EAFF;
+  --two-line: #4A996A;
+}

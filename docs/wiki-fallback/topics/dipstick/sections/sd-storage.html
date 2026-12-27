@@ -1,0 +1,10 @@
+<section id="dipstick-sd-storage" aria-labelledby="dipstick-sd-title">
+  <h2 id="dipstick-sd-title">SD card use and limits</h2>
+  <ul>
+    <li>Hugen H firmware documents FAT12/16/32 with 8.3 names; H4 firmware supports exFAT/long names on supported versions. Do not format using another model's rules.</li>
+    <li>H4 DipStick can back up/restore calibration to SD on supported hardware 4.3+. The Lite <code>-smith</code> build omits SD; F V3 wiring and H4 PLUS SD behavior are not confirmed.</li>
+    <li>Companion apps/themes/fonts live on the H4 card and need compatible H4 firmware built with <code>DTAPI=1 SD_ASSETS=1</code>; ESP32 does not mount its own card.</li>
+    <li>WebGUI file transfers are limited to 8 MiB per file and 126 UTF-8 bytes per path. Deletion requires DTAPI DELETE; the panel does not format cards or create folders. UART operations share the analyzer link.</li>
+  </ul>
+  <p>Back up measurement data and stock firmware separately. Do not remove the card during writes or calibration backup. Use the <a href="#dipstick-companion">Companion setup guide</a> to install complete app folders.</p>
+</section>

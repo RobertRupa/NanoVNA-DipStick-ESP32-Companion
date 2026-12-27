@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative N-channel MOSFET output characteristics</title>
+  <desc id="desc">Drain current rises with drain-source voltage and then flattens for successively higher gate voltages. Curves are illustrative, not device specifications.</desc>
+  <rect width="720" height="380" rx="18" fill="#182635"/>
+  <g stroke="#3a5268" stroke-width="1">
+    <path d="M100 60H650M100 108H650M100 156H650M100 204H650M100 252H650M210 60V300M320 60V300M430 60V300M540 60V300"/>
+  </g>
+  <g fill="none" stroke="#edf4fa" stroke-width="3" stroke-linecap="round">
+    <path d="M100 300H660m-10-8 10 8-10 8M100 310V45m-8 10 8-10 8 10"/>
+  </g>
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M101 300C137 289 170 277 220 273S425 271 650 269" stroke="#9dc8ff"/>
+    <path d="M101 300C130 263 170 234 220 225S425 220 650 217" stroke="#73d5c1"/>
+    <path d="M101 300C125 226 170 184 220 177S425 171 650 167" stroke="#ffcc80"/>
+  </g>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="16">
+    <text x="43" y="307">0</text><text x="37" y="259">0.2</text><text x="37" y="211">0.4</text><text x="37" y="163">0.6</text><text x="37" y="115">0.8</text><text x="37" y="67">1.0</text>
+    <text x="204" y="330">1</text><text x="314" y="330">2</text><text x="424" y="330">3</text><text x="534" y="330">4</text><text x="644" y="330">5</text>
+    <text x="321" y="360">Drain-source voltage, V<tspan baseline-shift="sub" font-size="12">DS</tspan> (V)</text>
+    <text x="23" y="42">Drain current, I<tspan baseline-shift="sub" font-size="12">D</tspan> (A)</text>
+    <text x="493" y="80" fill="#9dc8ff">V<tspan baseline-shift="sub" font-size="12">GS</tspan> = 2.5 V</text>
+    <text x="493" y="130" fill="#73d5c1">V<tspan baseline-shift="sub" font-size="12">GS</tspan> = 3.3 V</text>
+    <text x="493" y="180" fill="#ffcc80">V<tspan baseline-shift="sub" font-size="12">GS</tspan> = 4.5 V</text>
+  </g>
+</svg>

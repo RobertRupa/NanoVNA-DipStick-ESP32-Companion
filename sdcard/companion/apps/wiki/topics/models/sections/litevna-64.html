@@ -1,0 +1,24 @@
+<section id="litevna-64" aria-labelledby="litevna-64-title">
+  <h2 id="litevna-64-title">LiteVNA 64 — 50 kHz to 6.3 GHz</h2>
+  <p><strong>Status:</strong> a DipStick 2.0 release has passed owner-run tests on three units; the project maintainers report that they do not own a LiteVNA 64. DipStick 2.1 test 3 is a newer test build that replaces test 2, not a general stable-support claim.</p>
+  <figure>
+    <img src="assets/media/model-litevna-64.svg" alt="Original schematic outline of a LiteVNA 64 showing its 3.95-inch display, two SMA ports and microSD slot; not a product photograph.">
+    <figcaption>Original identification illustration, not to scale. The displayed controls and port arrangement are schematic, not copied from a vendor photograph.</figcaption>
+  </figure>
+
+  <h3>Hardware and published specifications</h3>
+  <p>LiteVNA 64 is the 3.95-inch (480 × 320), SMA-connected member of the LiteVNA range; do not confuse it with the 2.8-inch LiteVNA 62. The user guide specifies 50 kHz–6.3 GHz, 21–1001 on-device sweep points, a 3.7 V 2000 mAh battery and calibrated system dynamic range above 70 dB below 3 GHz and above 50 dB at or above 3 GHz. The same guide warns that battery performance decreases below 0 °C. These are guide conditions, not universal accuracy guarantees.</p>
+  <p>Its internal RF architecture and bootloader are not the NanoVNA-H4. The upstream DipStick release notes mention hardware labels 64-0.3.1 and 64-0.3.3; test results on those units do not prove compatibility with every board or clone.</p>
+
+  <h3>Measurement and firmware workflow</h3>
+  <ol>
+    <li>Read the rear hardware label and current stock version. Before testing a custom build, keep the LiteVNA64 stock firmware and read the upstream instructions for restoring it with the device's own bootloader.</li>
+    <li>Use the LiteVNA manual's stated port limits: do not apply more than +10 dBm RF power or 10 V DC to either measurement port.</li>
+    <li>Set the sweep and calibrate with the correct SMA OPEN/SHORT/LOAD standards at the DUT reference plane. For S21, include the required THRU step and verify the result with a known path.</li>
+    <li>Use only the LiteVNA64-specific image and updater. After a stock/custom transition, repeat calibration and confirm normal startup before trusting measurements.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Do not confuse the released and test builds.</strong> DipStick 2.0 has owner-run reports; the later 2.1 test 3 contains fixes but remains a test build and still asks for more hardware testing. Preserve the stock recovery package first.</aside>
+
+  <h3>Sources</h3>
+  <p>Specifications and port safety limits: <a href="https://www.rotorama.cz/assets/docs/03b970eb86f06105c143e8c948ab0eac/55709-1/manual-litevna64-en.pdf" target="_blank" rel="noopener noreferrer">LiteVNA 64 User Manual</a>. DipStick compatibility, unit-level reports and test-build status checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases/tag/litevna64-2.0" target="_blank" rel="noopener noreferrer">LiteVNA 64 release 2.0</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases" target="_blank" rel="noopener noreferrer">project releases, including 2.1 test 3</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">README</a>.</p>
+</section>

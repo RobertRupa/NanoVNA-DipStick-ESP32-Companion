@@ -1,0 +1,13 @@
+<section id="pomiar" aria-labelledby="measure-fallback-title">
+  <h2 id="measure-fallback-title">Measure an antenna with the NanoVNA-H4</h2>
+  <aside class="safety"><strong>Disconnect transmitters and DC sources.</strong> Never connect an energized antenna or transmitter output to a VNA port; observe the exact model's input limit.</aside>
+  <ol>
+    <li>Keep the cable/adapters that will be used in the final measurement.</li>
+    <li>Set the sweep around the band of interest, with enough points to resolve the feature.</li>
+    <li>At the cable end/DUT plane, calibrate PORT 1 with OPEN, SHORT and LOAD; do not move the cable afterward.</li>
+    <li>Verify correction with standards or a known 50 Ω load, then connect the antenna.</li>
+    <li>Compare S11/SWR and Smith chart, record resonance, bandwidth, location and setup. Low SWR alone does not establish efficiency.</li>
+  </ol>
+  <figure><img src="/wiki/assets/media/measurement-plane.svg" alt="Original diagram of cable, NanoVNA-H4 PORT 1, and calibration plane at the antenna connector."><figcaption>Original diagram: standards and DUT connect at the same reference plane.</figcaption></figure>
+  <p>S21 transmission requires THRU calibration and supported firmware. See <a href="#dipstick-calibration">calibration workflow</a> and the <a href="#zrodla">NanoVNA guide</a>.</p>
+</section>

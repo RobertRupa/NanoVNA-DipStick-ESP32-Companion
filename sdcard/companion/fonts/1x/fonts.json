@@ -1,0 +1,52 @@
+{
+  "format": "dipstick-companion-font-set-v1",
+  "displayScale": 1.0,
+  "source": "vna_modules/dt_fonts.c",
+  "fonts": [
+    {
+      "name": "dt_font_huge",
+      "metadata": "dt_font_huge.json",
+      "atlas": "dt_font_huge.png"
+    },
+    {
+      "name": "dt_font_title",
+      "metadata": "dt_font_title.json",
+      "atlas": "dt_font_title.png"
+    },
+    {
+      "name": "dt_font_big",
+      "metadata": "dt_font_big.json",
+      "atlas": "dt_font_big.png"
+    },
+    {
+      "name": "dt_font_body",
+      "metadata": "dt_font_body.json",
+      "atlas": "dt_font_body.png"
+    },
+    {
+      "name": "dt_font_bodyb",
+      "metadata": "dt_font_bodyb.json",
+      "atlas": "dt_font_bodyb.png"
+    },
+    {
+      "name": "dt_font_small",
+      "metadata": "dt_font_small.json",
+      "atlas": "dt_font_small.png"
+    },
+    {
+      "name": "dt_font_smallb",
+      "metadata": "dt_font_smallb.json",
+      "atlas": "dt_font_smallb.png"
+    },
+    {
+      "name": "dt_font_star16",
+      "metadata": "dt_font_star16.json",
+      "atlas": "dt_font_star16.png"
+    },
+    {
+      "name": "dt_font_star24",
+      "metadata": "dt_font_star24.json",
+      "atlas": "dt_font_star24.png"
+    }
+  ]
+}

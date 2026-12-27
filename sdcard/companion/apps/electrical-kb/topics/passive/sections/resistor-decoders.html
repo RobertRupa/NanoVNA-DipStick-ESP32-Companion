@@ -1,0 +1,36 @@
+<section aria-labelledby="resistor-decoders-title">
+  <h2 id="resistor-decoders-title">Resistor color and SMD code decoders</h2>
+  <p>These local tools decode common through-hole color bands and numeric surface-mount markings. Results are nominal values: resistor tolerance, measurement accuracy, and the manufacturer's marking convention still matter.</p>
+  <div class="tool-grid">
+    <form class="card tool-panel" data-color-code-form>
+      <h3>Color-band resistor</h3>
+      <p class="muted">Select the bands in order from the first significant digit to the separated tolerance band.</p>
+      <label for="bandCount">Band count</label>
+      <select id="bandCount" name="bandCount">
+        <option value="4" selected>4 bands</option>
+        <option value="5">5 bands</option>
+      </select>
+      <div class="band-fields" data-band-fields></div>
+      <button type="submit">Decode color bands</button>
+      <p class="tool-result" data-color-result role="status" aria-live="polite">Choose the bands, then decode.</p>
+      <p class="muted">The 4-band format uses two digits, a multiplier, and tolerance; 5 bands use three digits, a multiplier, and tolerance.</p>
+    </form>
+    <form class="card tool-panel" data-smd-code-form>
+      <h3>SMD resistor marking</h3>
+      <label for="smdCode">3- or 4-character code</label>
+      <input id="smdCode" name="smdCode" type="text" inputmode="text" minlength="3" maxlength="4" autocomplete="off" placeholder="472 or 1001" aria-describedby="smdCodeHelp" required>
+      <p id="smdCodeHelp" class="muted">Numeric codes use two or three significant digits and a decimal multiplier. R can mark a decimal point, as in 4R7.</p>
+      <button type="submit">Decode SMD code</button>
+      <p class="tool-result" data-smd-result role="status" aria-live="polite">Enter a code, then decode.</p>
+    </form>
+  </div>
+  <article class="card">
+    <h3>Worked code examples and limits</h3>
+    <ul>
+      <li>Brown–black–red–gold: 10 × 10² Ω = 1 kΩ ±5%.</li>
+      <li>472: 47 × 10² Ω = 4.7 kΩ; 1001: 100 × 10¹ Ω = 1 kΩ.</li>
+      <li>4R7 means 4.7 Ω. A three-digit 000 code is a zero-ohm link.</li>
+    </ul>
+    <p>The SMD tool covers the common numeric 3- and 4-digit system and R-marked decimal values. It does not decode EIA-96, proprietary manufacturer codes, or unmarked parts. Verify uncertain markings against the component documentation or by measurement.</p>
+  </article>
+</section>

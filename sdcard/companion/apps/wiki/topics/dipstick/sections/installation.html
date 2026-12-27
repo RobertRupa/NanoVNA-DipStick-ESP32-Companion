@@ -1,0 +1,48 @@
+<section id="dipstick-installation" aria-labelledby="dipstick-installation-title">
+  <h2 id="dipstick-installation-title">Choose, install, update and restore DipStick</h2>
+  <p>DipStick replaces analyzer firmware; it is not the ESP32 Companion app. Firmware images, update methods, saved-calibration behavior and recovery files differ by hardware. Start with the <a href="#nanovna-dipstick">model/status index</a> and individual model cards, then follow the exact upstream release notes for your board. Never select a file by screen size or connector appearance alone.</p>
+
+  <h3>Before installing any model</h3>
+  <ol>
+    <li>Read the analyzer label and stock firmware's <strong>About/Version/Hardware</strong> screen. Record the model, board revision, LCD ID and (where relevant) bootloader and clock/synthesizer variant.</li>
+    <li>Open the official <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases" target="_blank" rel="noopener noreferrer">DipStick Releases</a> page and the linked model-specific README. Confirm the exact filename, status (release or test), installation procedure, required tools and restore files. A “latest” label can refer to a different model's release.</li>
+    <li>Download and retain the exact stock firmware and all vendor-provided recovery files before changing firmware. On units whose stock version is no longer publicly available, ask the seller for the matching file first.</li>
+    <li>Charge the analyzer, use a known data-capable USB cable and a stable computer connection. Do not disconnect power/USB during a write. Do not change STM32 option bytes or choose <em>Full chip erase</em> unless the exact project instructions explicitly require it.</li>
+    <li>Use model-specific recovery steps below and maintain a copy of the pre-install calibration and settings where the model supports backup.</li>
+  </ol>
+
+  <h3>Install or update by model</h3>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Analyzer</th><th>Method and key restrictions</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#nanovna-h4">NanoVNA-H4</a></td><td>Use the exact H4 package. Current DT-2.x releases are multi-part and must be installed as the supplied <code>.dfu</code> or <code>.hex</code>; the Windows kit installs the DFU and makes a backup. A raw combined <code>.bin</code> cannot preserve the factory calibration area. With <code>dfu-util</code>, follow the release's command and package; the documented DFU mode is built into the STM32. Do not use the H image.</td></tr>
+        <tr><td><a href="#nanovna-h">2.8-inch NanoVNA-H</a></td><td>Use the separate DipStick Lite <code>.bin</code> and the H's DFU process. The optional <code>-smith</code> build includes the Smith chart but omits SD support; choose one package, not both. Follow the Lite installer note if a Windows write stops part-way—its recovery message differs from the H4 procedure.</td></tr>
+        <tr><td><a href="#nanovna-f-v2-revc">NanoVNA-F V2 Rev.C / C3</a></td><td>Read the stock About screen's Hardware line and LCD ID; use the Rev.C-specific build only. Rename the selected F V2 image to <code>update.bin</code>, enter SYSJOINT's update drive as documented for the unit, copy the file, safely eject, then power-cycle. Keep the exact stock <code>update.bin</code> for the same route back.</td></tr>
+        <tr><td><a href="#nanovna-f-v2-revd">NanoVNA-F V2 Rev.D</a></td><td>Use the Rev.D-specific <code>.bin</code> through SYSJOINT's update drive. Rev.D and Rev.C files are not interchangeable. Record the LCD ID; some panels have only limited real-unit reports.</td></tr>
+        <tr><td><a href="#nanovna-f-v3">NanoVNA-F V3</a></td><td>V0.3 test 1 is experimental. Use only its V3 README/release procedure and preserve SYSJOINT's own <code>update.bin</code>; the test port is 50 kHz–3 GHz, PORT 1 only, and the first HF ALL calibration has an unresolved report. Do not use F V2 or original F packages.</td></tr>
+        <tr><td><a href="#nanovna-f-original">Original NanoVNA-F</a></td><td>Experimental and distinct from F V2/V3. Use only its named test package and restore with the matching stock <code>update.bin</code> / <code>update.all</code> files as the upstream instructions require.</td></tr>
+        <tr><td><a href="#deepvna-101">DeepVNA 101 HW3.2</a></td><td>V0.5 test 6 is the newest listed HW3.2 test release, not a general stable build. Follow its recovery instructions and preserve the complete Deepelec package (including auxiliary files); restoring only one file may not restore the stock unit.</td></tr>
+        <tr><td><a href="#saa-2n">SAA-2N / V2_2</a></td><td>Use ukbodypilot's V2_2-specific port and instructions only. The V2_2 updater and hardware are not H/H4 firmware.</td></tr>
+        <tr><td><a href="#litevna-64">LiteVNA 64</a></td><td>DipStick 2.0 is the release; 2.1 test 3 is a test build. The update uses Zeenko's own bootloader and <code>lv_flash.py</code>. Read the release's stock-recovery warning first, especially for 64-0.3.1 hardware.</td></tr>
+        <tr><td><a href="#nanovna-h4-plus">NanoVNA-H4 PLUS</a> / <a href="#gecko-f072">Gecko F072C8</a></td><td>Experimental or partial owner tests only. Do not install unless the exact device and build are explicitly identified by upstream instructions; do not treat them as normal H4/H support.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Restoring stock firmware and recovering an interrupted update</h3>
+  <ul>
+    <li><strong>H4 and H:</strong> their STM32 DFU bootloader is built into the chip. If an install fails, re-enter the model's DFU mode and retry with the correct file; use the exact saved backup or model-specific upstream recovery. Do not use a raw package that overwrites calibration or alter option bytes.</li>
+    <li><strong>F V2, V3, original F and DeepVNA:</strong> use the device's own update-drive method with the matching vendor file(s). Restore the same way DipStick was installed; keep the exact version that shipped with the unit.</li>
+    <li><strong>LiteVNA 64:</strong> use the Zeenko bootloader and the exact recovery image through <code>lv_flash.py</code>. Some hardware 64-0.3.1 units may not start with the newest stock package; heed the upstream tested-version warning.</li>
+    <li><strong>SAA-2N and experimental devices:</strong> do not improvise a recovery based on another model. Use the vendor/port instructions for that exact board and ask its seller or upstream maintainer if the recovery path is unclear.</li>
+  </ul>
+  <aside class="safety" role="note"><strong>Stop if identity or recovery is uncertain.</strong> A partially installed analyzer is usually recoverable only if its bootloader and correct stock image are available. Do not proceed with an experimental port if you cannot restore the original firmware.</aside>
+
+  <h3>Authoritative install and recovery references</h3>
+  <ul class="references">
+    <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">Project README and model status table</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ: compatibility, backup and recovery</a>, and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases" target="_blank" rel="noopener noreferrer">release packages and per-release notes</a>.</li>
+    <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/INSTALL-Lite.md" target="_blank" rel="noopener noreferrer">Step-by-step NanoVNA-H / DipStick Lite installation</a>.</li>
+    <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/NANOVNA_F_V2" target="_blank" rel="noopener noreferrer">F V2, F V3 and DeepVNA model-specific port notes</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/NANOVNA_F" target="_blank" rel="noopener noreferrer">original F notes</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/NANOVNA_V2" target="_blank" rel="noopener noreferrer">V2_2 / SAA-2N port</a>, and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/LiteVNA64" target="_blank" rel="noopener noreferrer">LiteVNA 64 release source</a>.</li>
+  </ul>
+</section>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="title description">
+  <title id="title">Simplified amateur-radio station signal path</title>
+  <desc id="description">A microphone or key feeds the transmitter chain, then a switching and feed system leads to an antenna; received signals travel in reverse to headphones or a speaker.</desc>
+  <rect width="760" height="320" rx="18" fill="#182630"/>
+  <g fill="none" stroke="#72d7c5" stroke-width="4">
+    <rect x="35" y="70" width="130" height="62" rx="9"/><rect x="225" y="70" width="150" height="62" rx="9"/>
+    <rect x="435" y="70" width="120" height="62" rx="9"/><rect x="620" y="70" width="105" height="62" rx="9"/>
+    <path d="M165 101h60m150 0h60m120 0h65"/>
+    <path d="M705 198H165m0 0h-40m20-20v40" stroke="#f2bd61" stroke-dasharray="8 7"/>
+    <path d="M165 186v24m-12-12h24"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="100" y="107">mic / key</text><text x="300" y="107">transceiver</text>
+    <text x="495" y="107">switch / line</text><text x="672" y="107">antenna</text>
+    <text x="105" y="245">speaker / headphones</text>
+  </g>
+  <text x="380" y="286" fill="#bdcbd2" font-family="sans-serif" font-size="16" text-anchor="middle">Transmit path → • ← receive path; exact blocks depend on the radio and station.</text>
+</svg>

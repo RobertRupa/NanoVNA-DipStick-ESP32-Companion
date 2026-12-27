@@ -1,0 +1,41 @@
+<section id="communication-protocols">
+  <h2>Communication protocols and decoding</h2>
+  <p>A radio mode describes the physical signal; a protocol describes how messages, addresses, timing, and error checks are organized. Voice, Morse, packet, and other digital modes therefore use different decoders even when a receiver covers the same RF band. Many amateur and broadcast systems are intentionally not encrypted, so treat received content as potentially public and follow local monitoring, recording, privacy, and retransmission laws.</p>
+  <figure>
+    <img src="assets/media/protocol-layers.svg" alt="Message, protocol frame, modem, and radio channel followed by demodulation, frame checks, and decoding">
+    <figcaption>A decoder must match both the physical modulation and protocol framing; one successful layer does not guarantee a valid message.</figcaption>
+  </figure>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Family</th><th>What the receiver must recover</th><th>Typical learning/decoding path</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">AM/FM voice</th><td>Carrier modulation, audio filtering, and intelligible speech.</td><td>Select the correct receive mode and bandwidth; use a speaker/headset and consult current service rules.</td></tr>
+        <tr><th scope="row">CW / Morse</th><td>Timed on/off carrier marks grouped into letters and words.</td><td>Listen or use a Morse decoder; distinguish signal timing from the character alphabet and operating procedure.</td></tr>
+        <tr><th scope="row">AX.25 packet / APRS</th><td>Audio-frequency-shift modem symbols, frame flags, addresses, control/PID fields, information, and frame check sequence.</td><td>A compatible modem/TNC or receive decoder demodulates frames, validates the FCS, then interprets the application payload. APRS commonly uses AX.25 UI frames.</td></tr>
+        <tr><th scope="row">Other digital modes</th><td>Mode-specific symbol timing, modulation, framing, and sometimes forward-error-correction/interleaving.</td><td>Use the exact mode, audio levels, sample rate, and software documentation; CRC/FCS detects many corrupted frames but does not itself correct them.</td></tr>
+        <tr><th scope="row">Spoken operating codes</th><td>Standard phonetic spelling, procedural signals, and concise abbreviations such as Q-codes.</td><td>Learn the published definitions and context; these conventions improve clarity but are not encryption.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Decoder workflow</h3>
+  <ol>
+    <li>Identify the service and confirm that receiving or recording it is lawful where you are.</li>
+    <li>Set the receiver’s mode, filter, and audio/data interface to match the signal; avoid overdriving the audio input.</li>
+    <li>Decode a local recording or permitted signal with compatible software, then inspect frame/checksum status before trusting payload text.</li>
+    <li>Keep message privacy and callsign/identification obligations in mind; do not retransmit decoded content unless allowed.</li>
+  </ol>
+  <div class="card example">
+    <h3>Worked example: reading a packet frame</h3>
+    <p>A packet decoder first finds a valid frame boundary, then interprets source/destination addresses and control information, checks the frame check sequence, and only then presents the information field to an application such as APRS. A failed FCS means the received bits are not trustworthy; it is not proof that the original sender’s payload was malformed.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>When an APRS receive decoder shows no position, determine whether the problem is RF reception, audio-level/modem decoding, frame validation, or application parsing before changing radio settings. Use a receive-only setup and compare with known permitted test data.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.ax25.net/AX25.2.2-Jul%2098-2.pdf">TAPR/ARRL, AX.25 Link Access Protocol for Amateur Packet Radio, Version 2.2</a> — packet link-layer framing and error-checking procedures.</li>
+    <li><a href="https://www.aprs.org/doc/APRS101.PDF">APRS Protocol Reference, APRS 1.0.1</a> — APRS message and packet conventions; consult maintained regional documentation for current practice.</li>
+    <li><a href="https://www.iaru-r1.org/on-the-air/eop">IARU Region 1, Ethics and Operating Procedures for the Radio Amateur</a> — responsible operating practice and clear communication.</li>
+  </ol>
+</section>

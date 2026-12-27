@@ -1,0 +1,22 @@
+<section id="antenna-basics">
+  <h2>Antenna fundamentals</h2>
+  <p>An antenna converts guided RF energy into radiated fields and converts arriving fields back into electrical signals. Useful properties include resonance, feed-point impedance, polarization, radiation pattern, gain, bandwidth, and efficiency. These are related but not interchangeable: a low standing-wave ratio does not prove that an antenna radiates efficiently, and gain describes direction-dependent performance relative to a stated reference.</p>
+  <figure>
+    <img src="assets/media/antenna-types.svg" alt="Schematic horizontal dipole, vertical antenna with ground system, and directional Yagi">
+    <figcaption>Common forms shown schematically. Element geometry, height, ground, feed, and nearby objects change the installed pattern.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="A practical half-wave wire dipole starting length in meters is approximately 143 divided by frequency in megahertz">L<sub>dipole</sub> ≈ 143 / f<sub>MHz</sub> metres</div>
+  <div class="card example">
+    <h3>Worked example: a 7.1 MHz wire dipole</h3>
+    <p>The estimate gives a total length of 143 / 7.1 ≈ 20.1 m, or about 10.1 m per side before trimming. This is only a starting estimate: wire diameter, height, slope, insulation, nearby conductors, and the feed point affect resonance and impedance. Raise and tune an antenna safely, making small adjustments and measuring after each change.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>For a portable station, compare a horizontal dipole and a vertical system against the intended communication direction, polarization, supports, and available space. Plan the installation so people cannot contact energized conductors and so the antenna is not operated in a public area without appropriate controls.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.arrl.org/files/file/Antenna%20Modeling%20for%20Beginners%20Supplemental%20Files/Antennas%20101%20-%202013%20-%20The%20Basics.pdf">ARRL, Antennas 101: The Basics</a> — dipoles, patterns, impedance, and first-order dimensions.</li>
+    <li><a href="https://www.arrl.org/antenna-book">ARRL, Antenna Book for Radio Communications</a> — broader antenna design and installation reference.</li>
+  </ol>
+</section>

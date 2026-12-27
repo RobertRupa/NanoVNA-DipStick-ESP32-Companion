@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="title description">
+  <title id="title">Polish amateur-radio authorization pathway</title>
+  <desc id="description">In Poland, pass the UKE examination, obtain its certificate, apply to the President of UKE, then check the issued permit and its conditions before operating.</desc>
+  <rect width="760" height="330" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="3">
+    <rect x="25" y="87" width="155" height="105" rx="12"/><rect x="205" y="87" width="155" height="105" rx="12"/>
+    <rect x="385" y="87" width="155" height="105" rx="12"/><rect x="565" y="87" width="170" height="105" rx="12"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="102" y="128">UKE exam</text><text x="102" y="157">pass</text>
+    <text x="282" y="128">exam</text><text x="282" y="157">certificate</text>
+    <text x="462" y="128">apply to</text><text x="462" y="157">President of UKE</text>
+    <text x="650" y="128">issued permit</text><text x="650" y="157">+ conditions</text>
+  </g>
+  <g stroke="#f2bd61" stroke-width="4" marker-end="url(#arrow)"><path d="M180 139h20m180 0h20m180 0h20"/></g>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#f2bd61"/></marker></defs>
+  <text x="380" y="241" fill="#f2bd61" font-family="sans-serif" font-size="18" text-anchor="middle">Passing the exam alone does not authorize transmissions.</text>
+  <text x="380" y="282" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Workflow summary; check UKE for current forms, categories, and legal text.</text>
+</svg>

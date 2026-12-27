@@ -16,6 +16,10 @@ int main(void)
   bool passed = expect(sd_file_protocol_crc16(
                           (const uint8_t *)"123456789", 9U) == 0x29b1U,
                       "CRC-16/CCITT-FALSE vector did not match") &&
+                expect(SD_FILE_OP_DELETE == 0x08U,
+                       "DELETE operation value changed") &&
+                expect(SD_FILE_OP_MKDIR == 0x09U,
+                       "MKDIR operation value changed") &&
                 expect(sd_file_protocol_path_valid("", 0U, true),
                        "root directory should be a valid LIST path") &&
                 expect(!sd_file_protocol_path_valid("", 0U, false),
@@ -87,5 +91,37 @@ int main(void)
   passed &= expect(!sd_file_protocol_encode(&request, wire, sizeof(wire),
                                             &wire_length),
                    "oversized frame payload was accepted");
+  static const uint8_t delete_path[] = "assets/old.bin";
+  request.operation = SD_FILE_OP_DELETE;
+  request.sequence = 1U;
+  request.offset = 0U;
+  request.payload_length = sizeof(delete_path) - 1U;
+  memcpy(request.payload, delete_path, sizeof(delete_path) - 1U);
+  bool delete_encoded = sd_file_protocol_encode(&request, wire, sizeof(wire),
+                                                &wire_length);
+  passed &= expect(delete_encoded &&
+                   sd_file_protocol_decode(wire, wire_length, &decoded) &&
+                   decoded.operation == SD_FILE_OP_DELETE &&
+                   decoded.sequence == request.sequence &&
+                   decoded.payload_length == request.payload_length &&
+                   memcmp(decoded.payload, delete_path,
+                          sizeof(delete_path) - 1U) == 0,
+                   "DELETE request did not survive frame encoding");
+  static const uint8_t directory_path[] = "assets/fonts";
+  request.operation = SD_FILE_OP_MKDIR;
+  request.sequence = 1U;
+  request.offset = 0U;
+  request.payload_length = sizeof(directory_path) - 1U;
+  memcpy(request.payload, directory_path, sizeof(directory_path) - 1U);
+  bool mkdir_encoded = sd_file_protocol_encode(&request, wire, sizeof(wire),
+                                               &wire_length);
+  passed &= expect(mkdir_encoded &&
+                   sd_file_protocol_decode(wire, wire_length, &decoded) &&
+                   decoded.operation == SD_FILE_OP_MKDIR &&
+                   decoded.sequence == request.sequence &&
+                   decoded.payload_length == request.payload_length &&
+                   memcmp(decoded.payload, directory_path,
+                          sizeof(directory_path) - 1U) == 0,
+                   "MKDIR request did not survive frame encoding");
   return passed ? 0 : 1;
 }

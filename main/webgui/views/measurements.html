@@ -1,0 +1,149 @@
+  <section id="measurementsView" data-ui-view="measurements">
+<section id="detectedCapabilities" class="card hidden" aria-labelledby="detectedCapabilitiesTitle">
+      <h2 id="detectedCapabilitiesTitle">Detected capabilities</h2>
+      <div id="featurePanels" class="hidden"></div>
+    </section>
+<template id="capability-scan">
+      <details class="card" open aria-labelledby="bandTitle">
+        <summary id="bandTitle">Band, region and mode</summary>
+        <div class="row">
+          <div class="field wide"><label for="bandSelect">Band profile</label><select id="bandSelect"></select></div>
+          <div class="field"><label for="regionSelect">ITU region</label><select id="regionSelect"></select></div>
+          <div class="field"><label for="modeSelect">Operating mode</label><select id="modeSelect"></select></div>
+          <div class="field"><label for="points">Sweep points (2–201)</label><input id="points" type="number" min="2" max="201" value="201"></div>
+        </div>
+        <p id="bandHint" class="hint">Profiles and limits load from the NanoVNA-H4.</p>
+        <div class="row">
+          <div class="field"><label for="scanStart">Start frequency, Hz (optional)</label><input id="scanStart" type="number" min="50000" placeholder="Profile minimum"></div>
+          <div class="field"><label for="scanStop">Stop frequency, Hz (optional)</label><input id="scanStop" type="number" min="50000" placeholder="Profile maximum"></div>
+          <div class="actions"><button id="scanButton" class="action-button">Scan selected band</button></div>
+        </div>
+        <hr>
+        <div class="row">
+          <div class="field wide">
+            <label for="multiBands">Multi-scan bands (select up to 10)</label>
+            <select id="multiBands" class="multi" multiple size="6"></select>
+          </div>
+          <div class="field">
+            <p class="hint">Multi-scan runs at most 51 points per band. Hold Ctrl/⌘ to select several profiles.</p>
+            <button id="multiScanButton" class="action-button">Run multi-scan</button>
+          </div>
+        </div>
+      </details>
+      <details class="card" aria-labelledby="scanTitle">
+        <summary id="scanTitle">Antenna Check and measurement charts</summary>
+        <p id="scanEmpty" class="muted">Run a scan to see SWR, dip, 2:1 bandwidth, R/X and chart traces.</p>
+        <div id="scanResults" class="hidden" aria-live="polite"></div>
+        <div class="charts">
+          <div><h3>SWR</h3><canvas id="swrChart" aria-label="SWR versus frequency chart"></canvas></div>
+          <div><h3>Smith (S11)</h3><canvas id="smithChart" aria-label="Smith chart of S11 reflection coefficient"></canvas></div>
+          <div><h3>Resistance and reactance</h3><canvas id="rxChart" aria-label="Resistance and reactance versus frequency"></canvas></div>
+        </div>
+      </details>
+    </template>
+
+    <template id="capability-tune">
+      <details class="card" aria-labelledby="tuneTitle">
+        <summary id="tuneTitle">Tune</summary>
+        <label for="tuneFrequency">Target frequency, Hz</label>
+        <input id="tuneFrequency" type="number" min="50000" max="3000000000" value="14200000">
+        <button id="tuneButton" class="action-button">Measure target</button>
+        <div id="tuneResult" class="metrics" aria-live="polite"></div>
+      </details>
+    </template>
+
+    <template id="capability-calibration">
+      <details class="card" aria-labelledby="calTitle">
+        <summary id="calTitle">Calibration wizard</summary>
+        <p id="calState" class="hint">Load device status to see calibration state.</p>
+        <label for="calRange">Calibration range</label>
+        <select id="calRange">
+          <option value="0">HF ALL (1.5–31 MHz)</option>
+          <option value="1">VHF/UHF (45–475 MHz)</option>
+          <option value="2">LoRa/33cm (800–1000 MHz)</option>
+          <option value="3">This band only</option>
+        </select>
+        <div class="actions">
+          <button id="calBegin" class="action-button">Begin calibration</button>
+          <button id="calStep" class="action-button" disabled>Collect next standard</button>
+          <button id="calAbort" class="action-button" disabled>Abort</button>
+          <button id="calRefresh" class="action-button">Refresh status</button>
+        </div>
+        <p class="hint">Use the NanoVNA-H4 calibration standards on PORT 1: OPEN, then SHORT, then LOAD. Each operation asks for confirmation.</p>
+      </details>
+    </template>
+
+    <template id="capability-cable">
+      <details class="card" aria-labelledby="cableTitle">
+        <summary id="cableTitle">Cable Check</summary>
+        <p class="hint">Connect the coax to PORT 1 with its far end open. Loss points are returned for every supported band.</p>
+        <button id="cableButton" class="action-button">Measure cable</button>
+        <div id="cableResult" class="metrics" aria-live="polite"></div>
+      </details>
+    </template>
+
+    <template id="capability-coax">
+      <details class="card" aria-labelledby="coaxTitle">
+        <summary id="coaxTitle">Coax Test</summary>
+        <p class="hint">Measure the same cable with the far end open, then shorted, to estimate Z₀.</p>
+        <div class="actions">
+          <button id="coaxOpen" class="action-button">Measure OPEN end</button>
+          <button id="coaxShort" class="action-button">Measure SHORT end</button>
+        </div>
+        <div id="coaxResult" class="metrics" aria-live="polite"></div>
+      </details>
+    </template>
+
+    <template id="capability-results">
+      <details class="card" aria-labelledby="savedTitle">
+        <summary id="savedTitle">Saved Results</summary>
+        <div class="actions">
+          <button id="saveResult" class="action-button">Save current analysis</button>
+          <button id="refreshResults" class="action-button">Refresh list</button>
+          <button id="compareResults" class="action-button">Compare selected two</button>
+        </div>
+        <p class="hint">Saving and deleting require confirmation. Choose two rows to overlay saved SWR curves.</p>
+        <div class="results-table-scroll"><table class="results-list"><thead><tr><th>Compare</th><th>Sequence</th><th>Band</th><th>Best SWR</th><th>Dip</th><th>Actions</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+        <div id="savedDetails" aria-live="polite"></div>
+      </details>
+    </template>
+
+    <template id="capability-config">
+      <details class="card" aria-labelledby="dipstickConfigTitle">
+        <summary id="dipstickConfigTitle">DipStick configuration</summary>
+        <p class="hint">Read and update the NanoVNA-H4 settings advertised by its firmware. The NanoVNA-H4 validates each value before saving it.</p>
+        <button id="configRefresh" class="action-button" type="button">Load settings</button>
+        <div id="configFields" class="results-table-scroll"></div>
+        <p id="configStatus" class="hint" role="status" aria-live="polite"></p>
+      </details>
+    </template>
+
+    <template id="capability-chart">
+      <details class="card" aria-labelledby="dipstickChartTitle">
+        <summary id="dipstickChartTitle">DipStick charts</summary>
+        <div class="row">
+          <div class="field"><label for="chartKind">Chart</label><select id="chartKind">
+            <option value="swr">SWR</option><option value="smith">Smith</option>
+            <option value="rx">R + jX</option><option value="loss">Loss / Gain</option>
+          </select></div>
+          <div class="field"><label for="chartStartHz">Start frequency (Hz)</label><input id="chartStartHz" type="number" min="50000" max="3000000000" value="1800000"></div>
+          <div class="field"><label for="chartStopHz">Stop frequency (Hz)</label><input id="chartStopHz" type="number" min="50000" max="3000000000" value="2000000"></div>
+          <div class="field"><label for="chartPoints">Points (2–201)</label><input id="chartPoints" type="number" min="2" max="201" value="101"></div>
+          <div class="actions"><button id="runDipstickChart" class="action-button" type="button">Run chart</button></div>
+        </div>
+        <p id="chartStatus" class="hint" role="status" aria-live="polite">Choose a chart and frequency range.</p>
+        <canvas id="advancedChartCanvas" aria-label="DipStick chart"></canvas>
+        <canvas id="advancedSmithChart" class="hidden" aria-label="DipStick Smith chart"></canvas>
+      </details>
+    </template>
+
+    <template id="capability-advanced">
+      <details class="card" aria-labelledby="advancedToolsTitle">
+        <summary id="advancedToolsTitle">Advanced NanoVNA-H4 tools</summary>
+        <p class="hint">Open the chart types and PORT 2 tests advertised by NanoVNA-H4 firmware.</p>
+        <div id="advancedActions" class="actions"></div>
+        <p id="advancedStatus" class="hint" role="status" aria-live="polite"></p>
+        <pre id="advancedOutput" class="hidden" aria-live="polite"></pre>
+      </details>
+    </template>
+  </section>

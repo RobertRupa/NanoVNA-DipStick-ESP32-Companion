@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="title description">
+  <title id="title">Signal spectrum and occupied bandwidth</title>
+  <desc id="description">A carrier and modulation sidebands occupy a finite frequency region around a center frequency.</desc>
+  <rect width="760" height="300" rx="18" fill="#182630"/>
+  <path d="M75 220h620M115 220v-18M650 220v-18" stroke="#bdcbd2" stroke-width="3"/>
+  <path d="M115 220v-45m45 45v-67m45 67v-92m45 92v-57m45 57v-130m45 130v-66m45 66v-96m45 96v-62m45 62v-45" stroke="#72d7c5" stroke-width="5"/>
+  <path d="M250 248v18m0-9h180m0-9v18" fill="none" stroke="#f2bd61" stroke-width="3"/>
+  <text x="340" y="292" fill="#f2bd61" font-family="sans-serif" font-size="17" text-anchor="middle">occupied region (schematic)</text>
+  <text x="340" y="45" fill="#f5f7f8" font-family="sans-serif" font-size="19" text-anchor="middle">Signal power versus frequency</text>
+  <text x="385" y="215" fill="#bdcbd2" font-family="sans-serif" font-size="15">f₀</text>
+  <text x="680" y="246" fill="#bdcbd2" font-family="sans-serif" font-size="16">frequency →</text>
+</svg>

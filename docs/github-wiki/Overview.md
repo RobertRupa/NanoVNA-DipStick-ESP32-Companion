@@ -23,8 +23,9 @@ The ESP32 firmware source, release builds, and browser installer live in the
 
 The Companion runs on XIAO ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3 boards.
 It adds Wi-Fi, an authenticated WebGUI and REST API, OTA updates, an offline RF
-wiki, and a UART bridge to the NanoVNA-H4; the NanoVNA-H4 performs the RF measurements,
-and the available measurement tools depend on its firmware capabilities. See
+wiki and electronics reference, and a UART bridge to the NanoVNA-H4; the
+NanoVNA-H4 performs the RF measurements, and available tools depend on its
+firmware capabilities. See
 [Companion features and operation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/wiki/topics/dipstick/sections/companion.html)
 for compatibility, setup, available tools, security notes, and measurement
 limits.
@@ -47,7 +48,10 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
 - Provides a WPA2 setup/recovery access point, saved router Wi-Fi connections,
   and mDNS discovery.
 - Offers an authenticated WebGUI and REST API, plus ESP32 firmware updates over
-  Wi-Fi (OTA).
+  Wi-Fi (OTA). The WebGUI font-size selector is available before login, defaults
+  to 18 px, and offers persistent browser-side choices from 16 to 32 px. SD
+  bitmap labels use the larger atlas font, with glyph bounds rendered without
+  clipping; the vertical sidebar toggle retains browser text for its layout.
 - Connects to the NanoVNA-H4 over configurable UART pins. The WebGUI provides
   capability-driven band and mode selection; single- and multi-band scans;
   charts and tuning; calibration; Cable Check and Coax Test; saved-result
@@ -64,12 +68,40 @@ Specifications: [Seeed Studio XIAO ESP32-C5 getting started](https://wiki.seeeds
   attached to the NanoVNA-H4; overwriting a file requires confirmation. See
   [SD card file access](H4-Connection-and-Wiring#sd-card-file-access) and the
   [file API reference and examples](WebGUI-and-REST-API#sd-card-file-api).
+- Discovers and runs **Wiki** (public) and **DipDesk** (login-required)
+  from the app IDs in `companion/apps/manifest.json` on the NanoVNA-H4 SD card;
+  each app's local package manifest provides its metadata. The packages are generated
+  from `docs/wiki/` and `main/dipdesk.html`; the catalog and app shortcuts are
+  grouped in a collapsible right-hand sidebar. `/wiki` remains the firmware
+  fallback. DipDesk is SD-only; its source HTML is
+  not embedded or served at `/dipdesk`. Apps run without
+  same-origin access or the WebGUI token. DipDesk's fixed-operation bridge
+  requires host confirmation for measurements and stateful actions. The app
+  catalog and runtime can fill the browser window or open an app in a separate
+  tab through the WebGUI host while keeping the iframe sandbox. The app
+  manifest, read-only resource routes, app-scoped capability, and bridge
+  contract are documented in the
+  [SD card application guide](WebGUI-and-REST-API#sd-card-web-applications).
 - Supports STM32F303 boot-mode, reset, and firmware-management operations when
   its control GPIOs are configured. The NanoVNA-H4 firmware also provides a persistent
   **Enable ESP32 module** setting.
-- Includes an offline RF wiki at `/wiki/`, with topic navigation, local search,
-  illustrations, and a theme inherited from the WebGUI. Its content is embedded
-  in the firmware and does not require an internet connection.
+- Includes offline **Wiki** from the public SD application when
+  installed, with the embedded `/wiki/` firmware page retained as fallback. The
+  SD guide now includes source-cited model/revision cards for H4, H, F V2
+  Rev.C/Rev.D, F V3, original F/DeepVNA 101, SAA-2N/V2_2, LiteVNA 64, and
+  experimental variants; statuses distinguish released firmware from limited
+  tests. It also provides original local diagrams and a CC BY-SA 4.0 generic
+  NanoVNA family photograph whose exact model/revision is not identified by
+  the source; the image caption and `attributions.json` preserve its credit,
+  license, and resizing details. The guide also includes detailed DipStick
+  install/recovery, calibration, SD-storage, and Companion setup/wiring/OTA/
+  troubleshooting guides. Article text and media work offline; opening external
+  citations requires network access. The SD package is generated from
+  `docs/wiki/`.
+- Offers public **Electrical KB** from its SD application package when installed.
+  The offline electronics reference includes circuit and component articles,
+  resistor color/SMD decoders, circuit examples, and local characteristic plots;
+  it does not use the device API or replace the separate RF Wiki.
 - Provides **Settings → Board info** with chip, firmware, uptime, reset, heap,
   PSRAM, UART, and partition details. Resource bars show CPU clock relative to
   the chip maximum, heap usage, and each partition's share of flash capacity;
@@ -90,9 +122,10 @@ in addition to the ESP32 Companion firmware. The Companion ESP32 image does not
 replace or update the NanoVNA-H4 firmware.
 
 **Default WebGUI credentials:** username `dipstick`, password `dipstick`.
-These are separate from the Wi-Fi setup access point password, which also
-defaults to `dipstick` and can be changed independently in the Companion
-settings.
+Change them in the first-login prompt. These are separate from the Wi-Fi setup
+access point password, which defaults to `dipstick` and is controlled by the
+build-time `CONFIG_DIPSTICK_AP_PASSWORD` setting; changing it requires a
+firmware rebuild, not the WebGUI Wi-Fi panel.
 
 ## Planned capabilities
 
@@ -100,10 +133,9 @@ The following are planned and are not implemented in the current firmware:
 
 - GPS and magnetometer support on the ESP32.
 - Measurement logging.
-- Bluetooth Serial and companion-app support.
+- Bluetooth Serial and native Bluetooth companion-app support.
 - A small language model on newer ESP32 hardware, focused on NanoVNA-H4, radio,
   and ESP32 topics.
-- Support for custom applications, such as a metal detector.
 
 ## WebGUI screenshots
 
@@ -160,15 +192,37 @@ just to capture these screenshots.
 
 ## Offline RF wiki
 
-Open the **Wiki** link in the WebGUI or browse directly to `/wiki/` on the
-device (for example, `http://192.168.4.1/wiki/` on the setup access point or
-`http://dipstick.local/wiki/` on a network that supports mDNS). The wiki is
-part of the firmware, so its articles and SVG illustrations remain available
-without internet access. It includes guides to NanoVNA DipStick and Companion,
-RF fundamentals, antennas, NanoVNA-H4 measurements, cables, troubleshooting,
-safety, and regulations. Navigation and search run locally in the browser, and
-the wiki follows the theme selected in the WebGUI. The modular HTML, CSS, JS,
-and media sources are under [`docs/wiki/`](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/tree/main/docs/wiki/).
+Open **Wiki** from the WebGUI's public SD application when installed,
+or browse directly to `/wiki/` for the embedded firmware fallback (for example,
+`http://192.168.4.1/wiki/` on the setup access point or
+`http://dipstick.local/wiki/` on a network that supports mDNS). The full SD
+edition includes individual, source-cited model/revision cards with explicit
+experimental status, local original identification diagrams, and one generic
+NanoVNA family photograph under CC BY-SA 4.0. Its source does not identify the
+exact model or revision; the caption identifies it only as a family example.
+The guide also contains model-specific firmware selection/install/recovery
+procedures, calibration and SD guidance, and the complete Companion operating
+guide. Both editions provide offline navigation and search; external citations
+require an internet connection. The SD package is generated from modular HTML,
+CSS, JS, and media sources under
+[`docs/wiki/`](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/tree/main/docs/wiki/).
+
+## Offline Electrical KB
+
+**Electrical KB** is a separate public Companion application installed from the
+NanoVNA-H4 SD card. Its English articles cover circuit fundamentals, passive
+components, diodes, BJT and MOSFET transistors, practical low-voltage circuits,
+measurements, and safety. The package includes local resistor color-band and
+common SMD decoders, illustrative component plots, and circuit diagrams; search
+and calculations run in the browser without network access or a device API.
+
+Generate the application from the canonical modular sources in
+[`docs/electrical-kb/`](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/tree/main/docs/electrical-kb/)
+with `python -B tools/package_sd_apps.py`, then copy
+`sdcard/companion/apps/electrical-kb/` to `companion/apps/electrical-kb/` on the
+NanoVNA-H4 SD card. The H4 needs the existing `DTAPI=1 SD_ASSETS=1` file-service
+support. This adds no ESP32 firmware endpoint, DTAPI operation, or firmware-hosted
+fallback; the existing Wiki and its shorter `/wiki/` fallback are unchanged.
 
 ## Acknowledgments
 

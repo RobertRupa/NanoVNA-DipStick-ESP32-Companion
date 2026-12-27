@@ -1,0 +1,109 @@
+{
+  "format": "dipstick-companion-design-tokens-v2",
+  "theme": "phosphor",
+  "colors": {
+    "bg": {
+      "css": "#000800",
+      "rgb565": "0x0040"
+    },
+    "panel": {
+      "css": "#081C08",
+      "rgb565": "0x08E1"
+    },
+    "text": {
+      "css": "#6AF28B",
+      "rgb565": "0x6F91"
+    },
+    "strong": {
+      "css": "#BDFFCD",
+      "rgb565": "0xBFF9"
+    },
+    "muted": {
+      "css": "#297941",
+      "rgb565": "0x2BC8"
+    },
+    "para": {
+      "css": "#5ACA73",
+      "rgb565": "0x5E4E"
+    },
+    "border": {
+      "css": "#185931",
+      "rgb565": "0x1AC6"
+    },
+    "rule": {
+      "css": "#082810",
+      "rgb565": "0x0942"
+    },
+    "accent": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "accent_text": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "on_accent": {
+      "css": "#001000",
+      "rgb565": "0x0080"
+    },
+    "good": {
+      "css": "#BDFFCD",
+      "rgb565": "0xBFF9"
+    },
+    "warn": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "trace_color": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "band_fill": {
+      "css": "#001808",
+      "rgb565": "0x00C1"
+    },
+    "two_line": {
+      "css": "#185931",
+      "rgb565": "0x1AC6"
+    }
+  },
+  "typography": {
+    "rendering": "Bitmap atlases support compact instrument labels; semantic WebGUI content remains readable DOM text.",
+    "families": {
+      "huge": "dt_font_huge",
+      "title": "dt_font_title",
+      "big": "dt_font_big",
+      "body": "dt_font_body",
+      "bodyb": "dt_font_bodyb",
+      "small": "dt_font_small",
+      "smallb": "dt_font_smallb",
+      "star16": "dt_font_star16",
+      "star24": "dt_font_star24"
+    },
+    "roles": {
+      "body": "dt_font_body",
+      "heading": "dt_font_title",
+      "label": "dt_font_big",
+      "metric": "dt_font_big",
+      "compact": "dt_font_body"
+    },
+    "browserFallback": "system-ui, sans-serif"
+  },
+  "shape": {
+    "cornerRadius": 0,
+    "outlineWidth": 1,
+    "selectionBarWidth": 6
+  },
+  "spacing": {
+    "softKeyGap": 4,
+    "softKeyInsetX": 2,
+    "softKeyInsetTop": 4,
+    "listTextLeft": 18,
+    "pageInsetMin": 12,
+    "pageInsetMax": 24,
+    "sectionGap": 12,
+    "componentGap": 12,
+    "controlPaddingX": 12,
+    "controlPaddingY": 9
+  }
+}

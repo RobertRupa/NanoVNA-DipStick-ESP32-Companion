@@ -1,0 +1,23 @@
+<section aria-labelledby="mosfet-title">
+  <h2 id="mosfet-title">MOSFET operation and switching</h2>
+  <p>A metal-oxide-semiconductor field-effect transistor (MOSFET) uses gate-to-source voltage to control a conductive channel. For an enhancement-mode N-channel part, a sufficiently positive gate-to-source voltage turns the channel on. The gate is insulated and draws little steady-state current, but its capacitance must be charged and discharged when switching.</p>
+  <div class="two-col">
+    <article class="card">
+      <h3>Read the right datasheet limits</h3>
+      <p>The gate-threshold voltage marks the point where a small test current begins to flow; it does not mean the MOSFET is fully on. Select a logic-level device with maximum on-resistance specified at the actual drive voltage (for example, 4.5 V or 2.5 V), then check current, thermal resistance, safe operating area, and gate-voltage limits.</p>
+    </article>
+    <article class="card">
+      <h3>Low-side switching</h3>
+      <p>An N-channel MOSFET can switch a load between the load and ground. The gate must be referenced to its source; a pull-down resistor keeps it off if the controller pin floats during startup. A small series gate resistor can limit transient current and reduce ringing. Check switching losses and layout when switching quickly.</p>
+    </article>
+  </div>
+  <figure>
+    <img src="assets/media/mosfet-switch.svg" alt="A logic-driven N-channel MOSFET switching a low-voltage inductive load, with a gate pull-down and flyback diode">
+    <figcaption>Low-side inductive-load switch. The flyback diode is reverse-biased while the load is energized and provides a current path when the MOSFET turns off; select its ratings for the load.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/media/mosfet-output-curves.svg" alt="Illustrative MOSFET drain current curves at increasing gate-to-source voltages">
+    <figcaption>Qualitative N-channel output characteristics: higher gate voltage supports more drain current at a given drain-source voltage. The curves are not device specifications; use R<sub>DS(on)</sub> at the actual gate drive and the datasheet safe operating area.</figcaption>
+  </figure>
+  <aside class="notice"><strong>Do not exceed V<sub>GS</sub>:</strong> the maximum gate-to-source voltage is often much lower than the drain rating. A MOSFET's body diode, gate charge, transient voltage, and heat dissipation also matter in a real design.</aside>
+</section>

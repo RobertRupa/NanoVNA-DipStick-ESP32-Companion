@@ -50,6 +50,7 @@
 #define CAPABILITIES_LOCK_TIMEOUT_MS 5000
 #define CAPABILITIES_TASK_STACK_SIZE 6144
 #define H4_REQUEST_TASK_STACK_SIZE 12288
+#define H4_SD_LOCK_WAIT_MS 180000U
 #define STM32_UPDATE_TASK_STACK_SIZE 12288
 #define STM32_UPLOAD_FIXED_HEADER_SIZE 8U
 #define STM32_UPLOAD_SEGMENT_ENTRY_SIZE 8U
@@ -76,9 +77,12 @@ typedef esp_err_t (*h4_request_handler_t)(httpd_req_t *request);
 typedef struct {
   httpd_req_t *request;
   h4_request_handler_t handler;
+  bool authorized;
+  uint32_t lock_wait_ms;
 } h4_async_request_t;
 typedef struct {
   h4_request_handler_t handler;
+  uint32_t lock_wait_ms;
 } h4_async_route_t;
 typedef struct {
   httpd_req_t *request;
@@ -88,7 +92,6 @@ typedef struct {
   stm32_image_segment_t segments[STM32_BOOTLOADER_MAX_SEGMENTS];
 } stm32_update_request_t;
 extern const unsigned char webgui_html_start[] asm("_binary_webgui_html_start");
-extern const unsigned char dipdesk_html_start[] asm("_binary_dipdesk_html_start");
 static esp_err_t send_json(httpd_req_t *request, cJSON *json);
 
 static esp_err_t send_error(httpd_req_t *request, const char *status,
@@ -171,18 +174,6 @@ static esp_err_t index_handler(httpd_req_t *request)
   httpd_resp_set_type(request, "text/html; charset=utf-8");
   httpd_resp_set_hdr(request, "Cache-Control", "no-store");
   return httpd_resp_send(request, (const char *)webgui_html_start,
-                         HTTPD_RESP_USE_STRLEN);
-}
-
-static esp_err_t dipdesk_handler(httpd_req_t *request)
-{
-  if (strcmp(request->uri, "/dipdesk") != 0 &&
-      strcmp(request->uri, "/dipdesk/") != 0)
-    return httpd_resp_send_err(request, HTTPD_404_NOT_FOUND,
-                               "resource not found");
-  httpd_resp_set_type(request, "text/html; charset=utf-8");
-  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
-  return httpd_resp_send(request, (const char *)dipdesk_html_start,
                          HTTPD_RESP_USE_STRLEN);
 }
 
@@ -2665,6 +2656,14 @@ static esp_err_t mcp_options_handler(httpd_req_t *request)
 static void h4_async_request_task(void *context)
 {
   h4_async_request_t *work = context;
+  if (xSemaphoreTake(h4_operation_lock, pdMS_TO_TICKS(work->lock_wait_ms)) != pdTRUE) {
+    send_error(work->request, "503 Service Unavailable",
+               "{\"error\":\"another NanoVNA operation is in progress\"}");
+    httpd_req_async_handler_complete(work->request);
+    free(work);
+    vTaskDelete(NULL);
+    return;
+  }
   work->handler(work->request);
   xSemaphoreGive(h4_operation_lock);
   httpd_req_async_handler_complete(work->request);
@@ -2672,33 +2671,31 @@ static void h4_async_request_task(void *context)
   vTaskDelete(NULL);
 }
 
-static esp_err_t async_h4_handler(httpd_req_t *request)
+static esp_err_t async_h4_dispatch(httpd_req_t *request, bool authenticated)
 {
-  if (!require_authorization(request))
+  if (authenticated && !require_authorization(request))
     return ESP_OK;
+  bool request_is_authorized = authenticated || request_authorized(request);
   const h4_async_route_t *route = request->user_ctx;
   if (route == NULL || route->handler == NULL)
     return send_error(request, "500 Internal Server Error",
                       "{\"error\":\"invalid NanoVNA-H4 route\"}");
-  if (xSemaphoreTake(h4_operation_lock, 0) != pdTRUE)
-    return send_error(request, "503 Service Unavailable",
-                      "{\"error\":\"another NanoVNA operation is in progress\"}");
-
   h4_async_request_t *work = malloc(sizeof(*work));
-  if (work == NULL) {
-    xSemaphoreGive(h4_operation_lock);
+  if (work == NULL)
     return send_error(request, "503 Service Unavailable",
                       "{\"error\":\"not enough memory for NanoVNA-H4 request\"}");
-  }
 
   esp_err_t err = httpd_req_async_handler_begin(request, &work->request);
   if (err != ESP_OK) {
     free(work);
-    xSemaphoreGive(h4_operation_lock);
     return send_error(request, "503 Service Unavailable",
                       "{\"error\":\"could not queue NanoVNA-H4 request\"}");
   }
   work->handler = route->handler;
+  work->authorized = request_is_authorized;
+  work->lock_wait_ms = route->lock_wait_ms;
+  if (!authenticated)
+    work->request->user_ctx = &work->authorized;
 
   if (xTaskCreate(h4_async_request_task, "h4_http_request",
                   H4_REQUEST_TASK_STACK_SIZE, work,
@@ -2707,9 +2704,18 @@ static esp_err_t async_h4_handler(httpd_req_t *request)
                "{\"error\":\"could not start NanoVNA-H4 request\"}");
     httpd_req_async_handler_complete(work->request);
     free(work);
-    xSemaphoreGive(h4_operation_lock);
   }
   return ESP_OK;
+}
+
+static esp_err_t async_h4_handler(httpd_req_t *request)
+{
+  return async_h4_dispatch(request, true);
+}
+
+static esp_err_t async_h4_app_handler(httpd_req_t *request)
+{
+  return async_h4_dispatch(request, false);
 }
 
 esp_err_t web_server_start(void)
@@ -2766,17 +2772,39 @@ esp_err_t web_server_start(void)
     .handler = results_delete_handler
   };
   static h4_async_route_t async_sd_list_route = {
-    .handler = sd_file_list_handler
+    .handler = sd_file_list_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
   };
   static h4_async_route_t async_sd_download_route = {
-    .handler = sd_file_download_handler
+    .handler = sd_file_download_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
   };
   static h4_async_route_t async_sd_upload_route = {
-    .handler = sd_file_upload_handler
+    .handler = sd_file_upload_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
+  };
+  static h4_async_route_t async_sd_delete_route = {
+    .handler = sd_file_delete_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
+  };
+  static h4_async_route_t async_sd_mkdir_route = {
+    .handler = sd_file_mkdir_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
+  };
+  static h4_async_route_t async_app_catalog_route = {
+    .handler = sd_app_catalog_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
+  };
+  static h4_async_route_t async_app_access_route = {
+    .handler = sd_app_access_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
+  };
+  static h4_async_route_t async_app_resource_route = {
+    .handler = sd_app_resource_handler,
+    .lock_wait_ms = H4_SD_LOCK_WAIT_MS
   };
   const httpd_uri_t routes[] = {
     {.uri = "/", .method = HTTP_GET, .handler = index_handler},
-    {.uri = "/dipdesk*", .method = HTTP_GET, .handler = dipdesk_handler},
     {.uri = "/api/v1/status", .method = HTTP_GET, .handler = status_handler},
 #if CONFIG_IDF_TARGET_ESP32C5
     {.uri = "/api/v1/battery", .method = HTTP_GET, .handler = battery_status_handler},
@@ -2832,6 +2860,18 @@ esp_err_t web_server_start(void)
      .user_ctx = &async_sd_download_route},
     {.uri = "/api/v1/sd/file", .method = HTTP_POST, .handler = async_h4_handler,
      .user_ctx = &async_sd_upload_route},
+    {.uri = "/api/v1/sd/file", .method = HTTP_DELETE, .handler = async_h4_handler,
+     .user_ctx = &async_sd_delete_route},
+    {.uri = "/api/v1/sd/directory", .method = HTTP_POST, .handler = async_h4_handler,
+     .user_ctx = &async_sd_mkdir_route},
+    {.uri = "/api/v1/apps", .method = HTTP_GET, .handler = async_h4_app_handler,
+     .user_ctx = &async_app_catalog_route},
+    {.uri = "/api/v1/apps/access", .method = HTTP_POST,
+     .handler = async_h4_handler, .user_ctx = &async_app_access_route},
+    {.uri = "/api/v1/app-resources/*", .method = HTTP_GET,
+     .handler = async_h4_app_handler, .user_ctx = &async_app_resource_route},
+    {.uri = "/api/v1/app-access/*", .method = HTTP_GET,
+     .handler = async_h4_app_handler, .user_ctx = &async_app_resource_route},
     {.uri = "/api/v1/command", .method = HTTP_POST, .handler = async_h4_handler,
      .user_ctx = &async_command_route},
     {.uri = "/api/v1/uart/baud", .method = HTTP_POST, .handler = uart_baud_handler},

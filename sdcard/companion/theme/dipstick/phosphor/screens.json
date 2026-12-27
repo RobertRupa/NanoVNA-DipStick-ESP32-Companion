@@ -1,0 +1,22 @@
+{
+  "format": "dipstick-companion-screen-roles-v2",
+  "theme": "phosphor",
+  "views": [
+    {
+      "id": "measurements",
+      "label": "Measurements"
+    },
+    {
+      "id": "h4",
+      "label": "NanoVNA-H4"
+    },
+    {
+      "id": "files",
+      "label": "SD files"
+    },
+    {
+      "id": "settings",
+      "label": "Settings"
+    }
+  ]
+}

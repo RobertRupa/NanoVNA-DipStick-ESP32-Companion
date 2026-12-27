@@ -8,6 +8,82 @@
           "id": "nanovna-dipstick",
           "title": "Complete project guide",
           "path": "topics/dipstick/sections/overview.html"
+        },
+        {
+          "id": "dipstick-installation",
+          "title": "Choose, install, update and restore firmware",
+          "path": "topics/dipstick/sections/installation.html"
+        },
+        {
+          "id": "dipstick-calibration",
+          "title": "DipStick calibration and measurement workflow",
+          "path": "topics/dipstick/sections/calibration.html"
+        },
+        {
+          "id": "dipstick-sd-storage",
+          "title": "SD card files and storage limits",
+          "path": "topics/dipstick/sections/sd-storage.html"
+        }
+      ]
+    },
+    {
+      "id": "nanovna-models",
+      "title": "NanoVNA models and hardware variants",
+      "sections": [
+        {
+          "id": "nanovna-h",
+          "title": "NanoVNA-H (2.8-inch)",
+          "path": "topics/models/sections/nanovna-h.html"
+        },
+        {
+          "id": "nanovna-h4",
+          "title": "NanoVNA-H4 (4-inch)",
+          "path": "topics/models/sections/nanovna-h4.html"
+        },
+        {
+          "id": "nanovna-h4-plus",
+          "title": "NanoVNA-H4 PLUS (experimental)",
+          "path": "topics/models/sections/nanovna-h4-plus.html"
+        },
+        {
+          "id": "gecko-f072",
+          "title": "Gecko F072C8 clone (experimental)",
+          "path": "topics/models/sections/gecko-f072.html"
+        },
+        {
+          "id": "nanovna-f-v2-revc",
+          "title": "NanoVNA-F V2 Rev.C / C3",
+          "path": "topics/models/sections/nanovna-f-v2-revc.html"
+        },
+        {
+          "id": "nanovna-f-v2-revd",
+          "title": "NanoVNA-F V2 Rev.D",
+          "path": "topics/models/sections/nanovna-f-v2-revd.html"
+        },
+        {
+          "id": "nanovna-f-v3",
+          "title": "NanoVNA-F V3 (experimental port)",
+          "path": "topics/models/sections/nanovna-f-v3.html"
+        },
+        {
+          "id": "nanovna-f-original",
+          "title": "Original NanoVNA-F (experimental port)",
+          "path": "topics/models/sections/nanovna-f-original.html"
+        },
+        {
+          "id": "deepvna-101",
+          "title": "DeepVNA 101 hardware 3.2 (experimental port)",
+          "path": "topics/models/sections/deepvna-101.html"
+        },
+        {
+          "id": "saa-2n",
+          "title": "SAA-2N / NanoVNA V2_2",
+          "path": "topics/models/sections/saa-2n.html"
+        },
+        {
+          "id": "litevna-64",
+          "title": "LiteVNA 64",
+          "path": "topics/models/sections/litevna-64.html"
         }
       ]
     },

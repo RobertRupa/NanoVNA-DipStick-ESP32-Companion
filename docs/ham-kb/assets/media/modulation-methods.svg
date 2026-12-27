@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="title description">
+  <title id="title">AM and FM modulation examples</title>
+  <desc id="description">Amplitude modulation changes carrier envelope amplitude while frequency modulation changes the spacing of cycles.</desc>
+  <rect width="760" height="360" rx="18" fill="#182630"/>
+  <text x="45" y="58" fill="#72d7c5" font-family="sans-serif" font-size="21" font-weight="700">AM • changing envelope</text>
+  <path d="M45 145c80-68 160-68 240 0s160 68 240 0" fill="none" stroke="#f2bd61" stroke-width="3" stroke-dasharray="8 7"/>
+  <path d="M45 145c12-44 24-44 36 0s24 44 36 0 24-44 36 0 24 44 36 0 24-44 36 0 24 44 36 0 24-44 36 0 24 44 36 0 24-44 36 0 24 44 36 0 24-44 36 0" fill="none" stroke="#72d7c5" stroke-width="4"/>
+  <text x="45" y="235" fill="#72d7c5" font-family="sans-serif" font-size="21" font-weight="700">FM • changing cycle spacing</text>
+  <path d="M45 292c15-46 30-46 45 0s24 46 36 0 17-46 26 0 11 46 19 0 9-46 16 0 8 46 14 0 7-46 13 0 6 46 12 0 6-46 12 0 7 46 14 0 8-46 18 0 12 46 26 0 20-46 40 0 28 46 43 0 32-46 49 0 37 46 55 0" fill="none" stroke="#f2bd61" stroke-width="4"/>
+</svg>

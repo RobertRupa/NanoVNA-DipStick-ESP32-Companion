@@ -1,0 +1,23 @@
+<section aria-labelledby="bjt-title">
+  <h2 id="bjt-title">BJT transistor operation and switching</h2>
+  <p>A bipolar junction transistor (BJT) uses base current to control a larger collector current. For an NPN device operating in its forward-active region, collector current is approximately related to base current by gain β, but β varies widely between parts and with current, temperature, and operating point. Do not treat it as a precision constant.</p>
+  <div class="two-col">
+    <article class="card">
+      <h3>Common-emitter stages</h3>
+      <p>A common-emitter amplifier often inverts the signal at its collector. A bias network establishes a quiescent operating point so the signal can swing without immediately clipping. Coupling and bypass capacitors shape the low-frequency response; the transistor's gain, load, and available supply set the practical limits.</p>
+    </article>
+    <article class="card">
+      <h3>Using a BJT as a switch</h3>
+      <p>For a small low-side load, the transistor is driven into saturation so it behaves approximately like a closed switch. Choose a conservative forced gain from the datasheet to estimate base current, then size the base resistor from the control voltage and base-emitter drop. Verify the input can supply that current and check collector current, saturation voltage, and power.</p>
+      <p>A base-emitter pull-down can keep the transistor off while its controller resets. A transistor driving a relay or other inductive load needs a suitable flyback path and correctly rated parts.</p>
+    </article>
+  </div>
+  <figure>
+    <img src="assets/media/bjt-switch.svg" alt="An NPN transistor used as a low-side switch for an LED and series resistor, with a base resistor and ground reference">
+    <figcaption>Low-voltage NPN switch example. The series resistor limits LED current; the base resistor limits drive current.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/media/bjt-output-curves.svg" alt="Illustrative family of BJT collector current curves at increasing base currents">
+    <figcaption>Illustrative common-emitter output characteristics. The curves show active-region behavior and the low-voltage saturation knee; they are not a specific transistor's guaranteed values.</figcaption>
+  </figure>
+</section>

@@ -1,0 +1,176 @@
+{
+  "topics": [
+    {
+      "id": "getting-started",
+      "title": "Getting started",
+      "sections": [
+        {
+          "id": "using-this-guide",
+          "title": "Using HAM KB offline",
+          "path": "regions/global/topics/getting-started/sections/using-this-guide.html"
+        },
+        {
+          "id": "rf-basics",
+          "title": "RF concepts and units",
+          "path": "regions/global/topics/getting-started/sections/rf-basics.html"
+        },
+        {
+          "id": "licensing-band-plans",
+          "title": "Licensing and band plans: global context",
+          "path": "regions/global/topics/getting-started/sections/licensing-band-plans.html"
+        }
+      ]
+    },
+    {
+      "id": "radio-fundamentals",
+      "title": "Radio fundamentals",
+      "sections": [
+        {
+          "id": "frequency-wavelength",
+          "title": "Frequency, period, and wavelength",
+          "path": "regions/global/topics/radio-fundamentals/sections/frequency-wavelength.html"
+        },
+        {
+          "id": "power-decibels",
+          "title": "Power, ratios, and decibels",
+          "path": "regions/global/topics/radio-fundamentals/sections/power-decibels.html"
+        },
+        {
+          "id": "impedance-resonance",
+          "title": "Impedance and resonance",
+          "path": "regions/global/topics/radio-fundamentals/sections/impedance-resonance.html"
+        }
+      ]
+    },
+    {
+      "id": "signals-and-propagation",
+      "title": "Signals and propagation",
+      "sections": [
+        {
+          "id": "spectrum",
+          "title": "Spectrum and bandwidth",
+          "path": "regions/global/topics/signals-and-propagation/sections/spectrum.html"
+        },
+        {
+          "id": "modulation",
+          "title": "Modulation methods",
+          "path": "regions/global/topics/signals-and-propagation/sections/modulation.html"
+        },
+        {
+          "id": "propagation",
+          "title": "Radio propagation",
+          "path": "regions/global/topics/signals-and-propagation/sections/propagation.html"
+        }
+      ]
+    },
+    {
+      "id": "station-and-antennas",
+      "title": "Stations and antennas",
+      "sections": [
+        {
+          "id": "antenna-basics",
+          "title": "Antenna fundamentals",
+          "path": "regions/global/topics/station-and-antennas/sections/antenna-basics.html"
+        },
+        {
+          "id": "antenna-construction",
+          "title": "Antenna types and construction choices",
+          "path": "regions/global/topics/station-and-antennas/sections/antenna-construction.html"
+        },
+        {
+          "id": "antenna-calculators",
+          "title": "Offline antenna and feed-line calculators",
+          "path": "regions/global/topics/station-and-antennas/sections/antenna-calculators.html"
+        },
+        {
+          "id": "feed-lines",
+          "title": "Feed lines and matching",
+          "path": "regions/global/topics/station-and-antennas/sections/feed-lines.html"
+        },
+        {
+          "id": "station-components",
+          "title": "Transceivers and station components",
+          "path": "regions/global/topics/station-and-antennas/sections/station-components.html"
+        }
+      ]
+    },
+    {
+      "id": "operating-and-safety",
+      "title": "Operating and safety",
+      "sections": [
+        {
+          "id": "communications-modes",
+          "title": "Analog and digital modes",
+          "path": "regions/global/topics/operating-and-safety/sections/communications-modes.html"
+        },
+        {
+          "id": "repeater-operation",
+          "title": "Amateur-radio repeaters: architecture and operation",
+          "path": "regions/global/topics/operating-and-safety/sections/repeater-operation.html"
+        },
+        {
+          "id": "operating-procedure",
+          "title": "On-air operating procedure",
+          "path": "regions/global/topics/operating-and-safety/sections/operating-procedure.html"
+        },
+        {
+          "id": "station-safety",
+          "title": "Station and field safety",
+          "path": "regions/global/topics/operating-and-safety/sections/station-safety.html"
+        }
+      ]
+    },
+    {
+      "id": "measurement-apps",
+      "title": "Measurement and applications",
+      "sections": [
+        {
+          "id": "measurement-workflow",
+          "title": "A repeatable RF measurement workflow",
+          "path": "regions/global/topics/measurement-and-applications/sections/measurement-workflow.html"
+        },
+        {
+          "id": "troubleshooting",
+          "title": "Troubleshooting a radio station",
+          "path": "regions/global/topics/measurement-and-applications/sections/troubleshooting.html"
+        },
+        {
+          "id": "satellite-operations",
+          "title": "Amateur-radio satellites",
+          "path": "regions/global/topics/measurement-and-applications/sections/satellite-operations.html"
+        },
+        {
+          "id": "emergency-comms",
+          "title": "Emergency communications",
+          "path": "regions/global/topics/measurement-and-applications/sections/emergency-comms.html"
+        }
+      ]
+    },
+    {
+      "id": "receivers-and-protocols",
+      "title": "Receivers and communication protocols",
+      "sections": [
+        {
+          "id": "am-fm-radio",
+          "title": "AM/FM transmitters and receivers",
+          "path": "regions/global/topics/receivers-and-protocols/sections/am-fm-radio.html"
+        },
+        {
+          "id": "receiving-radio-services",
+          "title": "Receive-only tuning examples",
+          "path": "regions/global/topics/receivers-and-protocols/sections/receiving-radio-services.html"
+        },
+        {
+          "id": "communication-protocols",
+          "title": "Communication protocols and decoding",
+          "path": "regions/global/topics/receivers-and-protocols/sections/communication-protocols.html"
+        },
+        {
+          "id": "morse-generator",
+          "title": "International Morse code and audio generator",
+          "path": "regions/global/topics/receivers-and-protocols/sections/morse-generator.html"
+        }
+      ]
+    }
+  ]
+}

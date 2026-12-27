@@ -1,0 +1,21 @@
+{
+  "format": "dipstick-app-catalog-v1",
+  "apps": [
+    {
+      "id": "wiki",
+      "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-Wiki"
+    },
+    {
+      "id": "electrical-kb",
+      "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-Electrical-KB"
+    },
+    {
+      "id": "ham-kb",
+      "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-HAM-KB"
+    },
+    {
+      "id": "dipdesk",
+      "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-SD-DipDesk"
+    }
+  ]
+}

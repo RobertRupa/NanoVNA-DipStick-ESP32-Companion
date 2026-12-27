@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 350" role="img" aria-labelledby="title description">
+  <title id="title">Layered communication and decoding path</title>
+  <desc id="description">An application message is framed and checked, encoded by a modem, carried as a modulated radio signal, then demodulated and decoded at the other station.</desc>
+  <rect width="900" height="350" rx="18" fill="#182630"/>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0v6l9-3z" fill="#bdcbd2"/></marker></defs>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="3">
+    <rect x="30" y="95" width="165" height="100" rx="10"/><rect x="245" y="95" width="165" height="100" rx="10"/>
+    <rect x="460" y="95" width="165" height="100" rx="10"/><rect x="675" y="95" width="195" height="100" rx="10"/>
+  </g>
+  <g stroke="#bdcbd2" stroke-width="3" marker-end="url(#arrow)"><path d="M195 145h45M410 145h45M625 145h45"/></g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="19" text-anchor="middle">
+    <text x="112" y="133"><tspan x="112">Message and</tspan><tspan x="112" dy="25">application</tspan></text>
+    <text x="327" y="133"><tspan x="327">Protocol frame</tspan><tspan x="327" dy="25">address + check</tspan></text>
+    <text x="542" y="133"><tspan x="542">Modem and</tspan><tspan x="542" dy="25">modulation</tspan></text>
+    <text x="772" y="133"><tspan x="772">RF channel and</tspan><tspan x="772" dy="25">compatible receiver</tspan></text>
+  </g>
+  <path d="M770 215v55H112v-55" fill="none" stroke="#f2bd61" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrow)"/>
+  <text x="450" y="310" fill="#f2bd61" font-family="sans-serif" font-size="18" text-anchor="middle">Demodulate → check frame → decode message (a checksum detects errors; it does not repair them)</text>
+</svg>

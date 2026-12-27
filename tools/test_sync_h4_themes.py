@@ -1,5 +1,8 @@
 import io
+import json
+import shutil
 import sys
+import tempfile
 import unittest
 import urllib.error
 from contextlib import redirect_stderr
@@ -91,6 +94,54 @@ class SyncH4ThemesTest(unittest.TestCase):
         self.assertIn('"two-line":[43,44,45]', output)
         self.assertNotIn("old option", output)
         self.assertNotIn("old theme", output)
+
+    def test_validates_all_global_theme_profiles_and_font_assets(self):
+        profiles = sync_h4_themes.validate_theme_profiles()
+        scales = sync_h4_themes.validate_font_resources()
+        sync_h4_themes.validate_embedded_fallback()
+
+        self.assertEqual(
+            set(profiles), {"dt", "night", "day", "phosphor", "cb-safe"}
+        )
+        self.assertEqual(set(scales), {1.0, 1.5})
+
+    def test_rejects_lcd_scoped_theme_css(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            theme_root = Path(temporary_directory) / "theme"
+            shutil.copytree(sync_h4_themes.DEFAULT_THEME_ROOT, theme_root)
+            stylesheet = theme_root / "night" / "theme.css"
+            stylesheet.write_text(
+                stylesheet.read_text(encoding="utf-8") + ".dt-lcd { color: red; }\n",
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "global tokens"):
+                sync_h4_themes.validate_theme_profiles(theme_root)
+
+    def test_rejects_mismatched_theme_css_and_design_tokens(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            theme_root = Path(temporary_directory) / "theme"
+            shutil.copytree(sync_h4_themes.DEFAULT_THEME_ROOT, theme_root)
+            stylesheet = theme_root / "night" / "theme.css"
+            stylesheet.write_text(
+                stylesheet.read_text(encoding="utf-8").replace("--bg: #000000", "--bg: #010101"),
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "do not match design tokens"):
+                sync_h4_themes.validate_theme_profiles(theme_root)
+
+    def test_rejects_unsupported_profile_contract_version(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            theme_root = Path(temporary_directory) / "theme"
+            shutil.copytree(sync_h4_themes.DEFAULT_THEME_ROOT, theme_root)
+            tokens_path = theme_root / "dt" / "design-tokens.json"
+            tokens = json.loads(tokens_path.read_text(encoding="utf-8"))
+            tokens["format"] = "dipstick-companion-design-tokens-v1"
+            tokens_path.write_text(json.dumps(tokens), encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "global design token contract"):
+                sync_h4_themes.validate_theme_profiles(theme_root)
 
 
 if __name__ == "__main__":

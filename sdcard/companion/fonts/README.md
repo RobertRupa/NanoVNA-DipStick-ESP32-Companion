@@ -1,0 +1,3 @@
+# Companion bitmap fonts
+
+These atlases and glyph metrics are exported from the same generated bitmap tables used by the LCD firmware. They are not installable desktop fonts: render glyphs from the PNG alpha atlas using the matching JSON metrics. The `1x` set matches the H4 and 2.8-inch layout bitmaps; `1.5x` matches the denser F V2 LCD bitmaps. Glyph `code` values are the firmware byte codes, and `character` provides their Unicode mapping where one exists. Glyph bounds, offsets, advances and atlas coordinates are physical bitmap pixels; line height and ascent are logical layout pixels. The firmware SD-card files remain in `../dipstick/fonts/`. See `LICENSES.md` for the upstream font notices.

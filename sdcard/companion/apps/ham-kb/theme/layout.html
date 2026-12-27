@@ -1,0 +1,36 @@
+<a class="skip-link" href="#ham-kb-content">Skip to content</a>
+<header class="kb-header">
+  <div class="shell">
+    <p class="eyebrow">Offline amateur-radio reference</p>
+    <h1>HAM KB</h1>
+    <p class="lead">A practical, expandable guide to radio theory, equipment, operating, measurement, and regional references.</p>
+    <p>Articles and illustrations are stored in this app and work without internet access. External citations open only when a network is available.</p>
+  </div>
+</header>
+<div class="shell">
+  <aside class="notice" aria-label="Educational scope">
+    <strong>Educational guidance:</strong> this knowledge base is not legal advice or authorization to transmit. Regulations, band plans, and operating conditions vary by jurisdiction; verify current requirements with the relevant official authority.
+  </aside>
+  <section class="region-picker" aria-labelledby="region-label">
+    <label id="region-label" for="regionSelect">Content region</label>
+    <select id="regionSelect" aria-describedby="regionHelp"></select>
+    <p id="regionHelp" class="muted">Only regional packs included in this HAM KB app are listed.</p>
+    <p id="regionStatus" class="muted" role="status" aria-live="polite"></p>
+  </section>
+  <div class="kb-controls">
+    <section class="search-box" aria-labelledby="search-label">
+      <label id="search-label" for="hamKbSearch">Search this region</label>
+      <input id="hamKbSearch" type="search" autocomplete="off" placeholder="For example: wavelength, antenna, safety" aria-controls="hamKbSearchResults" aria-describedby="search-help">
+      <p id="search-help" class="muted">Search is performed locally; queries are not sent to the device or a network service.</p>
+      <div id="hamKbSearchResults" role="status" aria-live="polite"></div>
+    </section>
+    <nav class="kb-navigation" aria-labelledby="nav-title">
+      <h2 id="nav-title">Topics and articles</h2>
+      <ul id="hamKbNavigation"></ul>
+    </nav>
+  </div>
+  <main id="ham-kb-content" tabindex="-1" aria-live="polite">
+    <div id="hamKbArticle" class="loading-message" role="status">Loading article…</div>
+  </main>
+</div>
+<footer class="kb-footer"><div class="shell">HAM KB • local article text and media • no external scripts, fonts, or device API.</div></footer>

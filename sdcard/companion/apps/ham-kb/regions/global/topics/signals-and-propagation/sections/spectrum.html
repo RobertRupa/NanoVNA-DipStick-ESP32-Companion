@@ -1,0 +1,22 @@
+<section id="spectrum">
+  <h2>Spectrum and bandwidth</h2>
+  <p>The radio spectrum is the range of frequencies used by radio systems. A signal occupies a region around its carrier or center frequency; modulation, filtering, and transmitter behavior determine its spectral shape. International allocations describe radio services in the ITU Radio Regulations, while administrations and regional band plans provide the operational detail that applies in a particular place. Check current official sources before transmitting; a diagram or general explanation is not an allocation table.</p>
+  <figure>
+    <img src="assets/media/spectrum-bands.svg" alt="Schematic signal spectrum showing sideband energy around a center frequency and an occupied region">
+    <figcaption>Illustration only: real spectra depend on modulation, filtering, measurement bandwidth, and the signal definition in use.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="For ideal double sideband amplitude modulation, approximate bandwidth is twice the highest modulating frequency">B<sub>DSB-AM</sub> ≈ 2 f<sub>m,max</sub></div>
+  <div class="card example">
+    <h3>Worked example: a voice sideband region</h3>
+    <p>For an ideal double-sideband AM signal carrying audio up to 3 kHz, each sideband extends about 3 kHz from the carrier, giving an approximate span of 6 kHz. Actual emissions need filtering and must meet the applicable rules; this calculation does not establish a permitted channel or emission.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Choose an appropriate receiver filter and inspect a signal's occupied region when diagnosing adjacent-channel interference. A narrower filter can reject nearby energy but may also remove wanted audio or data; bandwidth is a trade-off, not simply “the smaller the better.”</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.itu.int/pub/R-REG-RR-2024">ITU, Radio Regulations, 2024 edition</a> — international allocations and radio-service definitions; local administration rules also apply.</li>
+    <li><a href="https://www.arrl.org/files/file/General%20Class%20License%20Manual/About-FM-Silver-QST.pdf">ARRL, About FM</a> — an educational treatment of modulation and practical bandwidth estimates.</li>
+  </ol>
+</section>

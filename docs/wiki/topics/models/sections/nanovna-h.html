@@ -1,0 +1,38 @@
+<section id="nanovna-h" aria-labelledby="nanovna-h-title">
+  <h2 id="nanovna-h-title">NanoVNA-H — 2.8-inch Hugen design</h2>
+  <p><strong>Status:</strong> established hardware family with its own H firmware branch; DipStick Lite 0.18 is released for the 2.8-inch H. Upstream also lists Lite 0.19 test 1 for Windows installation/startup/PC-program checks, but that test build had not run on a unit when checked 27 December 2026. It is not the H4 with a smaller screen, and its firmware image is not interchangeable with H4 firmware.</p>
+  <figure>
+    <img src="/wiki/assets/media/model-nanovna-h.svg" alt="Original schematic outline of the compact NanoVNA-H, with a 2.8-inch display and two SMA measurement ports; not a product photograph.">
+    <figcaption>Original identification illustration, not to scale and not a board-level schematic. Confirm the label and clock variant on the actual unit.</figcaption>
+  </figure>
+  <figure>
+    <img src="/wiki/assets/media/nanovna-generic.jpg" alt="A compact black NanoVNA analyzer displaying a Smith chart; the source does not identify the exact model or hardware revision.">
+    <figcaption>Generic NanoVNA family example; the source does not identify its exact model or revision, so this is not an identification reference for the NanoVNA-H. Photograph by Elgull, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> via <a href="https://commons.wikimedia.org/wiki/File:NanoVNA.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>; resized to 1280 × 960.</figcaption>
+  </figure>
+
+  <h3>Identification and hardware variants</h3>
+  <p>The Hugen NanoVNA-H is the smaller 2.8-inch member of the H/H4 family. The upstream firmware builds it for an STM32F072 target, separately from the H4's STM32F303 target. Units and clones can vary internally despite similar cases. Hugen's current source distinguishes Si5351 (<code>SI</code>), MS5351 (<code>MS</code>) and ZeeTK/SJWCH5351 (<code>ZK</code>) clock-generator variants; the label suffix or hardware information should decide which configuration applies. Hugen documents the H rev3.7 as a revision using the compatible ZeeTK NE602A mixer.</p>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Attribute</th><th>Source-backed description</th></tr></thead>
+      <tbody>
+        <tr><td>Display</td><td>2.8-inch TFT touchscreen, commonly 320 × 240.</td></tr>
+        <tr><td>Processor family</td><td>STM32F072; upstream H firmware uses target <code>F072</code>.</td></tr>
+        <tr><td>Frequency coverage</td><td>Hugen describes later H hardware as extending toward 1.5 GHz. Harmonic operation above the fundamental region is more unit- and frequency-dependent; do not assume every older board achieves the same usable dynamic range.</td></tr>
+        <tr><td>Clock variants</td><td><code>SI</code>, <code>MS</code>, or <code>ZK</code> require the matching firmware configuration and band table.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Measurement procedure and limits</h3>
+  <ol>
+    <li>Identify the H model, board label and clock variant before selecting firmware or PC tools. Never use an H4 image on an H.</li>
+    <li>For an antenna or other one-port DUT, set a sweep inside the actual unit's usable range, connect the calibration standards to the same cable/adapters that will be used for the DUT, and complete OPEN, SHORT and LOAD on PORT 1. Recalibrate after changing the frequency span or reference plane.</li>
+    <li>For S21, use a firmware and H hardware combination that supports two-port measurement, connect a through standard between the calibrated test leads, and confirm the calibration status before taking data.</li>
+    <li>Use the exact DipStick Lite release for the 2.8-inch H. Its constrained memory means it has fewer tools than the H4 edition; its alternative Smith/no-SD builds are mutually exclusive.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>RF safety:</strong> disconnect transmitters and DC sources. A NanoVNA port is a measurement input, not a radio or amplifier output.</aside>
+
+  <h3>Sources</h3>
+  <p>Model and firmware details checked 27 December 2026. Clock variant and board-revision notes come from the upstream <a href="https://github.com/hugen79/NanoVNA-H" target="_blank" rel="noopener noreferrer">Hugen NanoVNA-H source and README</a> and its <a href="https://github.com/hugen79/NanoVNA-H/releases" target="_blank" rel="noopener noreferrer">release notes</a>. DipStick Lite status and feature limits are in the <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">upstream DipStick README</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ</a>.</p>
+</section>

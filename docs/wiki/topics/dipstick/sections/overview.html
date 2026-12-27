@@ -8,22 +8,27 @@
   <p>DipStick replaces or adapts the analyzer's application screens and controls so antenna and feed-system tasks are easier to reach. It uses the analyzer's existing RF hardware; it does not add a new receiver, transmitter, frequency range, or measurement accuracy beyond what the particular instrument supports. A familiar DipStick screen also does not mean that two different NanoVNA models use the same hardware or firmware image.</p>
   <p>On the NanoVNA-H4, the project README says that builds from DT-1.0 draw every screen themselves. They do not include the stock NanoVNA-D graph screens, menus, or keypads (there is no Classic Mode). This frees space for DipStick features, but users who specifically need the stock interface or its 401-point laboratory sweeps should use the stock firmware. The NanoVNA-H4 DipStick sweep supports up to 201 points; Multi-band Scan uses up to 51 points per band. USB operation is retained, while the internal-header serial console is disabled in this edition.</p>
 
-  <h3>Supported analyzers and editions</h3>
-  <p>The repository's README describes DipStick 2.0 as released for the models below. A release may add special, revision-specific, or test builds, so this table is a guide to the product families—not permission to flash a file intended for a different unit.</p>
+  <h3>Analyzer cards and current port status</h3>
+  <p>The cards below separate hardware identity from the status of the community firmware port. Status and test notes were checked against the upstream DipStick README, FAQ and releases on 27 December 2026. A named release or a successful report from one owner does not imply complete support for every board variant.</p>
   <div class="scroll-table">
     <table>
-      <thead><tr><th>Analyzer</th><th>Edition and notes</th></tr></thead>
+      <thead><tr><th>Analyzer</th><th>DipStick status</th></tr></thead>
       <tbody>
-        <tr><td>4-inch NanoVNA-H4</td><td>Full NanoVNA-H4 edition. DipStick 2.0 adds Custom range, resonance marks, and PORT 2 screens; check release notes for the exact build and required calibration.</td></tr>
-        <tr><td>2.8-inch NanoVNA-H</td><td>Separate <strong>DipStick Lite</strong> firmware. It has Antenna Check, Tune Mode, SWR Chart, Cable Check, Coax Test, and a calibration wizard. The README describes it as feature-complete, with limited room for future additions; it is not simply the full NanoVNA-H4 image scaled to a smaller screen.</td></tr>
-        <tr><td>NanoVNA-F V2, Rev.C and Rev.D</td><td>Use the image for the exact revision shown by the device. Both revisions have separate DipStick 2.0 releases; the Rev.C build corrects that revision's readings. The rough 1 MHz–1 GHz calibration mentioned by the project is for Rev.D only. PORT 2 measurement code is comparatively new, so read the release notes carefully.</td></tr>
-        <tr><td>NanoVNA-F V3</td><td>A DipStick 2.0 build is released, but V3 hardware can use different display and synthesizer variants. Confirm the exact board and release notes; testing reports in the repository are tied to specific units.</td></tr>
-        <tr><td>LiteVNA 64 and SAA-2N</td><td>The repository lists DipStick 2.0 builds for these models. Follow each model's own release instructions and verify feature availability against its release notes.</td></tr>
-        <tr><td>Other NanoVNA-family hardware</td><td>Some units may have experimental builds, or no build at all. A similar name, screen size, or connector layout is not evidence of compatibility.</td></tr>
+        <tr><td><a href="#nanovna-h4">NanoVNA-H4</a></td><td>Main released target; use the H4-specific package and current release instructions.</td></tr>
+        <tr><td><a href="#nanovna-h">NanoVNA-H</a></td><td>Separate DipStick Lite release; memory and feature set differ from H4.</td></tr>
+        <tr><td><a href="#nanovna-h4-plus">NanoVNA-H4 PLUS</a></td><td>Experimental test build only; not the regular H4 image.</td></tr>
+        <tr><td><a href="#gecko-f072">Gecko F072C8 clone</a></td><td>One partial owner test; no general compatibility claim.</td></tr>
+        <tr><td><a href="#nanovna-f-v2-revc">NanoVNA-F V2 Rev.C / C3</a></td><td>Experimental Rev.C-specific 2.0 release; limited unit/panel coverage.</td></tr>
+        <tr><td><a href="#nanovna-f-v2-revd">NanoVNA-F V2 Rev.D</a></td><td>Experimental Rev.D-specific 2.0 release; do not substitute the Rev.C image.</td></tr>
+        <tr><td><a href="#nanovna-f-v3">NanoVNA-F V3</a></td><td>Experimental test build; two-owner hardware tests, with calibration still under investigation.</td></tr>
+        <tr><td><a href="#nanovna-f-original">Original NanoVNA-F</a></td><td>Experimental, hardware-specific port; avoid unsupported bootloader variants.</td></tr>
+        <tr><td><a href="#deepvna-101">DeepVNA 101 HW3.2</a></td><td>Separate experimental port for the rotary-control hardware.</td></tr>
+        <tr><td><a href="#saa-2n">SAA-2N / V2_2</a></td><td>Community V2_2 port; distinct architecture and update path.</td></tr>
+        <tr><td><a href="#litevna-64">LiteVNA 64</a></td><td>2.0 release has owner reports; 2.1 test 3 is still a test build.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The project also publishes model-specific test releases from time to time. For example, the Releases page can contain a test package for a particular NanoVNA-H4 variant. Treat a test build as intended for only the hardware identified in that release, not as a general NanoVNA-H4 update.</p>
+  <p>These are not interchangeable families. Confirm the model, hardware revision, display identifier and, where relevant, clock/synthesizer variant before installing anything. For full specifications, measurement procedures, cautions and cited sources, use each linked model card. Follow the dedicated guides for <a href="#dipstick-installation">choosing/installing and restoring firmware</a>, <a href="#dipstick-calibration">calibration</a>, and <a href="#dipstick-sd-storage">SD storage and Companion files</a>.</p>
 
   <h3>Measurement tools</h3>
   <ul>
@@ -61,7 +66,7 @@
   <aside class="safety" role="note"><strong>RF and electrical safety:</strong> disconnect the analyzer from transmitting equipment and from unsafe DC sources before connecting it. Never connect a transmitting radio to a NanoVNA port; RF power can damage the analyzer. Follow the analyzer's own input limits, and use appropriate precautions around elevated antennas, lightning, and exposed feed lines.</aside>
 
   <h3>Source, status, and licensing</h3>
-  <p>This overview was checked against the upstream README and Releases page on 25 December 2026. Project support, release names, test status, and installation steps can change; consult the current documentation before acting. The upstream project states that DipStick is free software under the GNU General Public License, version 3 or later, and is supplied without warranty. Installation is at the user's risk.</p>
+  <p>This overview was checked against the upstream README and Releases page on 27 December 2026. Project support, release names, test status, and installation steps can change; consult the current documentation before acting. The upstream project states that DipStick is free software under the GNU General Public License, version 3 or later, and is supplied without warranty. Installation is at the user's risk.</p>
   <ul>
     <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">Official source repository and README</a></li>
     <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases" target="_blank" rel="noopener noreferrer">Official firmware releases and change notes</a></li>

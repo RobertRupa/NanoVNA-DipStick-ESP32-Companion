@@ -1,0 +1,25 @@
+name: Check ESP-IDF component updates
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-managed-components:
+    name: Check managed component versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Resolve current ESP-IDF component versions
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1.1
+          target: esp32c5
+          path: .
+          command: >-
+            idf.py update-dependencies &&
+            git diff --exit-code HEAD -- dependencies.lock

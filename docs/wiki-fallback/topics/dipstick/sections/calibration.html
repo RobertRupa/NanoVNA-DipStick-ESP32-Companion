@@ -1,0 +1,12 @@
+<section id="dipstick-calibration" aria-labelledby="dipstick-cal-title">
+  <h2 id="dipstick-cal-title">Calibration and measurement</h2>
+  <ol>
+    <li>Set the sweep and leave the final cable, adapters and fixture connected.</li>
+    <li>At the DUT reference plane, run OPEN, SHORT and LOAD on PORT 1, in the order requested by the instrument. Verify with a known 50-ohm load.</li>
+    <li>For transmission/S21, complete the prompted THRU calibration between PORT 1 and PORT 2; OSL alone does not calibrate S21.</li>
+    <li>Record model, firmware, range and cable arrangement. Recalibrate after changing span, cable, adapter or reference plane.</li>
+  </ol>
+  <p>H4 provides rough starter corrections on some ranges, not a substitute for real standards. H and F V2 require calibration per range; F V2 Rev.C loses calibration when switching stock/DipStick. The F V3 V0.3 test 1 has one unresolved report of HF ALL being saved as VHF/UHF. LiteVNA 64 test 3 keeps test 1/2 calibration, but a move from 2.0 requires calibration of every range including THRU.</p>
+  <aside class="safety"><strong>Never transmit into a VNA.</strong> A calibration is not a measurement certification; use the exact model's input limits.</aside>
+  <p>See <a href="#dipstick-sd-storage">SD calibration backup notes</a> and each <a href="#nanovna-dipstick">model card</a>.</p>
+</section>

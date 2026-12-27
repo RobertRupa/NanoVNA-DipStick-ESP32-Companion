@@ -16,6 +16,164 @@ WebGUI provides band/region/mode selection, single and multi-band scans, Tune,
 the calibration wizard, Cable Check, Coax Test, Saved Results, raw diagnostics,
 ESP32 OTA, and STM32 boot/reset controls when configured.
 
+### Global LCD design system and SD theme assets
+
+The NanoVNA-DipStick LCD design system is the shared visual foundation for all
+firmware-hosted WebGUI views and states. The page has local navigation for
+Measurements, NanoVNA-H4 controls, SD files, and Settings; it does not render a
+parallel LCD menu, screen Canvas, or framebuffer. Existing login, measurement,
+OTA, app catalog, and SD-file features keep their API contracts.
+
+After authentication, a progress loader reads the theme index, bitmap-font
+index, selected theme profile, and one font-density set from the NanoVNA-H4 SD
+card. During an actual SD fetch it becomes a full-screen overlay; browser-cache
+hits do not block the WebGUI. Requests use the existing authenticated
+`GET /api/v1/sd/file?path=...` route and are sequential because SD operations
+share the DTAPI/UART transaction path. SD routes wait up to 180 seconds for an
+in-progress NanoVNA-H4 operation to release the shared lock before returning a
+busy response. No firmware endpoint or DTAPI protocol operation is added.
+
+The index is `sdcard/companion/theme/dipstick/index.json` and lists five theme
+profiles. Each directory provides `theme.css`, `theme.json`,
+`design-tokens.json`, `layout.json`, `screens.json`, and `controls.json`.
+Design-token, layout, and control files use the shared v2 contracts for global
+colors, typography roles, responsive layout, view labels, and component
+variants; `theme.css` contains global `:root` tokens rather than an LCD-only
+selector. `screens.json` provides labels for the four local views, not a
+second-screen rendering model.
+
+`sdcard/companion/fonts/fonts.json` selects the `1x` or `1.5x` bitmap font set.
+Its PNG atlases and JSON metrics support short labels through a shared DOM
+typography component; labels use the larger `dt_font_big` atlas and compact
+buttons use the complete `dt_font_body` glyph set. Readable semantic DOM text
+remains available to assistive technology and is used for longer content and
+form controls; the vertical sidebar toggle keeps browser text to preserve its
+layout. The font metrics express `lineHeight` in logical CSS pixels and glyph
+bounds, offsets, and advances in physical atlas pixels, which the renderer
+scales by the selected density. Glyph bitmap bounds are rendered separately
+from advance widths, so left and right overhangs do not get clipped or change
+text spacing. Compatible original LCD `.FNT` files remain in
+`sdcard/dipstick/fonts/`, but
+the browser does not fetch them as part of theme loading or use `@font-face`.
+The **Font size** control in the page header is available before login and
+offers 16, 18, 20, 22, 24, 28, and 32 px; the default is 18 px. The selected
+size is saved in browser storage for the WebGUI origin and scales browser text
+and bitmap labels. It does not change text inside SD-app iframes or browser
+zoom.
+
+After the first successful read, raw theme and typography assets are persisted
+in origin-scoped browser `IndexedDB` and reused after page reloads. Parsed
+profiles and decoded atlases remain in memory for the current page; logout
+clears that in-memory state but retains the non-sensitive browser cache. The
+**Reload SD assets** button beside the theme selector clears the persisted copy
+and reads the latest files from the H4 card; it is hidden after a successful
+load and remains available while loading or when recovery is needed. If browser
+storage is unavailable or a cached asset fails validation, the loader falls
+back to the existing authenticated SD route and validates the fetched data
+before use. A missing, malformed, oversized, or unsupported resource keeps the
+embedded fallback theme and readable text active and offers a retry. The checked-in `main/webgui.html`
+is a shell template; `tools/build_webgui.py` combines ordered styles,
+components, core modules, and feature views into one HTML document.
+`main/CMakeLists.txt` validates theme resources, synchronizes H4 palette data,
+and embeds the completed page; browsers do not request extra UI files from
+firmware. See [`sdcard/companion/README.md`](../../sdcard/companion/README.md)
+for the asset layout and regeneration procedure.
+
+### SD card web applications
+
+The `/api/v1/apps` endpoint reads the `dipstick-app-catalog-v1` catalog at
+`companion/apps/manifest.json` and loads each listed app's local
+`companion/apps/<app-id>/manifest.json` for its display metadata. Only apps
+listed in the central catalog are shown; missing packages and malformed or
+incomplete package manifests are skipped. A missing central catalog yields an
+empty app list, while a malformed or unsupported catalog returns an error.
+Catalog `gitUrl` values identify sources for local refresh only; the device
+does not download app files from GitHub at runtime. Before login, the WebGUI
+shows valid apps whose package manifest sets `"requiresLogin": false`; after
+login it also shows valid protected apps. The contract, example folder, and
+installation instructions are in
+[`sdcard/companion/apps/README.md`](../../sdcard/companion/apps/README.md).
+The app catalog and the Wiki/Electrical KB/HAM KB/DipDesk shortcuts are grouped in a
+right-hand sidebar. Use its edge control to hide or reopen the sidebar; its
+expanded state is reflected to assistive technology, and hidden contents are
+removed from keyboard navigation.
+
+The entry page and local assets are served directly from the NanoVNA-H4 SD card
+through the existing DTAPI file service. The WebGUI runs each app in an iframe
+with `sandbox="allow-scripts"` and no `allow-same-origin`; it does not pass its
+session token to the frame. Public app resources are readable without login.
+Firmware checks `requiresLogin` on each protected resource request, rejects
+traversal, confines reads to that app's directory, and never enables writes on
+the app routes. App resource responses include `Access-Control-Allow-Origin: *`
+so sandboxed app JavaScript with an opaque `null` origin can fetch its resources;
+the read-only routes do not accept WebGUI credentials. The host can issue a
+read-only capability for one protected app; it expires after 10 minutes, and at
+most eight capabilities may be active at once. These reads share the
+NanoVNA-H4 UART with other DTAPI operations and may wait behind an operation
+already in progress. This adds no DTAPI file-protocol operation and does not
+change `webflasher/`.
+
+The WebGUI shortcuts open the SD packages `wiki`, `electrical-kb`, `ham-kb`,
+and `dipdesk` when those valid manifest entries are present. Wiki, Electrical
+KB, and HAM KB are public and appear before login; DipDesk is listed after
+login and is available only from its SD package. If Wiki is missing or cannot
+be opened, the shortcut and running-app panel retain a link to the
+firmware-hosted `/wiki` fallback, which has the same topics/section IDs and
+shorter articles. Electrical KB, HAM KB, and DipDesk have no firmware fallback.
+The SD packages are generated from `docs/wiki/`, `docs/electrical-kb/`,
+`docs/ham-kb/`, and `main/dipdesk.html` by `python -B tools/package_sd_apps.py`
+and copied to `companion/apps/wiki/`, `companion/apps/electrical-kb/`,
+`companion/apps/ham-kb/`, and `companion/apps/dipdesk/` on the H4 card. To
+regenerate HAM KB without rewriting the other generated apps, run
+`python -B tools/package_sd_apps.py --ham-kb-only`. HAM KB is an English offline
+amateur-radio reference with local topic navigation and search. Its selector
+lists only the `global`, `eu`, and `pl` packs in the app's local region index;
+articles and illustrations load from the SD package, while external citations
+are links only. Regional regulatory summaries state their jurisdiction, review
+date, and official sources, and are educational guidance rather than legal
+advice or authorization to transmit. Electrical KB is a self-contained
+electronics reference with offline articles, resistor decoders, and local
+illustrations; it does not call device APIs or use the DipDesk host bridge.
+HAM KB’s global articles also include antenna construction and offline
+calculators, AM/FM receiver/transmitter concepts, communication-protocol
+decoding, a local Morse encoder/audio tool, and repeater architecture and
+operating guidance. Broadcast, aeronautical, and PMR examples are receive-only;
+the calculators and audio generator do not control radio hardware, and no new
+device API or host bridge is added. Article text and media are local; external
+citations require a network to open.
+`main/dipdesk.html` remains the canonical DipDesk packaging source only.
+The app catalog and running-app panel can enter browser full screen and provide
+an **Exit full screen** control; when the Fullscreen API is unavailable or
+denied, a viewport-sized overlay provides the same exit control. **Open in new
+tab** starts the app through the WebGUI shell with only its app ID in the URL,
+so the sandboxed iframe and DipDesk host bridge remain in use rather than
+exposing a direct SD resource URL.
+
+Only the protected DipDesk app may use the host `postMessage` bridge. Its named
+operations are `device.status`, `device.capabilities`, `h4.scan`, `h4.tune`,
+`measurement.filter`, `measurement.chart`, `measurement.choke`,
+`measurement.cable`, `measurement.coax`, `results.list`, `results.get`,
+`results.compare`, `results.save`, `results.delete`, `calibration.status`, and
+`calibration.action`. The host checks the active frame source, sandbox's
+opaque `null` origin, request ID, exact message keys, and an operation-specific
+argument schema. Scans require valid band/region/mode IDs and 2–201 points;
+optional frequency bounds must be an increasing integer-Hz pair from 50 kHz
+to 3 GHz. Tune uses the same frequency limits. Filter and chart measurements
+require a valid range and 2–201 points (chart kind is fixed to `loss`);
+coax accepts only `open` or `short`. Saved-result IDs are 1–65535 and compares
+require two distinct IDs. Calibration actions are `begin`, `open`, `short`,
+`load`, and `abort`; `begin` requires range 0–3.
+
+The host makes calls with its own authenticated session; the app never receives
+the token. It maps each operation to a fixed API route and provides no generic
+URL proxy. Measurement actions require host approval; approval for scan, tune,
+filter, chart, choke, or cable remains only until the app is closed. Each coax
+measurement, saved-result save/delete, and calibration action prompts for host
+approval individually. These operations remain subject to the NanoVNA-H4
+capabilities and the same shared UART/DTAPI limits described above. The
+`dipstick-app-v1` message contract and installation details are in
+[`sdcard/companion/apps/README.md`](../../sdcard/companion/apps/README.md).
+
 ### Settings
 
 The authenticated **Settings** panel groups four device areas:
@@ -175,6 +333,12 @@ panels from the reported bands, modes, regions, and supported functions.
 | `GET /api/v1/sd/files?path=assets&offset=0` | Lists up to 100 entries from the NanoVNA-H4 SD directory; omit `path` for the root and use `next_offset` while `complete` is `false`. Requires NanoVNA-H4 firmware with the `DTAPI/1` file service and SD assets support. |
 | `GET /api/v1/sd/file?path=assets%2Fconfig.ini` | Downloads a file from the NanoVNA-H4 SD card as `application/octet-stream`; file paths are limited to 126 bytes and downloads to 8 MiB. |
 | `POST /api/v1/sd/file?path=assets%2Fconfig.ini&overwrite=false` | Uploads a raw `application/octet-stream` body to the NanoVNA-H4 SD card (maximum 8 MiB). Existing files return `409 Conflict` unless `overwrite=true`; path traversal and the root-level `DTAPhhhh.TMP` / `DTAPhhhh.BAK` staging names are rejected. |
+| `DELETE /api/v1/sd/file?path=assets%2Fconfig.ini&confirm=true` | Deletes one file from the NanoVNA-H4 SD card. Requires explicit confirmation; directories cannot be deleted. |
+| `POST /api/v1/sd/directory?path=assets%2Ffonts` | Creates one directory; its parent must already exist. Creating an existing directory succeeds without changing it. Requires authenticated WebGUI access and NanoVNA-H4 DTAPI `MKDIR` (`0x09`) support. |
+| `GET /api/v1/apps` | Lists valid public apps for guests; a valid WebGUI Bearer token also includes protected apps. Requires the NanoVNA-H4 `DTAPI/1` file service and SD assets support. |
+| `POST /api/v1/apps/access` | Authenticated JSON `{"appId":"rf-notes"}`; issues a 10-minute, read-only capability for one protected app. At most eight capabilities may be active. |
+| `GET /api/v1/app-resources/<app-id>/<path>` | Reads a supported public app resource; a protected app requires the WebGUI Bearer token on this route. Read-only and confined to the app directory. |
+| `GET /api/v1/app-access/<capability>/<app-id>/<path>` | Reads a protected app resource using the short-lived capability issued for that app; no WebGUI token is sent to the iframe. |
 | `POST /api/v1/scan` | Single scan: `{"band_id":5,"region_id":2,"mode_id":0,"points":201}`. Optional `start_hz` and `stop_hz` must be supplied together and stay inside the selected band. |
 | `POST /api/v1/scan` | Multi-scan: `{"band_ids":[0,1,2],"region_id":2,"mode_id":0,"points":51}`. Up to 10 band IDs; at most 51 points per band. |
 | `POST /api/v1/tune` | `{"frequency_hz":14200000}` returns SWR and R/X at the requested frequency. |
@@ -209,11 +373,90 @@ command family exposes the same typed operations for diagnostics.
 SD file operations use the NanoVNA-H4's separate binary `dtapi file` session,
 not the allow-listed text command endpoint. The DTAPI file protocol uses
 CRC-checked COBS frames and stop-and-wait acknowledgements. Uploads are staged
-and committed by the NanoVNA-H4 firmware; the ESP32 accepts only validated
-relative paths and aborts interrupted sessions. This interface does not format
-the SD card or delete files. A supported card and NanoVNA-H4 firmware built
-with the `DTAPI/1` file service and SD assets support are required; the
-documented upstream build uses `DTAPI=1 SD_ASSETS=1`.
+and committed by the peer firmware; the ESP32 accepts only validated relative
+paths and aborts interrupted sessions. This interface does not format the SD
+card. A supported card and NanoVNA-H4 firmware built with the `DTAPI/1` file
+service and SD assets support are required; the documented upstream build uses
+`DTAPI=1 SD_ASSETS=1`. File deletion uses the DTAPI `DELETE` operation (`0x08`),
+and directory creation uses `MKDIR` (`0x09`). Older STM32 peers without these
+extensions retain list, download, and upload support but cannot provide the
+corresponding operation. SD list, transfer, delete, and mkdir requests wait up
+to 180 seconds for the shared H4 operation lock to become available; if it
+remains busy, the route returns `503 Service Unavailable`.
+
+The authenticated WebGUI displays a blocking, accessible busy dialog while it
+lists directories or downloads, uploads, and deletes files. The dialog closes
+while the user responds to overwrite or delete confirmation and resumes only
+when a confirmed operation continues.
+
+For command-line updates, `python tools/update_sdcard.py --base-url
+http://192.168.4.1` uploads the repository's `sdcard/` tree through the same
+authenticated API. The developer script defaults to the WebGUI credentials
+`dipstick` / `dipstick`; set `DIPSTICK_PASSWORD` in the environment to use
+another password. It sends files sequentially and uses `overwrite=true` for
+each upload. Before uploading, it lists each destination directory, creates
+missing directories from parent to child through `POST /api/v1/sd/directory`,
+and lists them again to verify creation. This requires H4 peer firmware with
+DTAPI `MKDIR` (`0x09`) support; the firmware source for that peer is maintained
+outside this repository. Transient SD/H4 busy `503` responses are retried up to
+twice, with 2- and 4-second delays. Use `--dry-run` to validate and list the
+paths without contacting the device, or `--source-dir` and `--remote-dir` to
+select a local subtree and its relative card destination. The script does not
+delete remote-only files. Files remain subject to the 8 MiB size and 126-byte
+path limits.
+
+#### SD card web application API
+
+`GET /api/v1/apps` scans `companion/apps/` and returns `{"apps":[...]}`. A
+guest receives only entries with `requiresLogin: false`; an authorized request
+also receives protected entries. Invalid manifests are omitted. `POST
+/api/v1/apps/access` requires the WebGUI Bearer token and a JSON `appId` for a
+valid protected app. It returns a random `capability` and `expiresIn: 600`;
+after eight capabilities are active, new grants return `503` until a grant
+expires.
+
+`GET /api/v1/app-resources/<app-id>/<path>` serves an app file with its
+allow-listed MIME type. Public resources need no token; protected resources on
+this direct route require the WebGUI Bearer token. The iframe instead uses
+`GET /api/v1/app-access/<capability>/<app-id>/<path>`, which checks the
+capability and manifest for every request. The capability is read-only, scoped
+to the issuing app, and expires after 10 minutes. Resource extensions are HTML,
+HTM, CSS, JS, MJS, JSON, PNG, JPG, JPEG, GIF, SVG, WebP, and ICO; individual
+resources are limited to 8 MiB and manifests to 4 KiB. The decoded full SD path
+must fit the DTAPI 126-byte path limit; absolute paths, empty components,
+traversal, and unsupported extensions are rejected.
+
+App pages should use relative paths for local CSS, scripts, and assets so the
+browser requests them under the same app route. They communicate with the host
+using messages shaped like:
+
+```json
+{"channel":"dipstick-app-v1","type":"request","id":"req-1","operation":"device.status"}
+```
+
+Supported operations are `device.status` and `device.capabilities` with no
+payload; `h4.tune` with `{"frequency_hz":14200000}`; and `h4.scan` with
+`band_id`, `region_id`, `mode_id`, and `points` (2–201), plus an optional paired
+`start_hz`/`stop_hz` range (50 kHz–3 GHz). Replies use the same channel and
+request ID with `type: "response"`, `ok`, and either `result` or `error`. The
+host accepts messages only from its active iframe's opaque `null` origin and
+does not offer arbitrary REST or network requests to the app.
+
+For example, fetch the guest catalog, issue a private app grant with the
+WebGUI token, then request the app's entry using only the scoped capability:
+
+```sh
+curl --fail-with-body http://192.168.4.1/api/v1/apps
+
+CAPABILITY=$(curl --fail-with-body --silent --show-error \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H 'Content-Type: application/json' \
+  --data '{"appId":"rf-notes"}' \
+  http://192.168.4.1/api/v1/apps/access | jq -r .capability)
+
+curl --fail-with-body \
+  "http://192.168.4.1/api/v1/app-access/${CAPABILITY}/rf-notes/index.html"
+```
 
 `GET /api/v1/sd/files` returns JSON with `entries` (`name`, `size`, and
 `directory` for each entry), the requested `path` and `offset`, `next_offset`,
@@ -228,8 +471,11 @@ are rejected.
 `application/octet-stream` body up to 8 MiB. Without `overwrite=true`, an
 existing file returns `409 Conflict`; a successful upload returns JSON with
 `ok`, `bytes`, and `overwritten` and uses `201 Created` for a new file or
-`200 OK` when replacing one. All three routes require the WebGUI session
-Bearer token. The matching routes are listed in [Endpoints](#endpoints).
+`200 OK` when replacing one. `DELETE /api/v1/sd/file` requires the `path` and
+`confirm=true` query parameters and removes files only; a missing file returns
+`404 Not Found`, a directory returns `409 Conflict`, and missing confirmation
+or invalid paths return `400 Bad Request`. All four routes require the WebGUI
+session Bearer token. The matching routes are listed in [Endpoints](#endpoints).
 
 #### DipDesk DTAPI measurement contract
 
@@ -305,12 +551,68 @@ curl --fail-with-body --show-error \
   -H 'Content-Type: application/octet-stream' \
   --data-binary @config.ini \
   'http://192.168.4.1/api/v1/sd/file?path=assets%2Fconfig.ini'
+
+curl --fail-with-body --show-error -X DELETE \
+  -H "Authorization: Bearer ${TOKEN}" \
+  'http://192.168.4.1/api/v1/sd/file?path=assets%2Fconfig.ini&confirm=true'
 ```
 
 The upload above creates a new file; if that path already exists, the server
 returns `409 Conflict`. To replace it, append `&overwrite=true` to the upload
-URL after confirming that replacement is intended. These endpoints do not
-provide file deletion or SD-card formatting.
+URL after confirming that replacement is intended. The delete example also
+requires explicit confirmation and cannot remove directories. These endpoints
+do not provide SD-card formatting.
+
+#### Local Python DTAPI emulator
+
+The optional serial peer uses the repository's `sdcard/` directory by default,
+so WebGUI file operations can be tested without an SD card or the STM32 peer.
+From the project root, install `pyserial` and select the serial port and baud
+rate connected to the ESP32 UART:
+
+```sh
+python -m pip install -r tools/dtapi_server/requirements.txt
+python -m tools.dtapi_server --port /dev/ttyUSB0 --baud-rate 921600
+```
+
+The baud rate must match the ESP32 UART setting; `--root /path/to/sdcard` can
+select another existing directory. The peer supports LIST, STAT, GET, PUT, and
+DELETE, limits transfers to 8 MiB, and confines resolved paths (including
+symlinks) to the selected root. DELETE removes files only. The ESP32 REST
+endpoints remain authenticated; a real STM32 peer needs the matching DELETE
+extension before WebGUI deletion can work with that firmware.
+
+#### Local WebGUI test adapter
+
+To run the embedded WebGUI against the Python DTAPI peer without an ESP32 or
+serial hardware, start the POSIX loopback adapter from the project root:
+
+```sh
+python -m tools.dtapi_server.webgui_test --port 8765
+```
+
+Open `http://127.0.0.1:8765/` and use the local test login `dipstick` /
+`dipstick`. The adapter serves `main/webgui.html`, mocks only the
+status, settings, and capabilities responses needed to initialize the page, and
+routes SD REST requests through a pseudo-terminal to the real Python DTAPI
+peer. It binds only to loopback. It does not execute `main/web_server.c`,
+emulate measurements, or replace a test on the ESP32 firmware.
+
+The adapter defaults to the repository's `sdcard/` directory. Browse and
+download it without mutation; use an isolated root for uploads, overwrites, or
+deletes:
+
+```sh
+TEST_ROOT="$(mktemp -d)"
+printf 'DTAPI test fixture\n' > "$TEST_ROOT/example.txt"
+python -m tools.dtapi_server.webgui_test --port 8765 --root "$TEST_ROOT"
+```
+
+Use the WebGUI file panel to check listing, download, upload, overwrite
+confirmation, and confirmed file deletion. Run the host-side integration tests
+with `python -m unittest tools.test_dtapi_server tools.test_dtapi_webgui`; both
+test modules use temporary storage and do not modify the repository's `sdcard/`.
+The pseudo-terminal adapter requires a POSIX host such as Linux or macOS.
 
 Configure the router connection from the setup AP with the session token:
 

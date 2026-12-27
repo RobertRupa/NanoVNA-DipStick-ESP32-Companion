@@ -1,0 +1,23 @@
+{
+  "defaultRegion": "global",
+  "regions": [
+    {
+      "id": "global",
+      "title": "Global guidance",
+      "description": "International context and general amateur-radio material.",
+      "catalog": "regions/global/topics/catalog.json"
+    },
+    {
+      "id": "eu",
+      "title": "Europe (EU / CEPT)",
+      "description": "European Union context and CEPT recommendations; national rules still apply.",
+      "catalog": "regions/eu/topics/catalog.json"
+    },
+    {
+      "id": "pl",
+      "title": "Poland (PL)",
+      "description": "Polish UKE licensing and operating references.",
+      "catalog": "regions/pl/topics/catalog.json"
+    }
+  ]
+}

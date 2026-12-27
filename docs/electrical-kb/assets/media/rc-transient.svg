@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="title desc">
+  <title id="title">RC capacitor charging response</title>
+  <desc id="desc">Capacitor voltage rises exponentially toward the source voltage, reaching about 63 percent at one time constant and nearly its final value after five.</desc>
+  <rect width="720" height="380" rx="18" fill="#182635"/>
+  <g stroke="#3a5268" stroke-width="1">
+    <path d="M100 60H650M100 108H650M100 156H650M100 204H650M100 252H650M210 60V300M320 60V300M430 60V300M540 60V300"/>
+  </g>
+  <g fill="none" stroke="#edf4fa" stroke-width="3" stroke-linecap="round">
+    <path d="M100 300H660m-10-8 10 8-10 8M100 310V45m-8 10 8-10 8 10"/>
+  </g>
+  <path d="M100 300C140 294 175 190 210 148C246 112 282 97 320 88C360 77 397 68 430 66C475 62 510 61 540 61C580 60 620 60 650 60" fill="none" stroke="#73d5c1" stroke-width="5" stroke-linecap="round"/>
+  <path d="M210 148V300M100 148H210" fill="none" stroke="#ffcc80" stroke-width="2" stroke-dasharray="6 6"/>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="16">
+    <text x="45" y="307">0</text><text x="36" y="259">0.2</text><text x="36" y="211">0.4</text><text x="36" y="163">0.6</text><text x="36" y="115">0.8</text><text x="36" y="67">1.0</text>
+    <text x="204" y="330">1</text><text x="314" y="330">2</text><text x="424" y="330">3</text><text x="534" y="330">4</text><text x="644" y="330">5</text>
+    <text x="302" y="360">Time, t / τ</text>
+    <text x="24" y="42">Capacitor voltage, V<tspan baseline-shift="sub" font-size="12">C</tspan> / V<tspan baseline-shift="sub" font-size="12">S</tspan></text>
+    <text x="214" y="142" fill="#ffcc80">63%</text>
+  </g>
+</svg>

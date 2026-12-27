@@ -1,0 +1,22 @@
+<section id="satellite-operations">
+  <h2>Amateur-radio satellites</h2>
+  <p>Amateur-radio satellites can provide store-and-forward, beacon, telemetry, or real-time relay services. A low-Earth-orbit pass is visible for a limited time and has changing geometry: acquisition of signal (AOS), closest approach or time of closest approach (TCA), then loss of signal (LOS). Ground stations may need directional antennas, suitable polarization, a compatible uplink/downlink pair, and Doppler correction. Active spacecraft, modes, frequencies, and operating procedures change; verify current information with the satellite organization before attempting a contact.</p>
+  <figure>
+    <img src="assets/media/satellite-pass.svg" alt="Satellite path above a ground station marked AOS, TCA, and LOS">
+    <figcaption>Illustrative pass only; HAM KB does not bundle a live satellite list, orbital elements, or current operating frequencies.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="For speeds much smaller than the speed of light, Doppler shift magnitude is approximately carrier frequency times radial speed divided by the speed of light">|Δf| ≈ f<sub>c</sub> |v<sub>r</sub>| / c</div>
+  <div class="card example">
+    <h3>Worked example: estimate a Doppler shift</h3>
+    <p>For a 145 MHz downlink and hypothetical radial speed of 1 km/s, |Δf| ≈ 145 × 10<sup>6</sup> × 1,000 / 299,792,458 ≈ 484 Hz. The sign depends on whether the range is closing or opening, and the radial speed changes throughout the pass.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Before a pass, verify the satellite's current status, allowed operating mode, uplink/downlink pair, and local station permissions. Predict the pass, listen before transmitting, correct for Doppler as needed, and keep transmissions brief so other stations can share the transponder.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.amsat.org/wordpress/wp-content/uploads/2023/06/For_Beginners_Compilation.pdf">AMSAT, For Beginners: An Amateur Radio Satellite Primer</a> — satellite passes, relay operation, and Doppler tuning.</li>
+    <li><a href="https://www.amsat.org/the-one-true-rule-for-doppler-tuning">AMSAT, The One True Rule for Doppler Tuning</a> — frequency tracking concepts for satellite contacts.</li>
+  </ol>
+</section>

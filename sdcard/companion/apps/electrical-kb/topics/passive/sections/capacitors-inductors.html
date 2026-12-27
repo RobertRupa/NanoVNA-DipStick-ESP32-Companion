@@ -1,0 +1,25 @@
+<section aria-labelledby="passive-reactive-title">
+  <h2 id="passive-reactive-title">Capacitors and inductors</h2>
+  <p>Capacitors and inductors store energy and respond differently to changing signals. Their behavior depends on frequency, value, construction, voltage, and the surrounding circuit; neither is an ideal component in a real design.</p>
+  <div class="two-col">
+    <article class="card">
+      <h3>Capacitors</h3>
+      <p>A capacitor stores energy in an electric field. It resists an instantaneous change in its voltage, so it can smooth a supply, couple a changing signal, or set a timing constant with a resistor. Its ideal reactance is X<sub>C</sub> = 1/(2πfC): larger capacitance or frequency means lower reactance.</p>
+      <p>Capacitance is commonly marked in farads, microfarads (µF), or nanofarads (nF). A three-digit code such as 104 commonly means 10 × 10⁴ pF = 100 nF. Check the datasheet for tolerance, voltage rating, dielectric behavior, polarity, and temperature dependence. Electrolytic and tantalum capacitors are polarized unless specifically marked otherwise.</p>
+    </article>
+    <article class="card">
+      <h3>Inductors</h3>
+      <p>An inductor stores energy in a magnetic field and resists a rapid change in its current. Its ideal reactance is X<sub>L</sub> = 2πfL, so it generally presents greater reactance at higher frequency. Inductors are used in filters, converters, and electromagnetic actuators.</p>
+      <p>Core saturation reduces inductance and can cause current to rise sharply. Real parts also have winding resistance, self-resonance, and a current rating that depends on temperature rise or inductance drop. Verify those limits rather than selecting a part by inductance alone.</p>
+    </article>
+  </div>
+  <article class="card">
+    <h3>RC time constant</h3>
+    <p>For a first-order RC circuit, τ = R × C. After one time constant, a charging capacitor reaches about 63% of its final voltage; after roughly five time constants it is near 99%. With R = 10 kΩ and C = 100 µF, τ = 1 s. The exact response depends on the circuit's initial condition, source, and load.</p>
+  </article>
+  <figure>
+    <img src="assets/media/rc-transient.svg" alt="An exponential capacitor charging curve reaches about 63 percent of supply voltage at one RC time constant">
+    <figcaption>Normalized response of an ideal first-order RC circuit to a step input: V<sub>C</sub>/V<sub>S</sub> = 1 − e<sup>−t/τ</sup>, with τ = RC. The curve assumes an unloaded capacitor and ideal source.</figcaption>
+  </figure>
+  <aside class="safety"><strong>Stored energy:</strong> a capacitor can retain a hazardous charge after power is removed. Before handling or measuring a circuit, follow its service procedure and verify discharge with a correctly rated meter; never short a large capacitor with a tool.</aside>
+</section>

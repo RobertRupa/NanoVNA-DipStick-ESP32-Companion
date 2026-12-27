@@ -1,0 +1,23 @@
+<section id="nanovna-h4-plus" aria-labelledby="nanovna-h4-plus-title">
+  <h2 id="nanovna-h4-plus-title">NanoVNA-H4 PLUS — distinct, experimental variant</h2>
+  <p><strong>Status: experimental and under test.</strong> Upstream DipStick lists a test build for the H4 PLUS; its exact DT-2.01 test 1 image had not been run on a unit in the release notes checked on 27 December 2026. It is not the regular NanoVNA-H4.</p>
+  <figure>
+    <img src="assets/media/model-nanovna-h4-plus.svg" alt="Original schematic outline distinguishing the NanoVNA-H4 PLUS by its rotary dial; not a product photograph.">
+    <figcaption>Original identification illustration based on upstream descriptions. It is not a photograph and does not show internal layout.</figcaption>
+  </figure>
+
+  <h3>Identification and differences</h3>
+  <p>The distinguishing exterior control called out by the upstream project is a rotary dial where the regular H4 has a lever-style control. Its controls, display behavior, colors and battery readings need model-specific handling. The public test notes report that changes for the dial were run on one unit with an older DipStick release, but the newer DT-2.01 test 1 package itself had not been run on real hardware. Battery accuracy, full calibration, SD operation and the clock-generator setting were still unchecked.</p>
+  <ul>
+    <li>Do not infer processor, RF performance, calibration layout or compatibility solely from the H4 name or case.</li>
+    <li>Do not flash the standard H4 package. The upstream test image is explicitly for H4 PLUS only.</li>
+    <li>Before any test, retain the device's exact stock firmware and recovery path; use only the upstream test instructions and report the complete hardware identifier.</li>
+  </ul>
+
+  <h3>Safe measurement approach</h3>
+  <p>When using stock firmware, follow the manual for the exact H4 PLUS revision. After any experimental firmware installation, first verify that the display and controls behave normally, then calibrate with OPEN, SHORT and LOAD at the DUT reference plane. Check against a known 50-ohm load before connecting an antenna. Treat all readings and untested control paths as provisional until confirmed on that exact unit.</p>
+  <aside class="safety" role="note"><strong>Do not treat this test build as stable support.</strong> A successful start or correct-looking display does not validate RF measurement accuracy, SD access, battery indication or recovery behavior.</aside>
+
+  <h3>Sources</h3>
+  <p>Status and test coverage checked 27 December 2026 against the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases" target="_blank" rel="noopener noreferrer">H4 PLUS test release</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/issues/322" target="_blank" rel="noopener noreferrer">upstream issue #322</a>. This page uses an original, schematic illustration; it is not a product photo.</p>
+</section>

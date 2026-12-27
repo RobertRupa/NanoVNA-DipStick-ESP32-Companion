@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" role="img" aria-labelledby="title description">
+  <title id="title">Satellite pass over a ground station</title>
+  <desc id="description">A satellite follows an orbital arc from acquisition of signal to closest approach and loss of signal while the ground station tracks it.</desc>
+  <rect width="760" height="340" rx="18" fill="#182630"/>
+  <path d="M40 265Q380 52 720 265" fill="none" stroke="#72d7c5" stroke-width="5"/>
+  <path d="M65 252Q380 76 695 252" fill="none" stroke="#f2bd61" stroke-width="4" stroke-dasharray="10 8"/>
+  <circle cx="380" cy="95" r="14" fill="#f2bd61"/>
+  <path d="M363 95h-28m90 0h28m-74-17v-18m35 18V60" stroke="#f5f7f8" stroke-width="4"/>
+  <path d="M380 260v-36m-25 36h50m-43-13 18-21 18 21" fill="none" stroke="#87b7f0" stroke-width="5"/>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="120" y="218">AOS</text><text x="380" y="52">TCA</text><text x="640" y="218">LOS</text>
+  </g>
+  <text x="380" y="310" fill="#bdcbd2" font-family="sans-serif" font-size="16" text-anchor="middle">Pass geometry and Doppler change continuously; illustration not to scale.</text>
+</svg>
