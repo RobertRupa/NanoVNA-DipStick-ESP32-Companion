@@ -47,8 +47,6 @@ static esp_err_t wiki_asset_handler(httpd_req_t *request)
   httpd_resp_set_hdr(request, "Cache-Control", "no-store");
   size_t content_length = (size_t)((uintptr_t)asset->data_end -
                                    (uintptr_t)asset->data_start);
-  if (content_length > 0 && asset->data_start[content_length - 1] == '\0')
-    content_length--;
   return httpd_resp_send(request, (const char *)asset->data_start,
                          (ssize_t)content_length);
 }

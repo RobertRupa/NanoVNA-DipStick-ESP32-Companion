@@ -1,0 +1,22 @@
+<section id="frequency-wavelength">
+  <h2>Frequency, period, and wavelength</h2>
+  <p>Frequency <em>f</em> is the number of cycles per second, period <em>T</em> is the time for one cycle, and wavelength <em>λ</em> is the distance a wave travels in one cycle. In vacuum, electromagnetic waves travel at the exact speed of light <em>c</em>; in a material or transmission line, the propagation speed is lower. Higher frequency means shorter free-space wavelength.</p>
+  <figure>
+    <img src="assets/media/wavelength-scale.svg" alt="Longer wavelength at lower frequency and shorter wavelength at higher frequency">
+    <figcaption>One wavelength spans between points with the same phase, such as crest to crest.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Wavelength in vacuum equals speed of light divided by frequency">λ<sub>0</sub> = c / f &nbsp; • &nbsp; T = 1 / f</div>
+  <div class="card example">
+    <h3>Worked example: 14.2 MHz</h3>
+    <p>Using <em>c</em> = 299,792,458 m/s, λ<sub>0</sub> = 299,792,458 / 14,200,000 ≈ 21.1 m. For a line with velocity factor 0.66, the guided wavelength is about 0.66 × 21.1 ≈ 13.9 m. Antenna dimensions are not simply the full wavelength: conductor geometry, surroundings, end effects, and feed arrangement matter.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Before building or trimming an antenna, estimate the wavelength at the intended frequency and use it as a scale check. Then follow an antenna design method and measure the installed system; do not treat a free-space fraction as a guaranteed final element length.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.nist.gov/pml/special-publication-330/sp-330-section-2">NIST, The International System of Units (SI), Section 2</a> — the exact value of the speed of light in vacuum.</li>
+    <li><a href="https://www.arrl.org/files/file/ARRL%20Handbook%20Supplemental%20Files/2023%20Edition/Radio%20Supplement.pdf">ARRL, Radio Mathematics supplement</a> — practical relationships used in radio calculations.</li>
+  </ol>
+</section>

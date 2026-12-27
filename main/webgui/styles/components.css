@@ -1,0 +1,35 @@
+    .asset-loader { display: grid; gap: .45rem; }
+    .asset-loader-panel { display: grid; gap: .45rem; }
+    .asset-loader h2, .asset-loader p { margin: 0; }
+    .asset-loader progress { width: 100%; height: .8rem; accent-color: var(--accent); }
+    .asset-loader[data-mode="fallback"] p { color: var(--warn); }
+    .asset-loader[data-mode="ready"] p { color: var(--good); }
+    .asset-loader[data-sd-fetch="true"] { position: fixed; z-index: 10002; inset: 0; box-sizing: border-box; align-content: center; justify-items: center; padding: var(--page-inset-min); background: #000b; }
+    .asset-loader[data-sd-fetch="true"] .asset-loader-panel { box-sizing: border-box; width: min(32rem, 100%); }
+    .sd-files-busy { box-sizing: border-box; width: min(32rem, calc(100vw - 3rem)); text-align: center; }
+    .sd-files-busy h2, .sd-files-busy p { margin: 0 0 .75rem; }
+    .sd-files-busy progress { width: 100%; height: .8rem; accent-color: var(--accent); }
+    .sd-files-busy::backdrop { background: #000b; }
+    #sdAppRuntime:fullscreen, #sdAppRuntime.sd-app-fullscreen { position: fixed; inset: 0; z-index: 9999; box-sizing: border-box; width: 100vw; height: 100vh; height: 100dvh; max-width: none; margin: 0; overflow: hidden; border-radius: 0; display: flex; flex-direction: column; }
+    #sdAppRuntime:fullscreen #sdAppFrame, #sdAppRuntime.sd-app-fullscreen #sdAppFrame { flex: 1 1 auto; min-height: 0; height: auto; }
+    html.sd-app-window-fullscreen, html.sd-app-window-fullscreen body { overflow: hidden; }
+    :root { --sd-app-sidebar-width: min(28rem, calc(100vw - 3.25rem)); }
+    .sd-app-sidebar { position: fixed; z-index: 10000; top: 0; right: 0; box-sizing: border-box; width: var(--sd-app-sidebar-width); height: 100vh; height: 100dvh; overflow-y: auto; padding: var(--card-padding); border-left: var(--outline-width) solid var(--border); background: var(--bg); box-shadow: 0 0 1.5rem #0008; transition: transform .2s ease, visibility .2s ease; }
+    body:not(.sd-app-sidebar-open) .sd-app-sidebar { transform: translateX(100%); visibility: hidden; pointer-events: none; }
+    .sd-app-sidebar-toggle { position: fixed; z-index: 10001; top: 50%; right: var(--sd-app-sidebar-width); writing-mode: vertical-rl; transform: translateY(-50%); }
+    body:not(.sd-app-sidebar-open) .sd-app-sidebar-toggle { right: 0; }
+    .sd-app-sidebar-header { display: grid; gap: .75rem; }
+    .sd-app-sidebar-header h2 { margin: 0; }
+    .sd-app-sidebar-links { display: flex; flex-wrap: wrap; gap: var(--component-gap); }
+    .sd-app-sidebar #sdAppCatalog { margin: var(--section-gap) 0 0; padding: 0; border: 0; }
+    @media (prefers-reduced-motion: reduce) { .sd-app-sidebar { transition: none; } }
+    .main-navigation { display: flex; flex-wrap: wrap; gap: var(--component-gap); margin: 0 0 var(--section-gap); padding: 0 0 var(--component-gap); border-bottom: var(--outline-width) solid var(--rule); }
+    .main-navigation button { border-color: var(--border); }
+    .main-navigation button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .bitmap-font-render { display: inline-flex; flex: none; align-items: center; vertical-align: middle; white-space: pre; zoom: var(--bitmap-font-scale, 1); }
+    .bitmap-font-glyph { position: relative; display: inline-block; flex: none; overflow: visible; }
+    .bitmap-font-glyph-image { position: absolute; display: block; }
+    .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+    dialog { color: var(--text); background: var(--panel); max-width: min(32rem, calc(100vw - 3rem)); border: var(--outline-width) solid var(--border); border-radius: var(--card-radius); }
+    dialog::backdrop { background: #0008; }
+

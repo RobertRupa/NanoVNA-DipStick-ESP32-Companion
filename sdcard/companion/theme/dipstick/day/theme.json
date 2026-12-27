@@ -1,0 +1,71 @@
+{
+  "format": "dipstick-companion-theme-v1",
+  "id": "day",
+  "name": "DAY",
+  "palette": {
+    "bg": {
+      "css": "#FFFFFF",
+      "rgb565": "0xFFFF"
+    },
+    "panel": {
+      "css": "#F6EEE6",
+      "rgb565": "0xF77C"
+    },
+    "text": {
+      "css": "#181818",
+      "rgb565": "0x18C3"
+    },
+    "strong": {
+      "css": "#000000",
+      "rgb565": "0x0000"
+    },
+    "muted": {
+      "css": "#5A5D5A",
+      "rgb565": "0x5AEB"
+    },
+    "para": {
+      "css": "#292829",
+      "rgb565": "0x2945"
+    },
+    "border": {
+      "css": "#8B898B",
+      "rgb565": "0x8C51"
+    },
+    "rule": {
+      "css": "#D5D2C5",
+      "rgb565": "0xD698"
+    },
+    "accent": {
+      "css": "#1044BD",
+      "rgb565": "0x1237"
+    },
+    "accent_text": {
+      "css": "#1044BD",
+      "rgb565": "0x1237"
+    },
+    "on_accent": {
+      "css": "#FFFFFF",
+      "rgb565": "0xFFFF"
+    },
+    "good": {
+      "css": "#087939",
+      "rgb565": "0x0BC7"
+    },
+    "warn": {
+      "css": "#BD5000",
+      "rgb565": "0xBA80"
+    },
+    "trace_color": {
+      "css": "#1044BD",
+      "rgb565": "0x1237"
+    },
+    "band_fill": {
+      "css": "#E6EAFF",
+      "rgb565": "0xE75F"
+    },
+    "two_line": {
+      "css": "#4A996A",
+      "rgb565": "0x4CCD"
+    }
+  }
+}

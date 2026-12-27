@@ -1,0 +1,14 @@
+<section aria-labelledby="rectifier-supply-title">
+  <h2 id="rectifier-supply-title">Example: an isolated low-voltage DC supply</h2>
+  <p>A bridge rectifier and reservoir capacitor can turn low-voltage AC from an appropriately isolated source into unregulated DC. The drawing is a functional overview, not a complete power-supply design: transformer ratings, diode surge current, capacitor ripple current, fusing, thermal performance, and load behavior all need engineering checks.</p>
+  <figure>
+    <img src="assets/media/bridge-rectifier.svg" alt="An isolated low-voltage AC source feeding a bridge rectifier, reservoir capacitor, and DC load">
+    <figcaption>Low-voltage rectification concept. The capacitor voltage can rise above the AC RMS value and falls between charging peaks under load.</figcaption>
+  </figure>
+  <article class="card">
+    <h3>Estimate the DC level and ripple</h3>
+    <p>For 9 V RMS AC, the peak is approximately 9 × √2 = 12.7 V. Subtract roughly two forward diode drops in a conducting bridge path to estimate the unloaded capacitor peak. The actual output depends on transformer regulation, diode current, ripple, and load; it must not be assumed to be a regulated 9 V DC supply.</p>
+    <p>For a full-wave bridge supplied at 50 Hz, the ripple frequency is 100 Hz. A first-order estimate is ΔV ≈ I<sub>load</sub> / (f<sub>ripple</sub> × C). For 100 mA and 1,000 µF, that is about 1 V peak-to-peak before accounting for source impedance and capacitor behavior. A regulator may be needed, and its dissipation is approximately (V<sub>in</sub> − V<sub>out</sub>) × I.</p>
+  </article>
+  <aside class="safety"><strong>Isolation is essential:</strong> only use a certified, isolated, low-voltage AC source for experiments. Never connect a breadboard, oscilloscope, USB-connected instrument, or this example directly to mains. Mains power supplies require qualified design, suitable enclosure and insulation, protection, and compliance testing.</aside>
+</section>

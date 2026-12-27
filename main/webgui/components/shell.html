@@ -1,0 +1,117 @@
+  <header class="top">
+    <div class="header-main">
+      <h1>NanoVNA DipStick Companion</h1>
+      <div id="headerStatus" class="header-status hidden">
+        <p id="deviceStatus" class="muted">Checking device status…</p>
+        <div id="wifiHeaderStatus" class="wifi-header-status">
+          <p id="wifiStatus" class="hint" role="status" aria-live="polite">Wi-Fi status is not loaded.</p>
+          <p id="wifiIpLine" class="hint hidden">DHCP address: <a id="wifiIpLink"></a></p>
+        </div>
+      </div>
+    </div>
+    <div class="header-tools">
+      <div class="font-size-control">
+        <label for="fontSizeSelect">Font size</label>
+        <select id="fontSizeSelect" aria-label="WebGUI font size">
+          <option value="16">16 px</option>
+          <option value="18" selected>18 px (default)</option>
+          <option value="20">20 px</option>
+          <option value="22">22 px</option>
+          <option value="24">24 px</option>
+          <option value="28">28 px</option>
+          <option value="32">32 px</option>
+        </select>
+      </div>
+      <div id="themeControl" class="theme-control hidden">
+        <label for="themeSelect">WebGUI theme</label>
+        <select id="themeSelect" aria-label="WebGUI color theme">
+          <!-- H4_THEME_OPTIONS_START -->
+          <option value="DT">DT</option>
+          <option value="NIGHT">NIGHT</option>
+          <option value="DAY">DAY</option>
+          <option value="PHOSPHOR">PHOSPHOR</option>
+          <option value="CB SAFE">CB SAFE</option>
+          <!-- H4_THEME_OPTIONS_END -->
+        </select>
+        <button id="assetCacheRefresh" class="action-button" type="button"
+                aria-label="Reload theme and typography resources from the NanoVNA-H4 SD card"
+                title="Clear the saved browser copy and reload resources from the SD card">Reload SD assets</button>
+      </div>
+      <a id="logoutLink" class="logout-link hidden" href="#">Logout</a>
+    </div>
+    <form id="connectForm" class="auth">
+      <div>
+        <label for="username">Login</label>
+        <input id="username" autocomplete="username" value="dipstick" maxlength="32" required>
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" maxlength="63" required>
+      </div>
+      <button class="action-button" type="submit">Log in / refresh</button>
+    </form>
+  </header>
+  <dialog id="credentialPrompt" aria-labelledby="credentialPromptTitle">
+    <form id="credentialForm">
+      <h2 id="credentialPromptTitle">Change default login?</h2>
+      <p class="hint">The WebGUI still uses its configured default credentials. You can change them now or continue with the defaults. This does not change the Wi-Fi access-point password.</p>
+      <label for="changeUsername">New login</label>
+      <input id="changeUsername" autocomplete="username" value="dipstick" maxlength="32" pattern="[A-Za-z0-9._-]+" required>
+      <label for="changePassword">New password</label>
+      <input id="changePassword" type="password" autocomplete="new-password" minlength="8" maxlength="63" required>
+      <div class="actions">
+        <button class="action-button" type="submit">Save new login</button>
+        <button id="skipCredentialPrompt" type="button">Continue with defaults</button>
+      </div>
+    </form>
+  </dialog>
+  <p id="notice" class="notice" role="status" aria-live="polite">Log in to access the WebGUI.</p>
+  <dialog id="sdFilesBusyDialog" class="sd-files-busy"
+          aria-labelledby="sdFilesBusyTitle" aria-describedby="sdFilesBusyMessage">
+    <h2 id="sdFilesBusyTitle">NanoVNA-H4 SD card is busy</h2>
+    <p id="sdFilesBusyMessage">Waiting for the file operation to start…</p>
+    <progress aria-label="SD card file operation in progress"></progress>
+  </dialog>
+  <p id="wifiLoginHint" class="hint">Sign in to unlock device controls and Wi-Fi settings.</p>
+  <section id="assetLoader" class="asset-loader hidden" aria-labelledby="assetLoaderTitle" aria-live="polite">
+    <div class="asset-loader-panel card">
+      <h2 id="assetLoaderTitle">Loading theme and typography resources</h2>
+      <p id="assetLoadStatus">Waiting for authentication.</p>
+      <progress id="assetLoadProgress" max="1" value="0" aria-label="Theme resource loading progress"></progress>
+      <button id="assetRetry" class="action-button hidden" type="button">Retry SD resource loading</button>
+    </div>
+  </section>
+  <button id="sdAppSidebarToggle" class="action-button sd-app-sidebar-toggle" type="button"
+          aria-controls="sdAppSidebar" aria-expanded="true">Hide apps</button>
+  <aside id="sdAppSidebar" class="sd-app-sidebar" aria-label="Applications" aria-hidden="false">
+    <div class="sd-app-sidebar-header">
+      <h2>Applications</h2>
+      <nav class="sd-app-sidebar-links" aria-label="Featured applications">
+        <a id="wikiShortcut" class="wiki-link" href="/wiki">Wiki</a>
+        <a id="dipdeskShortcut" class="wiki-link hidden" href="#sdAppCatalog">DipDesk</a>
+      </nav>
+    </div>
+    <section id="sdAppCatalog" class="card" aria-labelledby="sdAppCatalogTitle">
+      <h2 id="sdAppCatalogTitle">SD card applications</h2>
+      <p class="hint">Public applications are available before login; protected applications appear after login.</p>
+      <p id="sdAppCatalogStatus" class="notice" role="status" aria-live="polite">Loading applications from the NanoVNA-H4 SD card…</p>
+      <p class="hint">If the SD application is unavailable, open the firmware wiki: <a id="wikiEmbeddedFallback" href="/wiki">Wiki</a>.</p>
+      <div id="sdAppCards" class="grid"></div>
+    </section>
+  </aside>
+  <section id="sdAppRuntime" class="card hidden" aria-labelledby="sdAppRuntimeTitle">
+    <div class="top">
+      <div>
+        <h2 id="sdAppRuntimeTitle">SD application</h2>
+        <p id="sdAppRuntimeStatus" class="hint">Running in an isolated frame.</p>
+      </div>
+      <div class="actions">
+        <a id="sdAppEmbeddedFallback" class="wiki-link" href="/wiki">Open firmware fallback</a>
+        <button id="sdAppOpenNewTab" class="action-button" type="button">Open in new tab</button>
+        <button id="sdAppFullscreen" class="action-button" type="button"
+                aria-label="Show application full screen" aria-pressed="false">Full screen</button>
+        <button id="sdAppClose" class="action-button" type="button">Close application</button>
+      </div>
+    </div>
+    <iframe id="sdAppFrame" title="SD card application" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+  </section>

@@ -1,0 +1,23 @@
+<section id="gecko-f072" aria-labelledby="gecko-f072-title">
+  <h2 id="gecko-f072-title">Gecko F072C8 — experimental NanoVNA-compatible clone</h2>
+  <p><strong>Status: one-unit, partial community test only.</strong> This is a separate small clone, not a NanoVNA-H model and not a generally supported H4 substitute.</p>
+  <figure>
+    <img src="/wiki/assets/media/model-gecko-f072.svg" alt="Original schematic outline of a small Gecko-style F072C8 analyzer with two RF ports; not a product photograph or a claim of exact enclosure design.">
+    <figcaption>Conceptual identification drawing only. The upstream reports do not establish one universal Gecko enclosure or RF specification.</figcaption>
+  </figure>
+
+  <h3>What is known</h3>
+  <p>The DipStick FAQ describes a Gecko small clone using an STM32F072C8, comparable at the processor-family level to some 2.8-inch H hardware. One owner reported that DipStick Lite 0.16 started and calibrated on HF. The upstream report explicitly says the unit had not been fully tested. No reliable universal frequency range, RF dynamic range, connector limit or calibration retention data for all products sold as “Gecko” was established by that report.</p>
+  <ul>
+    <li>Read the exact hardware label, processor marking and upstream issue before considering any build.</li>
+    <li>Do not assume that an H firmware image is suitable merely because the processor family matches; display, pinout, RF path and bootloader can differ.</li>
+    <li>Do not treat a successful boot or one HF calibration as proof of full-band accuracy.</li>
+  </ul>
+
+  <h3>Measurement precautions</h3>
+  <p>Use the manufacturer's documentation for the exact unit. If a compatible test firmware is used, begin with a low-risk HF test: calibrate with the exact OPEN, SHORT and LOAD standards at the intended reference plane, verify a known load, then compare repeated readings with a trusted instrument. Do not rely on an unverified upper-frequency range or use it for critical decisions.</p>
+  <aside class="safety" role="note"><strong>Experimental compatibility:</strong> the only cited test is partial and unit-specific. Preserve the stock image and bootloader recovery method before changing firmware.</aside>
+
+  <h3>Sources</h3>
+  <p>Compatibility status checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">DipStick FAQ</a> (Gecko report, issue #316). No vendor specification or model-specific photo with reusable rights was established; this is an original conceptual illustration.</p>
+</section>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+
+<svg xmlns="http://www.w3.org/2000/svg" 
+  xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1"
+  width="250px" height="500px" viewBox="0 0 150 300">
+<defs>
+	<marker id="EA" viewBox="0 0 10 10" refX="10" refY="5"
+		markerUnits="strokeWidth" orient="auto"
+		markerWidth="8" markerHeight="8">
+		<path d="M10,5 L0,10 2,5 0,0 10,5" fill="#000" />
+		<path d="M10,0 V10" stroke="#000" />
+	</marker>
+	<marker id="SA" viewBox="0 0 10 10" refX="0" refY="5"
+		markerUnits="strokeWidth" orient="auto"
+		markerWidth="8" markerHeight="8">
+		<path d="M0,5 L10,10 8,5 10,0 0,5" fill="#000" />
+		<path d="M0,0 V10" stroke="#000" />
+	</marker>
+</defs>
+<title>Yagi-Uda Antenna</title>
+<desc>The geometry of a Yagi-Uda Antenna.</desc>
+<g style="stroke:black;stroke-width:2;fill:none">
+	<path d="M25,25 v275 M125,50 v225" stroke="magenta" />
+	<path d="M75,37.5 v250" stroke="green" />
+	<circle cx="75" cy="162.5" r="10" fill="#FFF" />
+	<path d="M70,162.5 C 72,157 73,157 75,162.5 C 77,168 78,168 80,162.5" />
+	<g marker-end="url(#EA)" marker-start="url(#SA)" stroke-width="1" >
+		<path d="M17,25 v275"/><path d="M63,37.5 v250"/><path d="M117,50 v225"/>
+		<path d="M25,20 h50"/><path d="M75,20 h50"/>
+	</g>
+</g>
+<g fill="#000" font-size="12" font-family="dejavu serif" text-anchor="middle">
+<text>
+<tspan x="50" y="17">λ/10</tspan><tspan x="100" y="17">λ/10</tspan>
+</text>
+<text transform="rotate(-90,14,162.5)" x="14" y="162.5">0.55λ</text>
+<text transform="rotate(-90,60,162.5)" x="60" y="162.5">0.5λ</text>
+<text transform="rotate(-90,114,162.5)" x="114" y="162.5">0.45λ</text>
+</g>
+</svg>

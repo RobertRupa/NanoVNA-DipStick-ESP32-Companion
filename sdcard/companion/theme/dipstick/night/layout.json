@@ -1,0 +1,129 @@
+{
+  "format": "dipstick-companion-layout-v2",
+  "theme": "night",
+  "source": "vna_modules/dt_screens.h and dt_gfx.h",
+  "webgui": {
+    "contentMaxWidth": 1440,
+    "mobileBreakpoint": 760,
+    "sectionGap": 12
+  },
+  "profiles": [
+    {
+      "id": "h4-4-inch",
+      "coordinateSystem": "logical LCD pixels",
+      "layout": {
+        "width": 320,
+        "height": 480
+      },
+      "physical": {
+        "width": 320,
+        "height": 480
+      },
+      "pixelScale": 1.0,
+      "smallDisplayLayout": false,
+      "components": {
+        "statusBarHeight": 22,
+        "menuRowHeight": 36,
+        "listRowHeight": 38,
+        "checkRowHeight": 29,
+        "heroHeight": 100,
+        "keysY": 444,
+        "keysHeight": 36,
+        "chart": {
+          "x": 12,
+          "y": 116,
+          "width": 296,
+          "height": 296,
+          "plotX": 12,
+          "plotY": 120,
+          "plotWidth": 296,
+          "plotHeight": 270
+        },
+        "keypad": {
+          "columns": 3,
+          "rows": 4,
+          "y": 128,
+          "rowHeight": 76
+        }
+      }
+    },
+    {
+      "id": "f-v2-4-inch",
+      "coordinateSystem": "logical LCD pixels",
+      "layout": {
+        "width": 320,
+        "height": 532
+      },
+      "physical": {
+        "width": 480,
+        "height": 798
+      },
+      "pixelScale": 1.5,
+      "smallDisplayLayout": false,
+      "components": {
+        "statusBarHeight": 22,
+        "menuRowHeight": 36,
+        "listRowHeight": 38,
+        "checkRowHeight": 29,
+        "heroHeight": 100,
+        "keysY": 468,
+        "keysHeight": 64,
+        "chart": {
+          "x": 12,
+          "y": 116,
+          "width": 296,
+          "height": 296,
+          "plotX": 12,
+          "plotY": 120,
+          "plotWidth": 296,
+          "plotHeight": 270
+        },
+        "keypad": {
+          "columns": 3,
+          "rows": 4,
+          "y": 128,
+          "rowHeight": 76
+        }
+      }
+    },
+    {
+      "id": "v2-2.8-inch",
+      "coordinateSystem": "logical LCD pixels",
+      "layout": {
+        "width": 240,
+        "height": 320
+      },
+      "physical": {
+        "width": 240,
+        "height": 320
+      },
+      "pixelScale": 1.0,
+      "smallDisplayLayout": true,
+      "components": {
+        "statusBarHeight": 22,
+        "menuRowHeight": 36,
+        "listRowHeight": 30,
+        "checkRowHeight": 29,
+        "heroHeight": 92,
+        "keysY": 284,
+        "keysHeight": 36,
+        "chart": {
+          "x": 10,
+          "y": 96,
+          "width": 220,
+          "height": 188,
+          "plotX": 10,
+          "plotY": 100,
+          "plotWidth": 220,
+          "plotHeight": 162
+        },
+        "keypad": {
+          "columns": 3,
+          "rows": 4,
+          "y": 100,
+          "rowHeight": 46
+        }
+      }
+    }
+  ]
+}

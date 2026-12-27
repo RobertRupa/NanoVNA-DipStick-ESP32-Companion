@@ -1,0 +1,35 @@
+<a class="skip-link" href="#kb-content">Skip to content</a>
+<header class="kb-header">
+  <div class="shell">
+    <div class="header-grid">
+      <div>
+        <p class="eyebrow">Offline electronics field guide</p>
+        <h1>Electrical KB</h1>
+        <p class="lead">Understand circuits and components, build practical low-voltage projects, and make safer measurements at the bench.</p>
+      </div>
+      <a class="return-link" href="#circuit-basics">Start with circuit fundamentals</a>
+    </div>
+    <p>Articles, navigation, and illustrations are stored in this application and work without internet access or communication with the instrument.</p>
+  </div>
+</header>
+<div class="shell">
+  <aside class="notice" aria-label="Educational scope">
+    <strong>Educational scope:</strong> examples are starting points, not certified designs. Verify component ratings and datasheets before building; this guide focuses on isolated, low-voltage circuits and does not provide instructions for working on mains equipment.
+  </aside>
+  <div class="kb-controls">
+    <section class="search-box" aria-labelledby="kb-search-label">
+      <label id="kb-search-label" for="kbSearch">Search articles</label>
+      <input id="kbSearch" type="search" autocomplete="off" placeholder="For example: Ohm's law, MOSFET, ripple" aria-controls="kbSearchResults" aria-describedby="kbSearchHelp">
+      <p id="kbSearchHelp" class="muted">Search is performed locally; queries are not sent to a device or network service.</p>
+      <div id="kbSearchResults" role="status" aria-live="polite"></div>
+    </section>
+    <nav class="kb-navigation" aria-labelledby="kb-nav-title">
+      <h2 id="kb-nav-title">Topics and articles</h2>
+      <ul id="kbNavigation"></ul>
+    </nav>
+  </div>
+  <main id="kb-content" tabindex="-1" aria-live="polite">
+    <div id="kbArticle" class="loading-message" role="status">Loading article…</div>
+  </main>
+</div>
+<footer class="kb-footer"><div class="shell">Electrical KB • local content; no external scripts, fonts, images, or device API.</div></footer>

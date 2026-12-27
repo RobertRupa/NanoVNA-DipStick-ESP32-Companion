@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 230" role="img" aria-labelledby="title desc">
+  <title id="title">Simple closed DC circuit</title>
+  <desc id="desc">A battery, switch, resistor, and current arrow form a single series loop.</desc>
+  <rect width="720" height="230" rx="18" fill="#182635"/>
+  <g fill="none" stroke="#9dc8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M90 55H185m55 0h50l10-17 16 34 16-34 16 34 16-34 16 34 16-17h162v120H90v-25M90 105V55"/>
+    <path d="M185 55l35-22M73 105h34m-27 45h20"/>
+  </g>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="19">
+    <text x="38" y="45">+9 V</text>
+    <text x="203" y="104">closed switch</text>
+    <text x="360" y="104">resistor</text>
+    <text x="525" y="207">return path</text>
+  </g>
+  <path d="M525 175H455l12-10m-12 10 12 10" fill="none" stroke="#73d5c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="480" y="158" fill="#73d5c1" font-family="system-ui, sans-serif" font-size="17">I</text>
+</svg>

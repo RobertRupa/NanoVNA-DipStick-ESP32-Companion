@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="title description">
+  <title id="title">Power ratios expressed in decibels</title>
+  <desc id="description">A logarithmic scale shows that doubling power is approximately three decibels and ten times power is ten decibels.</desc>
+  <rect width="760" height="300" rx="18" fill="#182630"/>
+  <path d="M95 218h570" stroke="#bdcbd2" stroke-width="3"/>
+  <g stroke="#bdcbd2" stroke-width="2" fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <path d="M110 218v-20M280 218v-20M450 218v-20M620 218v-20"/>
+    <text x="110" y="250" stroke="none">1×</text><text x="280" y="250" stroke="none">2×</text>
+    <text x="450" y="250" stroke="none">4×</text><text x="620" y="250" stroke="none">10×</text>
+  </g>
+  <path d="M110 185h170v-48h170v-48h170" fill="none" stroke="#72d7c5" stroke-width="7"/>
+  <text x="110" y="165" fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">0 dB</text>
+  <text x="280" y="118" fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">≈3 dB</text>
+  <text x="450" y="70" fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">≈6 dB</text>
+  <text x="620" y="70" fill="#f2bd61" font-family="sans-serif" font-size="17" text-anchor="middle">10 dB</text>
+  <text x="380" y="284" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Logarithmic ratio scale (illustrative)</text>
+</svg>

@@ -1,0 +1,24 @@
+<section id="nanovna-f-v3" aria-labelledby="nanovna-f-v3-title">
+  <h2 id="nanovna-f-v3-title">SYSJOINT NanoVNA-F V3 — experimental port</h2>
+  <p><strong>Status: experimental; use the test build only if willing to validate and restore stock firmware.</strong> The latest upstream issue checked on 27 December 2026 lists NanoVNA-F V3 V0.3 test 1, tested on two units. One Rev.D / LMX-type unit passed the checklist; on the other, the first HF ALL calibration after flashing was stored as VHF/UHF. Upstream is investigating, and this remains a test build. No project maintainer owns a V3.</p>
+  <figure>
+    <img src="/wiki/assets/media/model-nanovna-f-v3.svg" alt="Original schematic outline of the NanoVNA-F V3; annotation identifies DipStick V0.3 test 1 as experimental, PORT 1 only, with an HF calibration issue under investigation.">
+    <figcaption>Original schematic illustration. Identify revision and synthesizer on the device's stock About/startup screens; this drawing is not a hardware inspection guide.</figcaption>
+  </figure>
+
+  <h3>Hardware and reference specifications</h3>
+  <p>SYSJOINT's V3 guide specifies 1 MHz–6 GHz, S11 and S21 measurement, a 4.3-inch 800 × 480 resistive touchscreen, two SMA ports, USB-C and a 4500 mAh battery. It lists 11–801 sweep points, S11 dynamic range of 50 dB below 3 GHz and 40 dB above, and S21 dynamic range of 65 dB below 3 GHz and 60 dB above. These V3 figures must not be copied to the F V2 or original F.</p>
+  <p>These are stock-hardware figures, not the range/features of the experimental DipStick port. The V3 port was derived from behavior of SYSJOINT stock firmware because the project does not have the full hardware documentation. Upstream test notes include a Rev.B / MAX-type unit and a Rev.D / LMX-type unit, but do not establish full validation for every Rev.B–Rev.H board or panel. “V3” alone is not enough to establish compatibility.</p>
+
+  <h3>Measurement procedure and cautions</h3>
+  <ol>
+    <li>Record the board revision, synthesizer type and stock firmware/hardware information from the device. Save SYSJOINT's own <code>update.bin</code> and confirm it is available before trying the test build.</li>
+    <li>The current DipStick V0.3 test 1 covers only 50 kHz–3 GHz reflection (PORT 1); it does not implement the stock guide's 6 GHz range or S21 transmission. Calibrate that exact one-port span at the DUT plane with OPEN, SHORT and LOAD; no range is calibrated out of the box.</li>
+    <li>Because the first HF ALL calibration was reported saved as VHF/UHF on one tester's unit, verify calibration status and repeat the check after restart before trusting results. Check touch, keys and a known 50-ohm load on HF, 2 m and 70 cm as the upstream test checklist requests.</li>
+    <li>To return to stock, use SYSJOINT's V3 update-drive procedure and the saved original file. Do not assume a build or recovery method from an F V2 is valid for V3.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Keep the original firmware.</strong> The port issue states that the bootloader is not modified and the same SYSJOINT update drive restores stock. This test build is for owners comfortable with recovery; a successful start or measurement on another unit does not prove every revision.</aside>
+
+  <h3>Sources</h3>
+  <p>Specifications and stock update process: SYSJOINT, <a href="https://www.sysjoint.com/ueditor/php/upload/file/PDF/NanoVNA-F%20V3%20Portable%20Vector%20Network%20Analyzer%20User%20Guide%20V1.0.pdf" target="_blank" rel="noopener noreferrer">NanoVNA-F V3 User Guide V1.0</a>. DipStick compatibility, limited port range and recovery: upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/NANOVNA_F_V2/README.md#nanovna-f-v3-experimental-build" target="_blank" rel="noopener noreferrer">V3 port notes</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/issues/296" target="_blank" rel="noopener noreferrer">current V0.3 test 1 checklist and calibration report</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/issues/53" target="_blank" rel="noopener noreferrer">initial V3 hardware tests</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ</a>.</p>
+</section>

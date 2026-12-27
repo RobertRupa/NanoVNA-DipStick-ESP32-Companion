@@ -1,0 +1,19 @@
+[
+  {
+    "file": "assets/media/nanovna-generic.jpg",
+    "author": "Elgull",
+    "title": "Small VNA showing smith chart",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:NanoVNA.jpg",
+    "license": "CC BY-SA",
+    "licenseVersion": "4.0 International",
+    "requirements": [
+      "Credit Elgull and link to the source file page and CC BY-SA 4.0 license.",
+      "Indicate that the image was resized.",
+      "Distribute adaptations under the same or a compatible license.",
+      "Do not imply that the photographer endorses this use."
+    ],
+    "changes": [
+      "Resized from 4608 × 3456 to 960 × 720 using the Wikimedia Commons thumbnail service."
+    ]
+  }
+]

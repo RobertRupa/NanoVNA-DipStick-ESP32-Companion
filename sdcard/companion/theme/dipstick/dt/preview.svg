@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="480" viewBox="0 0 320 480" role="img" aria-label="DT LCD theme sample">
+  <rect width="320" height="480" fill="#000000"/>
+  <rect width="320" height="21" fill="#000000" stroke="#5A595A"/>
+  <rect width="26" height="21" fill="#FFD200"/>
+  <text x="13" y="15" text-anchor="middle" fill="#000000" font-family="monospace" font-size="10" font-weight="bold">DT</text>
+  <text x="34" y="15" fill="#FFD200" font-family="monospace" font-size="10">DT THEME</text>
+  <text x="278" y="15" fill="#EEEAEE" font-family="monospace" font-size="9">20m</text>
+  <rect x="12" y="34" width="296" height="100" fill="#181818" stroke="#5A595A"/>
+  <text x="24" y="55" fill="#8B8D8B" font-family="monospace" font-size="10">ANTENNA CHECK</text>
+  <text x="24" y="106" fill="#FFFFFF" font-family="monospace" font-size="42" font-weight="bold">1.24</text>
+  <text x="192" y="104" fill="#29E27B" font-family="monospace" font-size="12">GOOD</text>
+  <rect x="0" y="146" width="320" height="37" fill="#181818"/>
+  <rect x="0" y="146" width="6" height="36" fill="#FFD200"/>
+  <text x="18" y="169" fill="#EEEAEE" font-family="monospace" font-size="12">20m</text>
+  <text x="302" y="169" text-anchor="end" fill="#FFD200" font-family="monospace" font-size="12">14.200 MHz</text>
+  <line x1="0" y1="183" x2="320" y2="183" stroke="#202420"/>
+  <text x="18" y="210" fill="#8B8D8B" font-family="monospace" font-size="11">Accent, borders, values and panels follow this theme.</text>
+  <line x1="0" y1="444" x2="320" y2="444" stroke="#FFD200"/>
+  <rect x="2" y="448" width="102" height="29" fill="#181818" stroke="#5A595A"/>
+  <text x="51" y="469" text-anchor="middle" fill="#FFD200" font-family="monospace" font-size="11">MENU</text>
+  <rect x="108" y="448" width="102" height="29" fill="#181818" stroke="#5A595A"/>
+  <text x="159" y="469" text-anchor="middle" fill="#FFD200" font-family="monospace" font-size="11">BAND</text>
+  <rect x="214" y="448" width="104" height="29" fill="#FFD200"/>
+  <text x="266" y="469" text-anchor="middle" fill="#000000" font-family="monospace" font-size="11">TARGET</text>
+</svg>

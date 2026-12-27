@@ -1,0 +1,25 @@
+<section id="dipstick-installation" aria-labelledby="dipstick-install-title">
+  <h2 id="dipstick-install-title">Select, install and restore firmware</h2>
+  <p>Identify model, hardware revision, LCD ID and bootloader first. Save the exact stock image and recovery files before installing; use the upstream package named for that model only.</p>
+  <div class="scroll-table"><table>
+    <thead><tr><th>Device</th><th>Compact install/recovery note</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#nanovna-h4">H4</a></td><td>Use the H4 multi-part DFU/HEX package and retain its calibration backup. Never flash a raw combined BIN over factory calibration.</td></tr>
+      <tr><td><a href="#nanovna-h">H</a></td><td>Use the separate Lite BIN/DFU procedure; the <code>-smith</code> build omits SD support.</td></tr>
+      <tr><td><a href="#nanovna-f-v2-revc">F V2 Rev.C/C3</a></td><td>Use Rev.C image only; preserve the exact SYSJOINT <code>update.bin</code>.</td></tr>
+      <tr><td><a href="#nanovna-f-v2-revd">F V2 Rev.D</a></td><td>Use Rev.D image only; do not exchange it with Rev.C.</td></tr>
+      <tr><td><a href="#nanovna-f-v3">F V3</a></td><td>V0.3 test 1 only; follow V3 update-drive instructions and keep SYSJOINT stock firmware.</td></tr>
+      <tr><td><a href="#nanovna-f-original">Original F</a></td><td>Use the named experimental package; some HW3.1 / bootloader v2.0.1 units are excluded.</td></tr>
+      <tr><td><a href="#deepvna-101">DeepVNA 101 HW3.2</a></td><td>V0.5 test 6 is specific to HW3.2. Keep the complete Deepelec recovery package.</td></tr>
+      <tr><td><a href="#saa-2n">SAA-2N/V2_2</a></td><td>Use the community V2_2 instructions, never H/H4 firmware.</td></tr>
+      <tr><td><a href="#litevna-64">LiteVNA 64</a></td><td>Use the Zeenko bootloader and matching <code>lv_flash.py</code> recovery; 2.1 test 3 is not a stable release.</td></tr>
+      <tr><td><a href="#nanovna-h4-plus">H4 PLUS</a> / <a href="#gecko-f072">Gecko</a></td><td>Partial experimental tests only; proceed only with exact hardware and a known restore path.</td></tr>
+    </tbody>
+  </table></div>
+  <ol>
+    <li>Charge the analyzer, use a data-capable USB cable, confirm exact image and restore method, and do not interrupt a write.</li>
+    <li>For STM32 H/H4, use the model's DFU process. For SYSJOINT and LiteVNA, use the device's own update drive/bootloader and exact stock package.</li>
+    <li>After restore or update, verify display, controls and calibration; recalculate if the exact release notes require it.</li>
+  </ol>
+  <aside class="safety"><strong>Stop if you cannot restore stock firmware.</strong> Releases and test files change; consult current upstream notes before installation. <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases" target="_blank" rel="noopener noreferrer">DipStick releases</a>.</aside>
+</section>

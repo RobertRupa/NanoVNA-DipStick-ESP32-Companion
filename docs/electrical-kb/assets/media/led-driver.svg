@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 230" role="img" aria-labelledby="title desc">
+  <title id="title">Current-limited LED indicator</title>
+  <desc id="desc">A 5 volt supply feeds a 220 ohm resistor and LED in series to ground.</desc>
+  <rect width="720" height="230" rx="18" fill="#182635"/>
+  <g fill="none" stroke="#9dc8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92 68H170m132 0h78m40 0h208v108H92v-26M92 104V68"/>
+    <path d="M170 68h10l10-16 16 32 16-32 16 32 16-32 16 32 16-16h16"/>
+    <path d="M380 48v40m0-20 30-20v40l-30-20m40-20v40"/>
+    <path d="M398 38l15-15m-4 0h4v4m-30 6 15-15m-4 0h4v4" stroke="#73d5c1" stroke-width="4"/>
+    <path d="M74 104h36m-28 46h20"/>
+  </g>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="19">
+    <text x="40" y="53">+5 V</text>
+    <text x="194" y="119">220 Ω</text>
+    <text x="385" y="119">LED</text>
+    <text x="537" y="207">0 V</text>
+  </g>
+</svg>

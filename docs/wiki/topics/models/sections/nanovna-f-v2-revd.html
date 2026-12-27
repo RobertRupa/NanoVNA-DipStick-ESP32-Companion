@@ -1,0 +1,34 @@
+<section id="nanovna-f-v2-revd" aria-labelledby="nanovna-f-v2-revd-title">
+  <h2 id="nanovna-f-v2-revd-title">SYSJOINT NanoVNA-F V2 — Rev.D</h2>
+  <p><strong>Status: experimental community port.</strong> Rev.D has a separate DipStick 2.0 release, but the upstream FAQ still marks the F V2 port experimental. Owner reports cover particular hardware and LCD IDs; the port README says the screen ID used to develop it was the one tested, with other panels not all verified. It is not interchangeable with the stock firmware or other F models.</p>
+  <figure>
+    <img src="/wiki/assets/media/model-nanovna-f-v2-revd.svg" alt="Original schematic identification drawing of a NanoVNA-F V2 Rev.D, with a 4.3-inch display, two SMA ports and three side buttons; not a photograph.">
+    <figcaption>Original exterior concept drawing, not to scale; use the About screen's hardware line to confirm Rev.D.</figcaption>
+  </figure>
+
+  <h3>Identification and specifications</h3>
+  <p>The F V2 Rev.D is the 4.3-inch (800 × 480) IPS, aluminum-cased, dual-SMA SYSJOINT instrument rated by its maker for 50 kHz–3 GHz. The stock About screen reports the hardware revision. Rev.D uses the standard F V2 DipStick image; the Rev.C image is not a safe substitute. Display IDs vary among units, so record the LCD ID as well when troubleshooting.</p>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Reference figure</th><th>SYSJOINT F V2 User Guide V2.0</th></tr></thead>
+      <tbody>
+        <tr><td>Sweep points</td><td>11–201 configurable.</td></tr>
+        <tr><td>S11 dynamic range</td><td>50 dB from 50 kHz–1.5 GHz; 40 dB from 1.5–3 GHz.</td></tr>
+        <tr><td>S21 dynamic range</td><td>70 dB from 50 kHz–1.5 GHz; 60 dB from 1.5–3 GHz.</td></tr>
+        <tr><td>Power and enclosure</td><td>3.7 V, 5000 mAh battery; USB-C; aluminum alloy.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Measurement procedure</h3>
+  <ol>
+    <li>Confirm Rev.D in the stock About screen. Back up the exact stock version, especially if the seller supplied a version not available from SYSJOINT.</li>
+    <li>For a one-port measurement, set the span and calibrate OPEN/SHORT/LOAD on PORT 1 at the end of the measurement cable. Check the calibration indicator and a known 50-ohm load.</li>
+    <li>For two-port measurements, complete the THRU calibration step and retain the same adapters and cables after calibration.</li>
+    <li>Use the Rev.D DipStick image only. If the screen is blank or incorrect, restore the saved stock package using the maker's instructions; do not test another revision's image as a display fix.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Calibration is not portable across setups.</strong> Changing the span, cables, adapters or measurement plane can invalidate the result; recalibrate before using it.</aside>
+
+  <h3>Sources</h3>
+  <p>Hardware specifications: SYSJOINT, <a href="https://www.sysjoint.com/ueditor/php/upload/file/PDF/NanoVNA-F%20V2%20V2.0.pdf" target="_blank" rel="noopener noreferrer">NanoVNA-F V2 User Guide V2.0</a>. Revision identification, separate images and test coverage checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/NANOVNA_F_V2/README.md" target="_blank" rel="noopener noreferrer">F V2 port README</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ</a>.</p>
+</section>

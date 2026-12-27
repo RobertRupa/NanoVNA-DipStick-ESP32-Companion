@@ -1,12 +1,17 @@
 import unittest
 from pathlib import Path
 
+from tools.build_webgui import build_webgui
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BATTERY_SOURCE = (PROJECT_ROOT / "main" / "battery_monitor.c").read_text()
 USER_LED_SOURCE = (PROJECT_ROOT / "main" / "xiao_c5_user_led.c").read_text()
 WEB_SERVER_SOURCE = (PROJECT_ROOT / "main" / "web_server.c").read_text()
-WEBGUI_SOURCE = (PROJECT_ROOT / "main" / "webgui.html").read_text()
+WEBGUI_SOURCE = build_webgui(
+    PROJECT_ROOT / "main" / "webgui.html",
+    PROJECT_ROOT / "main" / "webgui",
+)
 
 
 class BatteryMonitorTest(unittest.TestCase):

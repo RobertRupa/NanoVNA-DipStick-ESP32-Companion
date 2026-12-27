@@ -14,17 +14,23 @@ static const unsigned char css_data[] = "body{color:black}";
 static const unsigned char js_data[] = "window.wiki=true;";
 static const unsigned char json_data[] = "{\"topics\":[]}";
 static const unsigned char svg_data[] = "<svg></svg>";
+static const unsigned char png_data[] = {0x89, 'P', 'N', 'G', 0x00, 0xff, 0x00};
+static const unsigned char jpeg_data[] = {0xff, 0xd8, 0xff, 0x00, 0x01, 0xff, 0xd9};
 
 const wiki_embedded_asset_t wiki_assets[] = {
-  {"/wiki", "text/html", index_data, index_data + sizeof(index_data)},
+  {"/wiki", "text/html", index_data, index_data + sizeof(index_data) - 1},
   {"/wiki/assets/css/style.css", "text/css", css_data,
-   css_data + sizeof(css_data)},
+   css_data + sizeof(css_data) - 1},
   {"/wiki/assets/js/wiki.js", "application/javascript", js_data,
-   js_data + sizeof(js_data)},
+   js_data + sizeof(js_data) - 1},
   {"/wiki/topics/catalog.json", "application/json", json_data,
-   json_data + sizeof(json_data)},
+   json_data + sizeof(json_data) - 1},
   {"/wiki/assets/media/test.svg", "image/svg+xml", svg_data,
-   svg_data + sizeof(svg_data)},
+   svg_data + sizeof(svg_data) - 1},
+  {"/wiki/assets/media/test.png", "image/png", png_data,
+   png_data + sizeof(png_data)},
+  {"/wiki/assets/media/test.jpg", "image/jpeg", jpeg_data,
+   jpeg_data + sizeof(jpeg_data)},
 };
 const size_t wiki_asset_count = sizeof(wiki_assets) / sizeof(wiki_assets[0]);
 
@@ -131,6 +137,24 @@ static int check_response(const char *uri, int status,
   return 0;
 }
 
+static int check_binary_response(const char *uri, const char *content_type,
+                                 const unsigned char *body, size_t body_length)
+{
+  httpd_req_t request = {.uri = uri};
+  esp_err_t result = dispatch(&request);
+  if (result != ESP_OK || request.status != 200 ||
+      request.content_type == NULL || strcmp(request.content_type, content_type) != 0 ||
+      request.body_length != body_length ||
+      memcmp(request.body, body, body_length) != 0 ||
+      request.cache_control == NULL || strcmp(request.cache_control, "no-store") != 0) {
+    fprintf(stderr, "unexpected binary response for %s: result=%d status=%d type=%s length=%zu\n",
+            uri, result, request.status,
+            request.content_type ? request.content_type : "(unset)", request.body_length);
+    return 1;
+  }
+  return 0;
+}
+
 int main(void)
 {
   int failures = 0;
@@ -164,6 +188,10 @@ int main(void)
                              "application/json; charset=utf-8", (const char *)json_data);
   failures += check_response("/wiki/assets/media/test.svg", 200,
                              "image/svg+xml; charset=utf-8", (const char *)svg_data);
+  failures += check_binary_response("/wiki/assets/media/test.png", "image/png",
+                                    png_data, sizeof(png_data));
+  failures += check_binary_response("/wiki/assets/media/test.jpg", "image/jpeg",
+                                    jpeg_data, sizeof(jpeg_data));
   failures += check_response("/wiki/unknown", HTTPD_404_NOT_FOUND, NULL,
                              "wiki resource not found");
   failures += check_response("/wiki/../secret", HTTPD_404_NOT_FOUND, NULL,

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="title description">
+  <title id="title">International Morse timing units</title>
+  <desc id="description">A dot is one time unit, a dash is three, element gaps are one, letter gaps are three, and word gaps are seven.</desc>
+  <rect width="900" height="330" rx="18" fill="#182630"/>
+  <g fill="#72d7c5"><rect x="70" y="78" width="58" height="28" rx="8"/><rect x="194" y="78" width="176" height="28" rx="8"/><rect x="436" y="78" width="58" height="28" rx="8"/></g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="99" y="62">dot • 1 unit</text><text x="282" y="62">dash — 3 units</text><text x="465" y="62">dot</text>
+    <text x="99" y="136">1 dit</text><text x="282" y="136">3 dits</text><text x="465" y="136">1 dit</text>
+    <text x="650" y="90">1-unit gap inside a letter</text>
+  </g>
+  <path d="M128 190h66m176 0h66m58 0h90m70 0h145" stroke="#f2bd61" stroke-width="4" stroke-dasharray="7 6"/>
+  <g fill="#bdcbd2" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="161" y="224">1 dit between elements</text><text x="530" y="224">3 dits between letters</text><text x="750" y="272">7 dits between words</text>
+  </g>
+  <text x="450" y="310" fill="#72d7c5" font-family="sans-serif" font-size="17" text-anchor="middle">At W words per minute, dit ≈ 1200 / W milliseconds (PARIS timing convention).</text>
+</svg>

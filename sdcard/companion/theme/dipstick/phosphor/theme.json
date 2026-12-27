@@ -1,0 +1,71 @@
+{
+  "format": "dipstick-companion-theme-v1",
+  "id": "phosphor",
+  "name": "PHOSPHOR",
+  "palette": {
+    "bg": {
+      "css": "#000800",
+      "rgb565": "0x0040"
+    },
+    "panel": {
+      "css": "#081C08",
+      "rgb565": "0x08E1"
+    },
+    "text": {
+      "css": "#6AF28B",
+      "rgb565": "0x6F91"
+    },
+    "strong": {
+      "css": "#BDFFCD",
+      "rgb565": "0xBFF9"
+    },
+    "muted": {
+      "css": "#297941",
+      "rgb565": "0x2BC8"
+    },
+    "para": {
+      "css": "#5ACA73",
+      "rgb565": "0x5E4E"
+    },
+    "border": {
+      "css": "#185931",
+      "rgb565": "0x1AC6"
+    },
+    "rule": {
+      "css": "#082810",
+      "rgb565": "0x0942"
+    },
+    "accent": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "accent_text": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "on_accent": {
+      "css": "#001000",
+      "rgb565": "0x0080"
+    },
+    "good": {
+      "css": "#BDFFCD",
+      "rgb565": "0xBFF9"
+    },
+    "warn": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "trace_color": {
+      "css": "#31FF62",
+      "rgb565": "0x37EC"
+    },
+    "band_fill": {
+      "css": "#001808",
+      "rgb565": "0x00C1"
+    },
+    "two_line": {
+      "css": "#185931",
+      "rgb565": "0x1AC6"
+    }
+  }
+}

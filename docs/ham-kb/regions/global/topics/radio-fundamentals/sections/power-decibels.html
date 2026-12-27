@@ -1,0 +1,22 @@
+<section id="power-decibels">
+  <h2>Power, ratios, and decibels</h2>
+  <p>The decibel (dB) expresses a ratio logarithmically; it is not an absolute power by itself. A reference suffix makes a level explicit: dBm is referenced to 1 mW and dBW to 1 W. Power ratios use 10 log<sub>10</sub>; voltage ratios use 20 log<sub>10</sub> only when the compared voltages are across equal impedances.</p>
+  <figure>
+    <img src="assets/media/db-power-scale.svg" alt="Power ratio scale showing 1, 2, 4, and 10 times power as 0, approximately 3, approximately 6, and 10 decibels">
+    <figcaption>Useful mental checks: doubling power is about +3 dB; multiplying power by ten is +10 dB.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Power ratio in decibels equals ten times the base ten logarithm of the power ratio; dBm equals ten times the logarithm of power in milliwatts">dB = 10 log<sub>10</sub>(P<sub>2</sub> / P<sub>1</sub>) &nbsp; • &nbsp; P<sub>dBm</sub> = 10 log<sub>10</sub>(P<sub>mW</sub> / 1 mW)</div>
+  <div class="card example">
+    <h3>Worked example: an amplifier</h3>
+    <p>Increasing output from 5 W to 50 W is a 10:1 power ratio, so gain is 10 log<sub>10</sub>(50/5) = 10 dB. The absolute levels are approximately 37 dBm and 47 dBm, respectively. A 10 dB gain is a tenfold power increase, not a tenfold voltage increase.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Use a dB link budget to add transmitter output, feed-line loss, antenna gain, and path loss consistently. Keep reference units clear and do not compare dBi and dBd as though they use the same antenna reference.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.arrl.org/files/file/Education/Untangling_the_Decibel_Dilemma.pdf">ARRL, Untangling the Decibel Dilemma</a> — power and voltage ratio rules, reference suffixes, and examples.</li>
+    <li><a href="https://www.nist.gov/pml/special-publication-330/sp-330-section-2">NIST, The International System of Units (SI), Section 2</a> — units including the watt.</li>
+  </ol>
+</section>

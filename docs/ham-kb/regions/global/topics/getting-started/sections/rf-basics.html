@@ -1,0 +1,22 @@
+<section id="rf-basics">
+  <h2>RF concepts and units</h2>
+  <p>Radio frequency (RF) is alternating electromagnetic energy used to convey information through space or along a transmission line. A radiated wave has electric and magnetic field components; in the far field they are transverse to the direction of travel and to each other. Frequency is measured in hertz (Hz), where 1 Hz is one cycle per second; amplitude describes a field or signal level, not by itself the information being carried.</p>
+  <figure>
+    <img src="assets/media/rf-wave-fields.svg" alt="Schematic radio wave with electric and magnetic field directions and direction of travel">
+    <figcaption>Conceptual transverse-wave view; field scale and vector orientation are not to scale.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Period equals one divided by frequency; average power in a resistive load equals RMS voltage squared divided by resistance">T = 1 / f &nbsp; • &nbsp; P = V<sub>rms</sub><sup>2</sup> / R</div>
+  <div class="card example">
+    <h3>Worked example: signal at a load</h3>
+    <p>7.07 V RMS across a 50 Ω resistive load corresponds to approximately 1.00 W, because 7.07² / 50 ≈ 1.00. This calculation assumes a resistive load and a correctly measured RMS voltage; real RF waveforms and mismatched loads require suitable instruments and care.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>When comparing two receiver or transmitter specifications, record the quantity, unit, reference impedance, and measurement condition. “−100 dBm into 50 Ω” is more useful than an unqualified voltage because it states a power level and reference.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.nist.gov/pml/special-publication-330/sp-330-section-2">NIST, The International System of Units (SI), Section 2</a> — SI units and defining constants.</li>
+    <li><a href="https://www.itu.int/rec/R-REC-P.372/en">ITU-R Recommendation P.372, Radio noise</a> — radio-noise terminology and models; use the in-force version listed by ITU.</li>
+  </ol>
+</section>

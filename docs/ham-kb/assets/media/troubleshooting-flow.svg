@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="title description">
+  <title id="title">Controlled station troubleshooting flow</title>
+  <desc id="description">Record the symptom, establish a safe known-good baseline, change one item at a time, measure again, and document the result.</desc>
+  <rect width="760" height="330" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="3">
+    <rect x="45" y="65" width="170" height="72" rx="12"/><rect x="295" y="65" width="170" height="72" rx="12"/>
+    <rect x="545" y="65" width="170" height="72" rx="12"/><rect x="545" y="195" width="170" height="72" rx="12"/>
+    <rect x="295" y="195" width="170" height="72" rx="12"/><rect x="45" y="195" width="170" height="72" rx="12"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="130" y="108">Record symptom</text><text x="380" y="108">Check safe baseline</text><text x="630" y="108">Change one item</text>
+    <text x="630" y="238">Measure again</text><text x="380" y="238">Compare results</text><text x="130" y="238">Document / restore</text>
+  </g>
+  <g fill="none" stroke="#f2bd61" stroke-width="4" marker-end="url(#arrow)">
+    <path d="M215 101h70M465 101h70M630 137v48M545 231h-70M295 231h-70"/>
+  </g>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#f2bd61"/></marker></defs>
+  <text x="380" y="302" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Avoid unsafe live tests; stop if equipment, cable, or connector limits are unknown.</text>
+</svg>

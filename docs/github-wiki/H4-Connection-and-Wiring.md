@@ -143,11 +143,85 @@ acts as a WebGUI/API bridge and does not mount local storage.
 
 After connecting to the Companion WebGUI, open **NanoVNA-H4 SD card files** to
 browse directories, download a selected file, or upload a local file into the
-current directory. Uploads are limited to 8 MiB, and replacing an existing file
-requires explicit confirmation. The interface does not format the card or
-delete files. File operations use the binary `dtapi file` session and share the
-NanoVNA-H4 UART with other operations. See [WebGUI and REST API](WebGUI-and-REST-API#sd-card-file-api)
+current directory. Files are limited to 8 MiB and SD paths to 126 UTF-8 bytes;
+replacing or deleting a file requires explicit confirmation. Deletion requires
+the peer's DTAPI DELETE extension (`0x08`); the interface does not format cards
+or create directories. File operations use the binary `dtapi file` session and
+share the NanoVNA-H4 UART with other operations. See [WebGUI and REST API](WebGUI-and-REST-API#sd-card-file-api)
 for authenticated routes, request examples, and path constraints.
+
+To upload or update repository SD assets from a computer, run
+`python tools/update_sdcard.py --base-url http://192.168.4.1` from the project
+root. The developer script defaults to the WebGUI credentials `dipstick` /
+`dipstick`; set `DIPSTICK_PASSWORD` in the environment to use another password.
+It checks each destination directory and creates and rechecks missing folders
+from parent to child before uploading files sequentially; matching paths are
+overwritten and transient SD/H4 busy `503` responses are retried up to twice.
+Automatic creation requires H4 peer firmware with the DTAPI `MKDIR` extension
+(`0x09`); older peer firmware cannot perform this operation. The updater does not
+delete remote-only files. The WebGUI file panel still does not create folders.
+
+After login, the authenticated WebGUI reads the global NanoVNA-DipStick theme
+index, selected theme profile, and bitmap-font atlas/metrics set from the same
+NanoVNA-H4 SD card. These resources style the shared responsive views; they do
+not create a second LCD menu or framebuffer. Short labels use the larger SD
+bitmap font, glyph overhangs are preserved without changing text spacing, and
+the vertical sidebar toggle retains browser text for its layout. The browser
+uses the existing `GET /api/v1/sd/file` route, makes requests sequentially over
+the shared UART, and displays a full-screen progress overlay during actual SD
+reads; browser cache hits do not block the WebGUI. SD routes wait up to 180
+seconds for an in-progress H4 operation to release the lock before returning a
+busy response. After the first successful read, raw assets are stored in
+origin-scoped browser `IndexedDB` and reused after page refreshes. Parsed data
+and decoded atlases remain in memory for the current page; logout clears that
+memory but retains the non-sensitive browser cache. **Reload SD assets** beside
+the theme selector clears the saved copy and reads updated files from the SD
+card; the button is hidden after a successful load and remains available while
+loading or when recovery is needed. If browser storage is unavailable or a
+cached resource is invalid, the WebGUI uses the existing SD read and validation
+path. Compatible original files in `sdcard/dipstick/fonts/` remain on the card,
+but are not downloaded by the theme loader. No ESP32 startup copy, new firmware endpoint, or DTAPI
+protocol change is required. Missing, invalid, or unsupported resources leave
+the embedded fallback theme and readable text active and can be retried. See
+[WebGUI and REST API](WebGUI-and-REST-API#global-lcd-design-system-and-sd-theme-assets)
+and [`sdcard/companion/README.md`](../../sdcard/companion/README.md) for the
+profile contracts, bundle build, and fallback details.
+
+The **SD card applications** menu reads the app IDs from
+`companion/apps/manifest.json` and each app's metadata from its local
+`companion/apps/<app-id>/manifest.json`, through the same NanoVNA-H4 DTAPI file
+service. Copy the central catalog as well as the package folders to the card;
+the WebGUI ignores installed folders not listed in the catalog and skips listed
+apps whose package or manifest is missing or invalid. It does not fetch app
+sources from GitHub at runtime. This repository provides public **Wiki** at `companion/apps/wiki/`,
+public **Electrical KB** and **HAM KB** at
+`companion/apps/electrical-kb/` and `companion/apps/ham-kb/`, and login-required
+**DipDesk** at `companion/apps/dipdesk/`. Regenerate them with
+`python -B tools/package_sd_apps.py` and copy the central
+`sdcard/companion/apps/manifest.json` plus the complete generated app
+directories to the H4 card. The packages are built from `docs/wiki/`,
+`docs/electrical-kb/`, `docs/ham-kb/`, and `main/dipdesk.html`, which remain the
+canonical sources. Wiki, Electrical KB and HAM KB are available before
+login; DipDesk appears after login.
+Electrical KB is an offline electronics reference with local resistor decoders
+and diagrams; it has no firmware fallback or device API bridge. Public apps run
+in a sandboxed iframe without the WebGUI token; protected reads use a short-lived,
+read-only capability limited to that app. The Wiki shortcut prefers its SD
+package and retains the shorter embedded `/wiki` fallback with matching topic
+and section IDs. DipDesk is available only
+from its SD package; `/dipdesk` is not served by firmware, and
+`main/dipdesk.html` is only its packaging source. Sandboxed app resource
+responses allow CORS reads from the opaque frame origin without exposing the
+WebGUI token. Loading SD app resources shares the analyzer UART and can wait
+behind other H4 operations.
+See [SD card web applications](WebGUI-and-REST-API#sd-card-web-applications)
+for the manifest, API endpoints, supported files, and host message bridge. The
+offline Wiki contains model/revision cards, local original diagrams, one
+generic NanoVNA family photograph under CC BY-SA 4.0 (its exact model/revision
+is not identified by the source), and full DipStick installation, recovery,
+calibration, SD-storage, and Companion troubleshooting guides; see
+[`docs/wiki/`](../../docs/wiki/) for the canonical content and
+[project overview](Overview#offline-rf-wiki) for its scope and media notes.
 
 ### UART baud rate
 

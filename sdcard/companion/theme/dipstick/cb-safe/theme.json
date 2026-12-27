@@ -1,0 +1,71 @@
+{
+  "format": "dipstick-companion-theme-v1",
+  "id": "cb-safe",
+  "name": "CB SAFE",
+  "palette": {
+    "bg": {
+      "css": "#000000",
+      "rgb565": "0x0000"
+    },
+    "panel": {
+      "css": "#101820",
+      "rgb565": "0x10C4"
+    },
+    "text": {
+      "css": "#EEEAEE",
+      "rgb565": "0xEF5D"
+    },
+    "strong": {
+      "css": "#FFFFFF",
+      "rgb565": "0xFFFF"
+    },
+    "muted": {
+      "css": "#8B959C",
+      "rgb565": "0x8CB3"
+    },
+    "para": {
+      "css": "#CDD2DE",
+      "rgb565": "0xCE9B"
+    },
+    "border": {
+      "css": "#52616A",
+      "rgb565": "0x530D"
+    },
+    "rule": {
+      "css": "#202831",
+      "rgb565": "0x2146"
+    },
+    "accent": {
+      "css": "#FF9D18",
+      "rgb565": "0xFCE3"
+    },
+    "accent_text": {
+      "css": "#FFB241",
+      "rgb565": "0xFD88"
+    },
+    "on_accent": {
+      "css": "#000000",
+      "rgb565": "0x0000"
+    },
+    "good": {
+      "css": "#4AA1FF",
+      "rgb565": "0x4D1F"
+    },
+    "warn": {
+      "css": "#FF9D18",
+      "rgb565": "0xFCE3"
+    },
+    "trace_color": {
+      "css": "#FF9D18",
+      "rgb565": "0xFCE3"
+    },
+    "band_fill": {
+      "css": "#181408",
+      "rgb565": "0x18A1"
+    },
+    "two_line": {
+      "css": "#295D8B",
+      "rgb565": "0x2AF1"
+    }
+  }
+}

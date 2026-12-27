@@ -1,0 +1,40 @@
+<section id="receiving-radio-services">
+  <h2>Receive-only tuning examples: broadcast, AirBand, and PMR446</h2>
+  <p><strong>Jurisdiction and review:</strong> the frequency examples below are US broadcast/aviation examples and a European PMR446 example, not a worldwide allocation. Last reviewed: 2026-12-27. Verify current channel plans, receiver restrictions, and equipment rules with the relevant official authority in your location. This is educational guidance, not legal advice or permission to transmit.</p>
+  <figure>
+    <img src="assets/media/receive-band-examples.svg" alt="Separate receive-only frequency examples for US AM/FM broadcast, US aeronautical VHF voice, and European PMR446">
+    <figcaption>Band ranges are separated and not to scale. Receiver permissions and channelization depend on jurisdiction.</figcaption>
+  </figure>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Service example</th><th>Receiver mode and tuning</th><th>Important limits</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">AM broadcast</th><td>Use AM mode and tune the local station frequency. The US FCC describes 540–1700 kHz with 10 kHz channel spacing; many other countries use different medium-wave limits and channel rasters.</td><td>Use local station listings and the receiver manual; do not infer a transmit permission from a broadcast receive band.</td></tr>
+        <tr><th scope="row">FM broadcast</th><td>Use broadcast FM (wideband FM) and tune within the local broadcast band. The US example is 88–108 MHz, with station channel centers specified by FCC rules.</td><td>Channel spacing and station assignments vary by country. A broadcast receiver’s tuning display is not a transmitter frequency authorization.</td></tr>
+        <tr><th scope="row">Aeronautical VHF voice (“AirBand”)</th><td>Use AM voice reception and the aviation channel plan supported by the receiver; consult current official aeronautical charts/publications for local frequencies. The FAA reference gives 118.000–136.975 MHz for US air/ground voice services.</td><td>Receive only unless specifically authorized as an aviation station operator. Never key a ham or modified radio on aviation channels; navigation frequencies and voice services are distinct.</td></tr>
+        <tr><th scope="row">PMR446 (European example)</th><td>Use a receiver supporting the PMR446 channel plan in the 446.0–446.2 MHz range and the appropriate narrowband-FM mode; follow the device manual for channel and tone settings.</td><td>PMR446 is a regional equipment/service framework, not a global allocation. Use approved, compliant equipment for any authorized PMR446 transmission; a homebuilt or amateur transceiver is not automatically compliant.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Receive-only setup checklist</h3>
+  <ol>
+    <li>Confirm that local law permits monitoring the service and that your receiver and antenna are used within their intended limits.</li>
+    <li>Choose the correct receive mode (AM, broadcast wide-FM, or narrow-FM), channel raster, and filter width from current local references.</li>
+    <li>Start with squelch open or low, adjust volume safely, and use only a receive antenna suitable for the band and receiver input.</li>
+    <li>Keep the transmitter disabled. Do not use a software-defined radio’s transmit-capable hardware or a multi-band handheld to key restricted services.</li>
+  </ol>
+  <div class="card example">
+    <h3>Worked example: identifying an FM broadcast channel</h3>
+    <p>For a US receiver, the FCC’s channel plan starts at 88.0 MHz with a 200 kHz channel width; the first channel center is 88.1 MHz. Tune a receiver to the assigned local station center and use its broadcast-FM mode. This example does not apply to every country and is receive-only.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>A scanner or SDR can be used as a receiver to learn about local broadcast or public aviation traffic where monitoring is lawful. Record only where permitted, do not disclose protected information, and do not transmit or interfere with operational communications.</p>
+  </div>
+  <h3>Official references</h3>
+  <ol class="references">
+    <li><a href="https://www.fcc.gov/media/radio/fm-frequencies-end-odd-decimal">FCC, Why Do FM Frequencies End in an Odd Decimal?</a> — US AM/FM examples and an explicit note that other countries may use different allocations.</li>
+    <li><a href="https://www.faa.gov/documentlibrary/media/advisory_circular/ac90-50d.pdf">FAA Advisory Circular 90-50D</a> — US aeronautical VHF air/ground communication range; consult current national aviation publications for operational assignments.</li>
+    <li><a href="https://www.etsi.org/deliver/etsi_en/303400_303499/303405/01.01.01_60/en_303405v010101p.pdf">ETSI EN 303 405 V1.1.1</a> — harmonized standard for analogue and digital PMR446 equipment; check current national implementation and authority guidance.</li>
+  </ol>
+</section>

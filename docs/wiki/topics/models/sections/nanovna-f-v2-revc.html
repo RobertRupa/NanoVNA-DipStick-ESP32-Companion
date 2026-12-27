@@ -1,0 +1,24 @@
+<section id="nanovna-f-v2-revc" aria-labelledby="nanovna-f-v2-revc-title">
+  <h2 id="nanovna-f-v2-revc-title">SYSJOINT NanoVNA-F V2 — Rev.C / C3</h2>
+  <p><strong>Status: experimental community port.</strong> Rev.C has a model-specific DipStick 2.0 release, but the upstream FAQ still marks the F V2 port experimental and real-unit coverage is limited. The Rev.C build is separate from Rev.D; the upstream notes report only unit-specific tests, not coverage of every processor/display combination.</p>
+  <figure>
+    <img src="/wiki/assets/media/model-nanovna-f-v2-revc.svg" alt="Original schematic identification drawing of the NanoVNA-F V2 Rev.C family, showing a 4.3-inch display, two SMA ports and three side buttons; not a photograph.">
+    <figcaption>Original exterior concept drawing, not to scale. It does not show the processor or guarantee that all C/C3 panels are identical.</figcaption>
+  </figure>
+
+  <h3>Identification and Rev.C-specific differences</h3>
+  <p>The SYSJOINT F V2 family is a 3 GHz instrument with a 4.3-inch, 800 × 480 IPS touchscreen, aluminum case, two SMA ports and three side buttons. Rev.C/C3 must be identified from the stock firmware's <strong>About → Hardware</strong> line, not inferred from the LCD ID or case. Upstream port notes say Rev.C has 64 KB RAM, while the standard Rev.D image needs 96 KB; using that image on Rev.C can stop at “Running APP…”. Rev.C requires its own build and has a different screen setup.</p>
+  <p>The maker's common F V2 specification lists 50 kHz–3 GHz, 11–201 sweep points, S11 dynamic range of 50 dB below 1.5 GHz and 40 dB above, and S21 dynamic range of 70/60 dB across those ranges. These are vendor figures under stated conditions, not a promise for every revision or clone.</p>
+
+  <h3>Measurement and firmware procedure</h3>
+  <ol>
+    <li>Read and record the hardware revision, LCD ID and stock firmware version. Keep the exact stock update files; a version missing from the maker's download page may be difficult to restore.</li>
+    <li>Use only the Rev.C-specific image. For first measurements after changing between stock and DipStick, repeat touchscreen calibration and the RF calibration; the upstream port notes report that Rev.C loses those calibrations on that transition.</li>
+    <li>For S11, calibrate OPEN/SHORT/LOAD at PORT 1 with the final cable and adapter chain. For S21, perform the port-to-port THRU step as prompted; verify a known load or thru before measuring a DUT.</li>
+    <li>Check display ID and measurement behavior against the upstream compatibility notes. A correct display alone does not establish correct RF behavior.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Never swap Rev.C and Rev.D files.</strong> A display ID match does not override the board-specific processor and signal settings.</aside>
+
+  <h3>Sources</h3>
+  <p>F V2 specifications: SYSJOINT, <a href="https://www.sysjoint.com/ueditor/php/upload/file/PDF/NanoVNA-F%20V2%20V2.0.pdf" target="_blank" rel="noopener noreferrer">NanoVNA-F V2 User Guide V2.0</a>. Revision, RAM, calibration and image warnings checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/NANOVNA_F_V2/README.md" target="_blank" rel="noopener noreferrer">F V2 port README</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ</a>.</p>
+</section>

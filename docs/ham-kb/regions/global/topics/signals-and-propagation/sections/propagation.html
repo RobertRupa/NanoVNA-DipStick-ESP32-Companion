@@ -1,0 +1,23 @@
+<section id="propagation">
+  <h2>Radio propagation</h2>
+  <p>Propagation describes how radio energy travels from a transmitting antenna to a receiving system. Depending on frequency, terrain, atmosphere, and ionospheric conditions, useful paths can include direct line of sight, ground wave, ionospheric skywave, tropospheric enhancement or scatter, and satellite relays. Real paths vary with time; no simple formula guarantees a contact or coverage distance.</p>
+  <figure>
+    <img src="assets/media/propagation-paths.svg" alt="Diagram comparing ground-wave, line-of-sight, and ionospheric skywave paths between stations">
+    <figcaption>Conceptual paths, not to scale; actual propagation depends on frequency and changing environmental conditions.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Free-space path loss in decibels equals 32.44 plus twenty log base ten of frequency in megahertz plus twenty log base ten of distance in kilometers">FSPL<sub>dB</sub> = 32.44 + 20 log<sub>10</sub>(f<sub>MHz</sub>) + 20 log<sub>10</sub>(d<sub>km</sub>)</div>
+  <div class="card example">
+    <h3>Worked example: a free-space reference</h3>
+    <p>At 145 MHz over 10 km, the free-space path-loss estimate is 32.44 + 20 log<sub>10</sub>(145) + 20 log<sub>10</sub>(10) ≈ 95.7 dB. It describes an idealized unobstructed path; terrain, antenna height and pattern, polarization, cable loss, reflections, and receiver noise can change the real link substantially.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>When planning a VHF field contact, start with a terrain profile and antenna heights, then check whether the direct path is obstructed and consider a higher site or relay. Treat a path-loss calculation as one item in a link budget, not as a range promise.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.itu.int/rec/R-REC-P.525/en">ITU-R Recommendation P.525-5, Calculation of free-space attenuation</a> — in force from November 2024.</li>
+    <li><a href="https://www.itu.int/rec/R-REC-P.533/en">ITU-R Recommendation P.533-14, Prediction of HF circuit performance</a> — in force from August 2019.</li>
+    <li><a href="https://www.itu.int/rec/R-REC-P.372/en">ITU-R Recommendation P.372, Radio noise</a> — consult ITU for the current in-force revision.</li>
+  </ol>
+</section>

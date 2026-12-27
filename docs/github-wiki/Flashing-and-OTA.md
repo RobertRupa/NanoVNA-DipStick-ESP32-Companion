@@ -1,5 +1,10 @@
 # Install and update firmware
 
+This guide covers the **ESP32 Companion** only. The NanoVNA-H4 runs separate
+STM32 firmware; model-specific DipStick selection, calibration, installation,
+and recovery are covered by the [Wiki](Overview#offline-rf-wiki).
+Updating one processor does not install firmware on the other.
+
 ## Flash the ESP32 firmware
 
 Use the firmware built for the exact chip variant on your board: `esp32c3`,

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative BJT collector characteristics</title>
+  <desc id="desc">A family of collector-current curves rises from saturation and flattens as collector-emitter voltage increases. Base-current labels are illustrative.</desc>
+  <rect width="720" height="380" rx="18" fill="#182635"/>
+  <g stroke="#3a5268" stroke-width="1">
+    <path d="M100 60H650M100 108H650M100 156H650M100 204H650M100 252H650M210 60V300M320 60V300M430 60V300M540 60V300"/>
+  </g>
+  <g fill="none" stroke="#edf4fa" stroke-width="3" stroke-linecap="round">
+    <path d="M100 300H660m-10-8 10 8-10 8M100 310V45m-8 10 8-10 8 10"/>
+  </g>
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M101 300C112 266 128 260 155 258S300 256 650 253" stroke="#9dc8ff"/>
+    <path d="M101 300C110 235 128 220 157 218S310 215 650 211" stroke="#73d5c1"/>
+    <path d="M101 300C110 205 128 180 157 178S310 175 650 171" stroke="#ffcc80"/>
+    <path d="M101 300C108 175 128 140 157 138S310 135 650 131" stroke="#ff9a9a"/>
+  </g>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="16">
+    <text x="45" y="307">0</text><text x="36" y="259">10</text><text x="36" y="211">20</text><text x="36" y="163">30</text><text x="36" y="115">40</text><text x="36" y="67">50</text>
+    <text x="204" y="330">1</text><text x="314" y="330">2</text><text x="424" y="330">3</text><text x="534" y="330">4</text><text x="644" y="330">5</text>
+    <text x="326" y="360">Collector-emitter voltage, V<tspan baseline-shift="sub" font-size="12">CE</tspan> (V)</text>
+    <text x="28" y="42">Collector current, I<tspan baseline-shift="sub" font-size="12">C</tspan> (mA)</text>
+    <text x="490" y="58" fill="#9dc8ff">I<tspan baseline-shift="sub" font-size="12">B</tspan> = 100 µA</text>
+    <text x="490" y="82" fill="#73d5c1">I<tspan baseline-shift="sub" font-size="12">B</tspan> = 200 µA</text>
+    <text x="490" y="106" fill="#ffcc80">I<tspan baseline-shift="sub" font-size="12">B</tspan> = 300 µA</text>
+    <text x="490" y="130" fill="#ff9a9a">I<tspan baseline-shift="sub" font-size="12">B</tspan> = 400 µA</text>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+  <section id="sdFilesView" data-ui-view="files">
+<details id="sdFilesPanel" class="card" aria-labelledby="sdFilesTitle">
+      <summary id="sdFilesTitle">NanoVNA-H4 SD card files</summary>
+      <p class="hint">Browse, download, upload, or delete files on the NanoVNA-H4 SD card. Requires H4 firmware built with DTAPI/1 and SD assets; uploads are limited to 8 MiB and overwrite or delete requires confirmation.</p>
+      <div class="actions">
+        <button id="sdFilesParent" class="action-button" type="button" disabled>Parent directory</button>
+        <button id="sdFilesRefresh" class="action-button" type="button">Refresh</button>
+        <label for="sdFileInput">Upload file</label>
+        <input id="sdFileInput" type="file">
+        <button id="sdFileUpload" class="action-button" type="button" disabled>Upload</button>
+        <button id="sdFilesMore" class="action-button hidden" type="button">Load more</button>
+      </div>
+      <p id="sdFilesPath" class="hint">Directory: /</p>
+      <p id="sdFilesStatus" class="hint" role="status" aria-live="polite">Open this section to browse the NanoVNA-H4 SD card.</p>
+      <div class="results-table-scroll"><table class="sd-files-list"><thead><tr><th>Name</th><th>Size</th><th>Action</th></tr></thead><tbody id="sdFilesBody"></tbody></table></div>
+    </details>
+  </section>

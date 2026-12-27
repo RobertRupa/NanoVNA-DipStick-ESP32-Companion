@@ -1,0 +1,149 @@
+  <section id="settingsView" data-ui-view="settings">
+<details class="card" aria-labelledby="serialSettingsTitle">
+      <summary id="serialSettingsTitle">Settings</summary>
+      <details id="boardInfoPanel" class="card" aria-labelledby="boardInfoTitle">
+        <summary id="boardInfoTitle">Board info</summary>
+        <p class="hint">Live ESP32 hardware, firmware, heap, and flash partition information. CPU progress shows clock frequency relative to the chip's rated maximum, not workload utilization.</p>
+        <div class="actions">
+          <button id="boardInfoRefresh" class="action-button" type="button">Refresh board info</button>
+        </div>
+        <p id="boardInfoStatus" class="hint" role="status" aria-live="polite">Open this section or refresh to read device information.</p>
+        <div id="boardInfoMetrics" class="metrics"></div>
+        <h3>CPU and memory</h3>
+        <div id="boardInfoProgress" class="board-info-progress-list"></div>
+        <h3>Flash partitions</h3>
+        <div id="boardInfoPartitions" class="board-info-progress-list"></div>
+      </details>
+      <details id="c5BatteryInfoPanel" class="card hidden" aria-labelledby="c5BatteryInfoTitle">
+        <summary id="c5BatteryInfoTitle">Battery and charging (XIAO ESP32-C5)</summary>
+        <p class="hint">Live battery voltage is sampled from the XIAO ESP32-C5 voltage-sense circuit. Voltage is not a calibrated state-of-charge percentage.</p>
+        <div class="actions">
+          <button id="batteryRefresh" class="action-button" type="button">Refresh battery status</button>
+        </div>
+        <p id="batteryStatus" class="hint" role="status" aria-live="polite">Open this section to read battery status.</p>
+        <div class="metrics">
+          <div class="metric"><span>Battery voltage</span><strong id="batteryVoltage">Unavailable</strong></div>
+          <div class="metric"><span>Battery connection</span><strong id="batteryPresence">Unavailable</strong></div>
+          <div class="metric"><span>Charging state</span><strong id="batteryCharging">Not exposed by hardware</strong></div>
+        </div>
+        <h3>User LED</h3>
+        <p class="hint">Control the onboard yellow user LED on GPIO27. It is active-low.</p>
+        <div class="actions">
+          <button id="userLedToggle" class="action-button" type="button" aria-pressed="false" disabled>Turn user LED on</button>
+        </div>
+        <p id="userLedStatus" class="hint" role="status" aria-live="polite">Open this section to read the user LED state.</p>
+        <p class="hint">ADC_CRL (GPIO26) is enabled only while voltage samples are taken and is switched off afterward to reduce power. The charger does not expose a status signal to the ESP32, so firmware cannot report the charging state; check the board's physical red C LED. A hardware revision routing the charger's status output to an ESP32 GPIO, or a digital battery fuel gauge, would be needed for charging telemetry. Use a qualified battery and follow the <a href="https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/#battery-usage" target="_blank" rel="noopener noreferrer">Seeed battery instructions</a>.</p>
+      </details>
+    <details id="wifiPanel" class="card hidden" aria-labelledby="wifiTitle">
+        <summary id="wifiTitle">Wi-Fi</summary>
+        <div class="row">
+          <div class="field wide">
+            <label for="wifiNetworkSelect">Nearby networks</label>
+            <select id="wifiNetworkSelect" style="width:100%;box-sizing:border-box">
+              <option value="">Scan to find networks</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button id="wifiScan" class="action-button" type="button">Search for networks</button>
+          </div>
+        </div>
+        <p id="wifiScanStatus" class="hint" role="status" aria-live="polite">Select “Search for networks” to see nearby Wi-Fi.</p>
+        <div class="row">
+          <div class="field wide">
+            <label for="wifiSsid">Router SSID</label>
+            <input id="wifiSsid" type="text" autocomplete="off" maxlength="32" style="width:100%;box-sizing:border-box">
+          </div>
+          <div class="field wide">
+            <label for="wifiRouterPassword">Router password</label>
+            <input id="wifiRouterPassword" type="password" autocomplete="new-password" maxlength="63" style="width:100%;box-sizing:border-box">
+          </div>
+        </div>
+        <div class="actions">
+          <button id="wifiConnect" class="action-button">Connect to Wi-Fi</button>
+          <button id="wifiRefresh" class="action-button">Refresh Wi-Fi status</button>
+          <button id="wifiForget" class="action-button">Forget network and return to setup AP</button>
+        </div>
+        <p id="wifiRecovery" class="hint hidden">The saved router network was forgotten. Reconnect to the DipStick setup access point and open <a href="http://192.168.4.1/">http://192.168.4.1/</a>.</p>
+      </details>
+      <details class="card">
+        <summary id="esp32OtaTitle">ESP32 firmware OTA</summary>
+        <label for="firmware">ESP32 firmware image (.bin)</label>
+        <input id="firmware" type="file" accept=".bin,application/octet-stream">
+        <button id="uploadFirmware" class="action-button">Upload and restart</button>
+      </details>
+      <details id="serialPanel" class="card">
+        <summary id="serialPanelTitle">Serial</summary>
+        <p class="hint">Configure the ESP32 USB Serial/JTAG and TCP consoles shared with the STM32 UART. TCP accepts one client at a time; when authentication is required, send <code>AUTH &lt;session token&gt;</code> as the first line. TCP is unencrypted, so use it only on a trusted network.</p>
+        <form id="serialSettingsForm">
+          <div class="serial-setting-grid">
+            <label class="serial-toggle" for="serialUsbEnabled">
+              <input id="serialUsbEnabled" type="checkbox">
+              Enable STM32 console on ESP32 USB Serial/JTAG
+            </label>
+            <label class="serial-toggle" for="serialTcpEnabled">
+              <input id="serialTcpEnabled" type="checkbox">
+              Enable STM32 TCP console
+            </label>
+            <div>
+              <label for="serialTcpPort">TCP port (1024–65535)</label>
+              <input id="serialTcpPort" type="number" min="1024" max="65535" step="1" value="2323" required>
+            </div>
+            <label class="serial-toggle" for="serialTcpAuthRequired">
+              <input id="serialTcpAuthRequired" type="checkbox" checked>
+              Require WebGUI session token for TCP
+            </label>
+          </div>
+          <div class="actions">
+            <button id="serialSettingsSave" class="action-button" type="submit">Save serial settings</button>
+          </div>
+          <div class="field">
+            <label for="serialSessionToken">Current WebGUI session token</label>
+            <div class="serial-token-row">
+              <input id="serialSessionToken" type="password" readonly autocomplete="off" spellcheck="false" aria-describedby="serialSessionTokenHint">
+              <button id="serialSessionTokenToggle" class="action-button" type="button">Show</button>
+              <button id="serialSessionTokenCopy" class="action-button" type="button">Copy</button>
+            </div>
+            <p id="serialSessionTokenHint" class="hint">Use this token after <code>AUTH</code> when TCP authentication is enabled. Keep it private.</p>
+          </div>
+        </form>
+        <p id="serialSettingsStatus" class="hint" role="status" aria-live="polite"></p>
+      </details>
+      <details id="mcpPanel" class="card">
+        <summary>MCP server</summary>
+        <p class="hint">The MCP endpoint is disabled by default. HTTP traffic is unencrypted and the Bearer key is stored in unencrypted NVS; use this service only on a trusted local network.</p>
+        <form id="mcpSettingsForm">
+          <label class="serial-toggle" for="mcpEnabled">
+            <input id="mcpEnabled" type="checkbox">
+            Enable MCP server
+          </label>
+          <div class="field">
+            <label for="mcpEndpoint">Endpoint</label>
+            <input id="mcpEndpoint" type="text" value="/mcp" readonly autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mcpAllowedOrigins">Allowed browser Origins (one exact HTTP(S) origin per line)</label>
+            <textarea id="mcpAllowedOrigins" rows="4" maxlength="512" spellcheck="false" autocomplete="off"></textarea>
+            <p class="hint">Do not include paths or wildcards. Leave empty to reject browser Origins; native clients without an Origin header may still connect using the Bearer key.</p>
+          </div>
+          <div class="actions">
+            <button id="mcpSettingsSave" class="action-button" type="submit">Save MCP settings</button>
+          </div>
+        </form>
+        <p id="mcpSettingsStatus" class="hint" role="status" aria-live="polite"></p>
+        <div class="field">
+          <label for="mcpBearerKey">New Bearer key (revealed only after generation or rotation)</label>
+          <div class="serial-token-row">
+            <input id="mcpBearerKey" type="password" readonly autocomplete="off" spellcheck="false">
+            <button id="mcpBearerKeyToggle" class="action-button" type="button" disabled>Show</button>
+            <button id="mcpBearerKeyCopy" class="action-button" type="button" disabled>Copy</button>
+          </div>
+          <p class="hint">The key is never returned by settings reads. Store a generated key securely; rotating it immediately invalidates the previous key.</p>
+        </div>
+        <div class="actions">
+          <button id="mcpBearerKeyRotate" class="action-button" type="button">Generate or rotate Bearer key</button>
+        </div>
+        <p id="mcpKeyStatus" class="hint" role="status" aria-live="polite">No key has been generated in this page session.</p>
+      </details>
+    </details>
+  </section>
+</main>

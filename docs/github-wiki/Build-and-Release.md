@@ -4,8 +4,8 @@
 
 Pushing a `v*` tag starts the GitHub Actions release workflow. It runs
 `tools/firmware_release.sh` with ESP-IDF 6.1.1, attaches four merged factory
-images (XIAO ESP32-C3, C5, C6, and S3) and a standalone web flasher ZIP to the
-GitHub release, then deploys the web flasher to
+images (XIAO ESP32-C3, C5, C6, and S3), a standalone web flasher ZIP, and a ZIP
+of the `sdcard/` contents to the GitHub release, then deploys the web flasher to
 [GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 The factory images include the bootloader, partition table, and application;
 they are for USB installation or recovery, not OTA. OTA requires the matching
@@ -33,9 +33,10 @@ bash tools/firmware_release.sh
 ```
 
 The script uses isolated `build-release-<target>` directories, verifies each
-target configuration, and writes the four factory images plus
-`nanovna-dipstick-webflasher-<tag>.zip` to `release-assets/<tag>/` (or to an
-optional output directory passed as its first argument). It validates the ZIP,
+target configuration, and writes the four factory images,
+`nanovna-dipstick-webflasher-<tag>.zip`, and
+`nanovna-dipstick-sdcard-<tag>.zip` to `release-assets/<tag>/` (or to an
+optional output directory passed as its first argument). It validates the ZIPs,
 manifest paths, image contents, and hashes before publishing the local files.
 The complete set is:
 
@@ -44,8 +45,43 @@ The complete set is:
 - `dipstick-xiao-esp32c6-factory.bin`
 - `dipstick-xiao-esp32s3-factory.bin`
 - `nanovna-dipstick-webflasher-<tag>.zip`
+- `nanovna-dipstick-sdcard-<tag>.zip`
 
-To create a GitHub release and upload all five assets with GitHub CLI, use an
+The SD-card ZIP contains files under paths relative to `sdcard/`, with no extra
+parent directory; extract it directly into the root of the NanoVNA-H4 SD card.
+
+### Refresh SD application packages
+
+The checked-in SD app folders are package snapshots; they are not fetched by the
+device at runtime. Their canonical sources are maintained separately in the
+[Wiki](https://github.com/RobertRupa/NanoVNA-DipStick-Wiki),
+[Electrical KB](https://github.com/RobertRupa/NanoVNA-DipStick-Electrical-KB),
+[HAM KB](https://github.com/RobertRupa/NanoVNA-DipStick-HAM-KB), and
+[SD-DipDesk](https://github.com/RobertRupa/NanoVNA-DipStick-SD-DipDesk)
+repositories. The DipDesk SD app has its own source repository; the desktop
+upstream `https://github.com/myqrplife/DipDesk` is separate and unchanged.
+
+Before building an SD-card release that should contain the latest app sources,
+run this command from the Companion repository root:
+
+```sh
+python -B tools/refresh_sd_apps.py
+```
+
+The refresh command reads the app IDs and `gitUrl` values from the central
+`sdcard/companion/apps/manifest.json` catalog, clones those GitHub repositories,
+validates required files and app structure, then stages every listed package
+before replacing the checked-in snapshots. It can recreate a listed package if
+its local directory is missing; apps omitted from the catalog are left alone.
+It requires Git and network access; download or validation errors leave the
+existing packages intact. It updates the Companion checkout only and does not
+install files on an SD card. Copy the central catalog and package directories
+to the card to install them; the WebGUI then shows only listed apps with valid
+local package manifests. The device reads app files from the card and never
+fetches GitHub sources at runtime. The subsequent release build packages the
+snapshots currently present in `sdcard/`.
+
+To create a GitHub release and upload all six assets with GitHub CLI, use an
 English release note and run:
 
 ```sh
@@ -54,15 +90,16 @@ RELEASE_DIR="release-assets/$TAG"
 gh release create "$TAG" \
   --target "$(git rev-parse "$TAG")" \
   --title "NanoVNA DipStick Companion $TAG" \
-  --notes "Includes four XIAO factory firmware images and a standalone web flasher. Factory images are for USB installation or recovery; OTA requires the matching raw application image." \
+  --notes "Includes four XIAO factory firmware images, a standalone web flasher, and the NanoVNA-H4 SD-card files. Extract the SD-card ZIP into the card root. Factory images are for USB installation or recovery; OTA requires the matching raw application image." \
   "$RELEASE_DIR/dipstick-xiao-esp32c3-factory.bin" \
   "$RELEASE_DIR/dipstick-xiao-esp32c5-factory.bin" \
   "$RELEASE_DIR/dipstick-xiao-esp32c6-factory.bin" \
   "$RELEASE_DIR/dipstick-xiao-esp32s3-factory.bin" \
-  "$RELEASE_DIR/nanovna-dipstick-webflasher-$TAG.zip"
+  "$RELEASE_DIR/nanovna-dipstick-webflasher-$TAG.zip" \
+  "$RELEASE_DIR/nanovna-dipstick-sdcard-$TAG.zip"
 ```
 
-If the GitHub release already exists, upload or replace the same five files
+If the GitHub release already exists, upload or replace the same six files
 with:
 
 ```sh
@@ -74,11 +111,12 @@ gh release upload "$TAG" \
   "$RELEASE_DIR/dipstick-xiao-esp32c6-factory.bin" \
   "$RELEASE_DIR/dipstick-xiao-esp32s3-factory.bin" \
   "$RELEASE_DIR/nanovna-dipstick-webflasher-$TAG.zip" \
+  "$RELEASE_DIR/nanovna-dipstick-sdcard-$TAG.zip" \
   --clobber
 ```
 
 Verify the published release with `gh release view "$TAG"` and confirm all
-five assets are present; a successful local build alone does not mean
+six assets are present; a successful local build alone does not mean
 publication succeeded. A manually created release does not trigger the
 tag-push Pages deployment.
 
@@ -141,6 +179,64 @@ when an STM32 reset or boot-mode action is requested.
 The C3/C6 partition table reserves two 1.875 MiB OTA slots for 4 MB flash
 modules. C5/S3 use a separate 8 MB profile with two 3.875 MiB OTA slots. The
 generated firmware is `build/nanovna_dipstick_companion.bin`.
+
+## Docker build and test environment
+
+The repository `Dockerfile` uses the official `espressif/idf:v6.1.1` image,
+matching the ESP-IDF version in the release workflow. The Docker image contains
+the toolchain, not a copy of the project; mount the checkout at `/project` for
+each command. `.dockerignore` keeps the Docker build context limited to the
+Dockerfile.
+
+Build the local toolchain image and run the Python test suite:
+
+```sh
+docker build -t nanovna-companion-builder:esp-idf-6.1.1 .
+docker run --rm -v "$PWD:/project" -w /project nanovna-companion-builder:esp-idf-6.1.1 \
+  python -B -m unittest discover -s tools -p 'test_*.py'
+```
+
+Use a separate build directory and `sdkconfig` for each target. For example,
+this builds ESP32-C6 without changing the root `sdkconfig`:
+
+```sh
+docker run --rm -v "$PWD:/project" -w /project -e IDF_GIT_SAFE_DIR=/project \
+  nanovna-companion-builder:esp-idf-6.1.1 bash -c '
+    set -e
+    TARGET=esp32c6
+    BUILD_DIR="build-docker-${TARGET}"
+    idf.py -B "$BUILD_DIR" -D "SDKCONFIG=$BUILD_DIR/sdkconfig" set-target "$TARGET"
+    idf.py -B "$BUILD_DIR" -D "SDKCONFIG=$BUILD_DIR/sdkconfig" build
+  '
+```
+
+Replace `esp32c6` with `esp32c3`, `esp32c5`, or `esp32s3` to build another
+supported board. The resulting application binary is under that target's
+`build-docker-<target>/` directory. The bind mount makes build outputs visible
+on the host. On Linux, the default container user may create root-owned output
+files; use an appropriately configured Docker user if host ownership matters.
+
+To build the complete local release bundle for all four targets, including the
+merged factory images, web flasher ZIP, and SD-card contents ZIP, run the
+existing release script:
+
+```sh
+docker run --rm -v "$PWD:/project" -w /project -e IDF_GIT_SAFE_DIR=/project \
+  nanovna-companion-builder:esp-idf-6.1.1 \
+  bash tools/firmware_release.sh release-assets/<release-id>
+```
+
+This command requires a Git checkout and writes release assets under the
+mounted directory. It validates the bundle but does not publish a GitHub
+release or deploy the web flasher. The default container user can leave
+root-owned files in `release-assets/` on Linux; consider a dedicated worktree
+or Docker user configuration if that is undesirable.
+
+The scheduled **Check ESP-IDF component updates** workflow runs
+`idf.py update-dependencies` against the component registry and compares the
+resolved versions with `dependencies.lock`. It runs weekly and on demand; if a
+new compatible component version is available, the workflow fails and shows
+the proposed lockfile changes without committing them.
 
 ## Add a new ESP32 board target
 

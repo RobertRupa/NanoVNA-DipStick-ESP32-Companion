@@ -1,0 +1,103 @@
+{
+  "format": "dipstick-companion-controls-v2",
+  "theme": "day",
+  "components": {
+    "statusBar": {
+      "height": "layout.components.statusBarHeight",
+      "brandBlock": {
+        "x": 0,
+        "width": 26,
+        "background": "accent",
+        "foreground": "on_accent"
+      },
+      "title": {
+        "font": "dt_font_small",
+        "color": "accent_text"
+      },
+      "helpButton": {
+        "size": [
+          15,
+          15
+        ],
+        "border": "muted"
+      },
+      "bottomRule": "border"
+    },
+    "listRow": {
+      "height": "layout.components.listRowHeight",
+      "labelFont": "dt_font_body",
+      "valueFont": "dt_font_body",
+      "separator": "rule",
+      "selected": {
+        "background": "panel",
+        "leadingBarWidth": 6,
+        "leadingBar": "accent"
+      }
+    },
+    "softKeys": {
+      "maxCount": 5,
+      "positioning": "equal-width; a flagged primary action receives twice the width",
+      "smallDisplayOverflow": "redistribute width using label widths when equal-width labels do not fit",
+      "y": "layout.components.keysY",
+      "height": "layout.components.keysHeight",
+      "buttonInset": [
+        2,
+        4,
+        2,
+        3
+      ],
+      "secondary": {
+        "background": "panel",
+        "border": "border",
+        "text": "accent_text"
+      },
+      "primary": {
+        "background": "accent",
+        "text": "on_accent"
+      }
+    },
+    "keypad": {
+      "grid": "layout.components.keypad",
+      "columns": 3,
+      "rows": 4,
+      "order": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        ".",
+        "0",
+        "backspace"
+      ]
+    },
+    "chart": {
+      "plotArea": "layout.components.chart",
+      "trace": "trace_color",
+      "grid": "rule",
+      "marker": "accent"
+    },
+    "statusValues": {
+      "good": "good",
+      "warning": "warn",
+      "muted": "muted"
+    }
+  },
+  "webgui": {
+    "navigation": {"mode": "responsive", "minHeight": 40},
+    "card": {"variant": "outlined", "padding": 16, "radius": 0},
+    "button": {"variant": "high-contrast", "minHeight": 40, "radius": 0},
+    "field": {"minHeight": 40, "radius": 0},
+    "table": {"rowHeight": 36, "separator": "rule"},
+    "status": {"success": "good", "warning": "warn", "muted": "muted"}
+  },
+  "profiles": [
+    "h4-4-inch",
+    "f-v2-4-inch",
+    "v2-2.8-inch"
+  ]
+}

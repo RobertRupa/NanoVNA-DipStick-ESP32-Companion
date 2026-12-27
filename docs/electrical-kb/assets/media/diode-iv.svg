@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative forward current-voltage curve of a silicon diode</title>
+  <desc id="desc">Forward current stays small at low voltage, then rises steeply. The curve is qualitative and not a datasheet plot.</desc>
+  <rect width="720" height="380" rx="18" fill="#182635"/>
+  <g stroke="#3a5268" stroke-width="1">
+    <path d="M100 60H650M100 108H650M100 156H650M100 204H650M100 252H650M210 60V300M320 60V300M430 60V300M540 60V300"/>
+  </g>
+  <g fill="none" stroke="#edf4fa" stroke-width="3" stroke-linecap="round">
+    <path d="M100 300H660m-10-8 10 8-10 8M100 310V45m-8 10 8-10 8 10"/>
+  </g>
+  <path d="M101 298C330 298 438 297 469 290c25-6 34-28 41-60 8-35 13-87 27-148" fill="none" stroke="#73d5c1" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="16">
+    <text x="45" y="307">0</text><text x="44" y="259">5</text><text x="37" y="211">10</text><text x="37" y="163">15</text><text x="37" y="115">20</text>
+    <text x="204" y="330">0.2</text><text x="314" y="330">0.4</text><text x="424" y="330">0.6</text><text x="534" y="330">0.8</text>
+    <text x="326" y="360">Diode forward voltage, V<tspan baseline-shift="sub" font-size="12">F</tspan> (V)</text>
+    <text x="21" y="42">I<tspan baseline-shift="sub" font-size="12">F</tspan> (mA)</text>
+    <text x="370" y="45" fill="#73d5c1">Illustrative silicon diode • forward region only</text>
+  </g>
+</svg>

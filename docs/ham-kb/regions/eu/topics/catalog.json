@@ -1,0 +1,15 @@
+{
+  "topics": [
+    {
+      "id": "licensing-and-operating",
+      "title": "European licensing and operating references",
+      "sections": [
+        {
+          "id": "eu-cept-framework",
+          "title": "EU and CEPT amateur-radio framework",
+          "path": "regions/eu/topics/licensing-and-operating/sections/eu-cept-framework.html"
+        }
+      ]
+    }
+  ]
+}

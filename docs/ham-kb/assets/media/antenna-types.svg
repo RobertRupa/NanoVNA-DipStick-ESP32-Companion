@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" role="img" aria-labelledby="title description">
+  <title id="title">Common antenna forms</title>
+  <desc id="description">A horizontal half-wave dipole, a vertical monopole over a ground system, and a directional Yagi are shown schematically.</desc>
+  <rect width="760" height="340" rx="18" fill="#182630"/>
+  <g stroke="#72d7c5" stroke-width="6" fill="none" stroke-linecap="round">
+    <path d="M80 105h130m45 0h130M210 105v95"/>
+    <path d="M425 80v120m-65 0h130m-110 0-22 35m44-35-22 35m44-35-22 35"/>
+    <path d="M570 105h125m-35-35v70m-38-48v26m-26-18v10m-26-5v0"/>
+  </g>
+  <g fill="#f2bd61" font-family="sans-serif" font-size="19" text-anchor="middle">
+    <text x="210" y="280">half-wave dipole</text>
+    <text x="425" y="280">vertical + ground system</text>
+    <text x="635" y="280">directional Yagi</text>
+  </g>
+  <g fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">
+    <text x="210" y="309">broadside pattern</text>
+    <text x="425" y="309">azimuth coverage varies</text>
+    <text x="635" y="309">forward pattern</text>
+  </g>
+</svg>

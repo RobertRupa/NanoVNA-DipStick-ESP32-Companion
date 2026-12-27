@@ -1,0 +1,28 @@
+<section id="dipstick-sd-storage" aria-labelledby="dipstick-sd-storage-title">
+  <h2 id="dipstick-sd-storage-title">SD card files and storage limits</h2>
+  <p>“SD support” describes several separate things: analyzer firmware may store settings/calibration or files on its own card; Companion may expose that card over DTAPI; and DipStick ports can omit SD support entirely. Check the exact model, firmware build and card before treating these features as interchangeable.</p>
+
+  <h3>NanoVNA-H / H4 card formats</h3>
+  <ul>
+    <li>The Hugen H firmware documents FAT12/FAT16/FAT32 with short 8.3 filenames. It does not imply H4 exFAT or long-name support.</li>
+    <li>The H4 firmware source documents exFAT and long names (up to 64 characters, with CP866-compatible names); this behavior depends on the H4 firmware version and card implementation. Use a card and format supported by the exact installed firmware.</li>
+    <li>H4 DipStick can back up/restore calibration to SD on supported hardware 4.3 and later. This feature is separate from application packages and from Companion's file browser.</li>
+    <li>The DipStick Lite <code>-smith</code> build omits SD support to make room for the Smith chart. Other Lite builds and test packages must be checked by release. The F V3 port notes explicitly say its SD wiring has not been verified; H4 PLUS SD behavior is still untested.</li>
+  </ul>
+
+  <h3>Companion apps and file access on H4</h3>
+  <p>Companion does not mount a card on the ESP32. Its public apps, protected apps, themes and fonts are stored on the NanoVNA-H4 card and read through an H4 firmware build that enables <code>DTAPI=1 SD_ASSETS=1</code> (and the required DTAPI file service). Copy the complete generated application folder into <code>companion/apps/&lt;app-id&gt;/</code>; keep relative asset paths and the manifest. See the <a href="#dipstick-companion">Companion guide</a> and the separate <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/sdcard/companion/apps/README.md" target="_blank" rel="noopener noreferrer">SD app installation guide</a>.</p>
+  <p>The WebGUI file panel uses the H4 card and DTAPI: individual files are limited to 8 MiB, SD paths to 126 UTF-8 bytes, and current supported transfers include directory listing, download, upload/overwrite and confirmed deletion when the analyzer implements the DELETE extension. The panel does not format the card or create directories. Repository asset updates can create missing folders only when the peer implements DTAPI MKDIR; that developer updater does not remove extra remote files. UART/file operations are serialized with other NanoVNA operations.</p>
+
+  <h3>Safe card handling</h3>
+  <ol>
+    <li>Keep a separate copy of the original firmware, calibration backup and important measurement data before formatting or replacing a card.</li>
+    <li>Use the model's supported filesystem and file naming rules. Do not reformat a card to exFAT just because an H4 build supports it; the 2.8-inch H's documented format support is narrower.</li>
+    <li>Use the stock or model-specific interface to eject/unmount the card if the firmware offers that action. Do not remove it during a write, calibration backup or firmware update.</li>
+    <li>After copying Companion assets, verify the expected folder and filenames on the H4 card, then reload the WebGUI. A missing app or asset can indicate unsupported SD firmware, a path/case mismatch, an invalid manifest or an incomplete copy.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Firmware-specific behavior:</strong> card features and filesystem behavior differ across models and firmware. Do not use a card-format or calibration-backup step for one device as an instruction for another.</aside>
+
+  <h3>Sources</h3>
+  <p>H/H4 filesystem notes: <a href="https://github.com/hugen79/NanoVNA-H" target="_blank" rel="noopener noreferrer">Hugen NanoVNA-H source and documentation</a>. DipStick calibration backup and model-specific SD support: <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">upstream FAQ</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/NANOVNA_F_V2" target="_blank" rel="noopener noreferrer">F V2/V3 port notes</a>. Companion requirements and transfer limits: <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/github-wiki/H4-Connection-and-Wiring.md#sd-card-file-access" target="_blank" rel="noopener noreferrer">H4 SD card file-access guide</a> and <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/blob/main/docs/github-wiki/WebGUI-and-REST-API.md#sd-card-file-api" target="_blank" rel="noopener noreferrer">REST API reference</a>.</p>
+</section>

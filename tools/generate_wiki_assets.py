@@ -15,8 +15,12 @@ MIME_TYPES = {
     ".css": "text/css",
     ".js": "application/javascript",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
     ".json": "application/json",
 }
+IMAGE_MIME_TYPES = {"image/svg+xml", "image/png", "image/jpeg"}
 REQUIRED_ASSETS = {
     "index.html",
     "assets/css/style.css",
@@ -159,6 +163,10 @@ def validate_catalog(source_root, assets):
             for source in re.findall(r"\bsrc\s*=\s*['\"]([^'\"]+)['\"]", content, re.IGNORECASE):
                 if not source.startswith("/wiki/assets/"):
                     raise ValueError(f"wiki fragment {section_path} references an external resource: {source}")
+                asset_path = source[len("/wiki/"):]
+                referenced_asset = by_path.get(asset_path)
+                if referenced_asset is None or referenced_asset.mime_type not in IMAGE_MIME_TYPES:
+                    raise ValueError(f"wiki fragment {section_path} references a missing local asset: {source}")
 
     article_paths = {
         asset.relative_path

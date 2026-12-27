@@ -1,0 +1,22 @@
+<section id="modulation">
+  <h2>Modulation methods</h2>
+  <p>Modulation varies one or more properties of a radio-frequency carrier to represent information. Amplitude modulation (AM) varies envelope amplitude; frequency modulation (FM) varies instantaneous frequency; phase modulation varies carrier phase. Single-sideband (SSB) suppresses the carrier and one sideband to use spectrum and transmitter power differently from conventional AM. CW uses keyed carrier on-off signaling; digital systems encode symbols using methods such as frequency or phase shifts.</p>
+  <figure>
+    <img src="assets/media/modulation-methods.svg" alt="Comparison of amplitude modulation changing the signal envelope and frequency modulation changing cycle spacing">
+    <figcaption>Simplified waveforms with the same general message represented by different carrier changes.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="For sinusoidal AM, the signal is carrier amplitude times one plus modulation index times the modulating cosine, multiplied by the carrier cosine; Carson bandwidth is about twice peak deviation plus maximum modulating frequency">s<sub>AM</sub>(t) = A<sub>c</sub>[1 + m cos(2πf<sub>m</sub>t)] cos(2πf<sub>c</sub>t)<br>B<sub>FM</sub> ≈ 2(Δf + f<sub>m,max</sub>)</div>
+  <div class="card example">
+    <h3>Worked example: estimating FM bandwidth</h3>
+    <p>For peak deviation Δf = 2.5 kHz and maximum modulating frequency 3 kHz, Carson's estimate is 2(2.5 + 3) = 11 kHz. It is an engineering estimate for significant sideband energy, not a substitute for equipment specifications, spectral measurement, or jurisdictional emission limits.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Select a mode that matches the communication goal, receiver, noise conditions, and available channel bandwidth. Voice, Morse code, telemetry, and image/data links can use different modulation and decoding methods even when they share the same RF band.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.arrl.org/files/file/General%20Class%20License%20Manual/About-FM-Silver-QST.pdf">ARRL, About FM</a> — Carson bandwidth rule and the limits of an estimate.</li>
+    <li><a href="https://www.itu.int/pub/R-REG-RR-2024">ITU, Radio Regulations, 2024 edition</a> — emission designators and international radio terminology.</li>
+  </ol>
+</section>

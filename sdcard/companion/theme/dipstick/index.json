@@ -1,0 +1,30 @@
+{
+  "format": "dipstick-companion-theme-index-v1",
+  "themes": [
+    {
+      "id": "dt",
+      "name": "DT",
+      "directory": "dt"
+    },
+    {
+      "id": "night",
+      "name": "NIGHT",
+      "directory": "night"
+    },
+    {
+      "id": "day",
+      "name": "DAY",
+      "directory": "day"
+    },
+    {
+      "id": "phosphor",
+      "name": "PHOSPHOR",
+      "directory": "phosphor"
+    },
+    {
+      "id": "cb-safe",
+      "name": "CB SAFE",
+      "directory": "cb-safe"
+    }
+  ]
+}

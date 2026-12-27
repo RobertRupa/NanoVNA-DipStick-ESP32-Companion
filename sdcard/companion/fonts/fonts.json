@@ -1,0 +1,15 @@
+{
+  "format": "dipstick-companion-font-index-v1",
+  "variants": [
+    {
+      "directory": "1x",
+      "displayScale": 1.0,
+      "fontCount": 9
+    },
+    {
+      "directory": "1.5x",
+      "displayScale": 1.5,
+      "fontCount": 9
+    }
+  ]
+}

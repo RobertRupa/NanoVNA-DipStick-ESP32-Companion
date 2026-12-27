@@ -1,0 +1,6 @@
+<section id="nanovna-h4" aria-labelledby="model-h4-title">
+  <h2 id="model-h4-title">NanoVNA-H4 — main DipStick target</h2>
+  <p><strong>Status:</strong> primary released target. Common H4 uses a 4-inch display, STM32F303, two SMA ports and SD slot; revisions/clock parts vary. Typical published range is 50 kHz–1.5 GHz. DipStick is limited to 201 sweep points and 51 points per Multi-band Scan band.</p>
+  <figure><img src="/wiki/assets/media/model-nanovna-h4.svg" alt="Original schematic H4 outline showing large display, two RF ports and SD slot."><figcaption>Original conceptual drawing; verify the exact hardware label.</figcaption></figure>
+  <p>For S11, run OPEN/SHORT/LOAD at the DUT plane; S21 additionally needs THRU between ports. Verify a known load. Current H4 updates use the model-specific multi-part DFU/HEX package to preserve factory calibration; do not write a raw combined BIN over it. Hardware 4.3+ can back up calibration to SD. Check the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">README and release notes</a>, especially for 128 KiB units.</p>
+</section>

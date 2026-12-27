@@ -1,0 +1,55 @@
+<section id="morse-generator">
+  <h2>International Morse code and audio generator</h2>
+  <p>International Morse represents letters, numerals, and punctuation as short and long marks. Timing is part of the code: a dash is three dit units, the gap between marks in one character is one unit, between characters three units, and between words seven units. Morse is a signaling method, not encryption; follow applicable identification and operating rules.</p>
+  <figure>
+    <img src="assets/media/morse-timing.svg" alt="Morse timing diagram showing dot, dash, element gap, letter gap, and word gap units">
+    <figcaption>International Morse timing expressed in dit units.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Morse dit duration in milliseconds is approximately 1200 divided by words per minute; dash duration is three dit units">t<sub>dit</sub> ≈ 1200 / WPM ms &nbsp; • &nbsp; t<sub>dah</sub> = 3t<sub>dit</sub></div>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Letters</th><th>Code</th><th>Letters</th><th>Code</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>.-</td><td>N</td><td>-.</td></tr><tr><td>B</td><td>-...</td><td>O</td><td>---</td></tr>
+        <tr><td>C</td><td>-.-.</td><td>P</td><td>.--.</td></tr><tr><td>D</td><td>-..</td><td>Q</td><td>--.-</td></tr>
+        <tr><td>E</td><td>.</td><td>R</td><td>.-.</td></tr><tr><td>F</td><td>..-.</td><td>S</td><td>...</td></tr>
+        <tr><td>G</td><td>--.</td><td>T</td><td>-</td></tr><tr><td>H</td><td>....</td><td>U</td><td>..-</td></tr>
+        <tr><td>I</td><td>..</td><td>V</td><td>...-</td></tr><tr><td>J</td><td>.---</td><td>W</td><td>.--</td></tr>
+        <tr><td>K</td><td>-.-</td><td>X</td><td>-..-</td></tr><tr><td>L</td><td>.-..</td><td>Y</td><td>-.--</td></tr>
+        <tr><td>M</td><td>--</td><td>Z</td><td>--..</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Offline Morse encoder and tone generator</h3>
+  <section class="morse-tool" aria-labelledby="morse-tool-title">
+    <h4 id="morse-tool-title">Type text to encode or play</h4>
+    <label for="morse-input">Text (letters, digits, spaces, and common punctuation; up to 120 characters)</label>
+    <textarea id="morse-input" maxlength="120" rows="3" autocomplete="off">SOS 73</textarea>
+    <div class="morse-settings">
+      <label for="morse-wpm">Speed (5–40 WPM)</label>
+      <input id="morse-wpm" name="wpm" type="number" min="5" max="40" step="1" value="20">
+      <label for="morse-tone">Tone (300–1000 Hz)</label>
+      <input id="morse-tone" name="toneFrequency" type="number" min="300" max="1000" step="10" value="600">
+    </div>
+    <div class="morse-actions">
+      <button type="button" data-morse-action="encode">Encode text</button>
+      <button type="button" data-morse-action="play">Play tones</button>
+      <button type="button" data-morse-action="stop">Stop</button>
+    </div>
+    <p><strong>Morse output:</strong> <output class="morse-code" aria-live="polite">Press Encode text.</output></p>
+    <p class="morse-status" role="status" aria-live="polite">Audio is generated locally by the browser after you press Play; it is not transmitted over radio.</p>
+  </section>
+  <div class="card example">
+    <h3>Worked example: SOS 73</h3>
+    <p>The generator encodes “SOS 73” as <code>... --- ... / --... ...--</code>. At 20 WPM, one dit is approximately 1200 / 20 = 60 ms and a dah is 180 ms. The generated audio is an audible learning aid, not a radio transmitter or protocol decoder.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>Use the local generator to practice letter recognition and spacing at a comfortable speed. Learn to copy by sound as well as by visual code, and verify any real on-air procedure with the applicable amateur-radio rules and your local band plan.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en">ITU-R Recommendation M.1677-1, International Morse Code</a> — the international character code and signaling conventions.</li>
+    <li><a href="https://www.iaru-r1.org/on-the-air/eop">IARU Region 1, Ethics and Operating Procedures for the Radio Amateur</a> — Morse operating procedure and responsible on-air practice.</li>
+  </ol>
+</section>

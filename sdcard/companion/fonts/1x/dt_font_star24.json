@@ -1,0 +1,35 @@
+{
+  "format": "dipstick-companion-bitmap-font-v1",
+  "name": "dt_font_star24",
+  "description": "large rating star",
+  "source": "LCD firmware bitmap tables",
+  "bitmapScale": 1.0,
+  "pixelFormat": "RGBA atlas; white pixels with 4-bit glyph coverage in alpha",
+  "metricUnits": {
+    "glyphBoundsOffsetsAdvance": "physical bitmap pixels",
+    "lineHeightAscent": "logical layout pixels"
+  },
+  "lineHeight": 30,
+  "lineHeightBitmapPixels": 30,
+  "ascent": 23,
+  "ascentBitmapPixels": 23,
+  "rleInFirmware": false,
+  "atlas": "dt_font_star24.png",
+  "glyphs": [
+    {
+      "code": 132,
+      "width": 22,
+      "height": 19,
+      "xOffset": 0,
+      "yOffset": 5,
+      "advance": 22,
+      "character": "★",
+      "atlas": {
+        "x": 1,
+        "y": 1,
+        "width": 22,
+        "height": 19
+      }
+    }
+  ]
+}
