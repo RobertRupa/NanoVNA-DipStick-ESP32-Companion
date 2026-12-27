@@ -1,0 +1,21 @@
+<section aria-labelledby="ohms-law-title">
+  <h2 id="ohms-law-title">Ohm's law, power, and Kirchhoff's laws</h2>
+  <p>Ohm's law relates voltage, current, and resistance for an ohmic component under the stated conditions. Use consistent units and identify what is known before rearranging it.</p>
+  <span class="formula">V = I × R &nbsp; | &nbsp; I = V / R &nbsp; | &nbsp; R = V / I</span>
+  <div class="two-col">
+    <article class="card">
+      <h3>Worked resistor example</h3>
+      <p>A 1 kΩ resistor connected across an ideal 12 V source carries I = 12 V / 1000 Ω = 12 mA. Its dissipation is P = V × I = 0.144 W. A 0.25 W resistor has nominal margin at room temperature, but check its derating curve, ambient temperature, voltage rating, and enclosure conditions for a real design.</p>
+    </article>
+    <article class="card">
+      <h3>Power is a design limit</h3>
+      <p>Electrical power is the rate of energy transfer. For a resistor, P = V × I = I²R = V²/R. Its rating is not a target: operating continuously at the printed limit may cause excessive temperature or shortened life. Include margin and follow the manufacturer's derating guidance.</p>
+    </article>
+  </div>
+  <article class="card">
+    <h3>Kirchhoff's current and voltage laws</h3>
+    <p>Kirchhoff's current law (KCL) says the algebraic sum of currents entering a node is zero: charge does not accumulate at an ideal circuit junction. Kirchhoff's voltage law (KVL) says the algebraic sum of voltage changes around a closed loop is zero: the source rise equals the component drops. Together with component models, these laws let you analyze circuits more complex than one resistor.</p>
+    <p>For a 9 V battery and two series resistors of 1 kΩ and 2 kΩ, the current is 9 V / 3 kΩ = 3 mA. The drops are 3 V and 6 V, which add back to the source voltage. This divider is suitable only when the load draws negligible current compared with the divider current; otherwise, calculate the loaded circuit.</p>
+  </article>
+  <aside class="notice"><strong>Model limits:</strong> Ohm's law with a fixed resistance is a useful model for resistors, but a diode, transistor, lamp, or battery is nonlinear or changes with operating conditions. Use its characteristic curve or datasheet rather than assuming a constant resistance.</aside>
+</section>

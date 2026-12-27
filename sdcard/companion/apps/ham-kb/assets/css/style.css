@@ -1,0 +1,58 @@
+:root { color-scheme: light dark; --page: #101820; --panel: #182630; --panel-soft: #223541; --text: #f5f7f8; --muted: #bdcbd2; --accent: #72d7c5; --warning: #f2bd61; --danger: #ff8e83; --border: #425560; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.6 system-ui, sans-serif; }
+a { color: var(--accent); }
+.shell { width: min(76rem, 100% - 2rem); margin-inline: auto; }
+.kb-header { padding: 2rem 0 1.25rem; border-bottom: 1px solid var(--border); }
+.eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: .25rem 0 .5rem; font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.1; }
+h2 { margin-top: 2.5rem; padding-top: .65rem; border-top: 1px solid var(--border); font-size: clamp(1.5rem, 4vw, 2rem); }
+h3 { margin-top: 1.7rem; font-size: 1.2rem; }
+p, ul, ol { max-width: 76ch; }
+.lead { max-width: 68ch; color: var(--muted); font-size: 1.12rem; }
+.muted { color: var(--muted); }
+.skip-link { position: absolute; left: .75rem; top: -5rem; z-index: 2; padding: .6rem 1rem; background: var(--panel); }
+.skip-link:focus { top: .75rem; }
+.notice, .region-picker, .search-box, .kb-navigation, .card, figure { padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--panel); }
+.notice { margin: 1.25rem 0; border-left: .3rem solid var(--warning); }
+.region-picker { margin: 1.25rem 0; }
+.region-picker label, .search-box label { display: block; margin-bottom: .35rem; font-weight: 700; }
+.region-picker select, .search-box input { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--panel-soft); color: var(--text); font: inherit; }
+.region-picker p, .search-box p { margin: .4rem 0 0; }
+.kb-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 1.5rem 0; }
+.kb-navigation h2 { margin: 0 0 .5rem; padding: 0; border: 0; font-size: 1.2rem; }
+.kb-navigation ul { margin: 0; padding-left: 1.25rem; }
+.kb-navigation li { break-inside: avoid; padding: .12rem 0; }
+.card { margin: 1rem 0; }
+.card > :first-child { margin-top: 0; }
+.calculator { display: grid; gap: .55rem; margin: 1rem 0; padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--panel); }
+.calculator h3 { margin: 0; }
+.calculator label { font-weight: 650; }
+.calculator input, .calculator select, .calculator button { min-height: 2.65rem; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--panel-soft); color: var(--text); font: inherit; }
+.calculator button { width: fit-content; cursor: pointer; font-weight: 700; }
+.calculator button:focus-visible, .calculator input:focus-visible, .calculator select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.calculator-result { padding: .7rem; border-left: .25rem solid var(--accent); background: var(--panel-soft); }
+.morse-tool { display: grid; gap: .65rem; margin: 1rem 0; padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--panel); }
+.morse-tool h4 { margin: 0; font-size: 1.05rem; }
+.morse-tool textarea, .morse-tool input { width: 100%; min-height: 2.65rem; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--panel-soft); color: var(--text); font: inherit; }
+.morse-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.morse-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.morse-actions button { min-height: 2.65rem; padding: .5rem .8rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--panel-soft); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.morse-actions button:focus-visible, .morse-tool textarea:focus-visible, .morse-tool input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.morse-status { padding: .65rem; border-left: .25rem solid var(--accent); background: var(--panel-soft); }
+.formula { display: block; margin: .75rem 0; padding: .65rem .85rem; overflow-x: auto; border-radius: .35rem; background: var(--panel-soft); font: 600 1rem ui-monospace, SFMono-Regular, Consolas, monospace; }
+figure { margin: 1.5rem 0; }
+figure img { display: block; width: min(100%, 48rem); height: auto; margin: 0 auto; }
+figcaption { margin-top: .75rem; color: var(--muted); font-size: .95rem; }
+.scroll-table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .7rem; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { background: var(--panel-soft); }
+.references { padding-left: 1.5rem; }
+.references li { margin: .7rem 0; overflow-wrap: anywhere; }
+.loading-message, .error-message { padding: 1rem; border-radius: .35rem; background: var(--panel); }
+.error-message { border-left: .3rem solid var(--danger); }
+.kb-footer { margin-top: 3rem; padding: 1.25rem 0 2rem; border-top: 1px solid var(--border); color: var(--muted); }
+@media (min-width: 48rem) { .kb-controls { grid-template-columns: minmax(15rem, 1fr) minmax(18rem, 1.35fr); align-items: start; } }
+@media (min-width: 36rem) { .morse-settings { grid-template-columns: minmax(0, 1fr) minmax(10rem, 1fr) minmax(0, 1fr) minmax(10rem, 1fr); align-items: center; } }
+@media (max-width: 42rem) { figure img { width: 100%; } .scroll-table { margin-inline: -.5rem; } }

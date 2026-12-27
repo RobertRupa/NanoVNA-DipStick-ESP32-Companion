@@ -1,0 +1,188 @@
+{
+  "topics": [
+    {
+      "id": "nanovna-dipstick",
+      "title": "NanoVNA DipStick firmware",
+      "sections": [
+        {
+          "id": "nanovna-dipstick",
+          "title": "Complete project guide",
+          "path": "topics/dipstick/sections/overview.html"
+        },
+        {
+          "id": "dipstick-installation",
+          "title": "Choose, install, update and restore firmware",
+          "path": "topics/dipstick/sections/installation.html"
+        },
+        {
+          "id": "dipstick-calibration",
+          "title": "DipStick calibration and measurement workflow",
+          "path": "topics/dipstick/sections/calibration.html"
+        },
+        {
+          "id": "dipstick-sd-storage",
+          "title": "SD card files and storage limits",
+          "path": "topics/dipstick/sections/sd-storage.html"
+        }
+      ]
+    },
+    {
+      "id": "nanovna-models",
+      "title": "NanoVNA models and hardware variants",
+      "sections": [
+        {
+          "id": "nanovna-h",
+          "title": "NanoVNA-H (2.8-inch)",
+          "path": "topics/models/sections/nanovna-h.html"
+        },
+        {
+          "id": "nanovna-h4",
+          "title": "NanoVNA-H4 (4-inch)",
+          "path": "topics/models/sections/nanovna-h4.html"
+        },
+        {
+          "id": "nanovna-h4-plus",
+          "title": "NanoVNA-H4 PLUS (experimental)",
+          "path": "topics/models/sections/nanovna-h4-plus.html"
+        },
+        {
+          "id": "gecko-f072",
+          "title": "Gecko F072C8 clone (experimental)",
+          "path": "topics/models/sections/gecko-f072.html"
+        },
+        {
+          "id": "nanovna-f-v2-revc",
+          "title": "NanoVNA-F V2 Rev.C / C3",
+          "path": "topics/models/sections/nanovna-f-v2-revc.html"
+        },
+        {
+          "id": "nanovna-f-v2-revd",
+          "title": "NanoVNA-F V2 Rev.D",
+          "path": "topics/models/sections/nanovna-f-v2-revd.html"
+        },
+        {
+          "id": "nanovna-f-v3",
+          "title": "NanoVNA-F V3 (experimental port)",
+          "path": "topics/models/sections/nanovna-f-v3.html"
+        },
+        {
+          "id": "nanovna-f-original",
+          "title": "Original NanoVNA-F (experimental port)",
+          "path": "topics/models/sections/nanovna-f-original.html"
+        },
+        {
+          "id": "deepvna-101",
+          "title": "DeepVNA 101 hardware 3.2 (experimental port)",
+          "path": "topics/models/sections/deepvna-101.html"
+        },
+        {
+          "id": "saa-2n",
+          "title": "SAA-2N / NanoVNA V2_2",
+          "path": "topics/models/sections/saa-2n.html"
+        },
+        {
+          "id": "litevna-64",
+          "title": "LiteVNA 64",
+          "path": "topics/models/sections/litevna-64.html"
+        }
+      ]
+    },
+    {
+      "id": "companion",
+      "title": "ESP32 DipStick Companion",
+      "sections": [
+        {
+          "id": "dipstick-companion",
+          "title": "Companion features and operation",
+          "path": "topics/dipstick/sections/companion.html"
+        }
+      ]
+    },
+    {
+      "id": "fundamentals",
+      "title": "RF fundamentals",
+      "sections": [
+        {
+          "id": "podstawy",
+          "title": "RF fundamentals",
+          "path": "topics/fundamentals/sections/basics.html"
+        },
+        {
+          "id": "zrodla",
+          "title": "References and further reading",
+          "path": "topics/fundamentals/sections/sources.html"
+        }
+      ]
+    },
+    {
+      "id": "antennas",
+      "title": "Antennas",
+      "sections": [
+        {
+          "id": "dipol",
+          "title": "Half-wave dipole",
+          "path": "topics/antennas/sections/dipole.html"
+        },
+        {
+          "id": "pionowa",
+          "title": "Vertical antennas and installation location",
+          "path": "topics/antennas/sections/vertical.html"
+        }
+      ]
+    },
+    {
+      "id": "measurements",
+      "title": "NanoVNA-H4 measurements",
+      "sections": [
+        {
+          "id": "pomiar",
+          "title": "Measuring an antenna with the NanoVNA-H4",
+          "path": "topics/measurements/sections/nanovna.html"
+        },
+        {
+          "id": "straty-kabla",
+          "title": "Measuring coaxial cable loss",
+          "path": "topics/measurements/sections/coax-loss.html"
+        }
+      ]
+    },
+    {
+      "id": "cabling",
+      "title": "Cables and connectors",
+      "sections": [
+        {
+          "id": "kabel",
+          "title": "Coaxial cable and connectors",
+          "path": "topics/cabling/sections/coax.html"
+        }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "Troubleshooting",
+      "sections": [
+        {
+          "id": "diagnostyka",
+          "title": "Troubleshooting: symptom → cause → test",
+          "path": "topics/diagnostics/sections/troubleshooting.html"
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety and regulations",
+      "sections": [
+        {
+          "id": "bezpieczenstwo",
+          "title": "Safety",
+          "path": "topics/safety/sections/safety.html"
+        },
+        {
+          "id": "przepisy",
+          "title": "Regulations and licensing",
+          "path": "topics/safety/sections/regulations.html"
+        }
+      ]
+    }
+  ]
+}

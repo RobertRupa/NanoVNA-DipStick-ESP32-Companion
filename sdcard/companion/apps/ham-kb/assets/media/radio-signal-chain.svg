@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" role="img" aria-labelledby="title description">
+  <title id="title">Simplified radio transmitter and receiver signal paths</title>
+  <desc id="description">Transmit audio is modulated and filtered before a lawful antenna or lab load; received RF is filtered, converted, demodulated, and sent to audio.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0v6l9-3z" fill="#bdcbd2"/></marker></defs>
+  <rect width="920" height="430" rx="18" fill="#182630"/>
+  <g fill="none" stroke="#72d7c5" stroke-width="3">
+    <rect x="35" y="70" width="180" height="72" rx="10"/><rect x="255" y="70" width="180" height="72" rx="10"/>
+    <rect x="475" y="70" width="180" height="72" rx="10"/><rect x="695" y="70" width="190" height="72" rx="10"/>
+    <rect x="35" y="275" width="180" height="72" rx="10"/><rect x="255" y="275" width="180" height="72" rx="10"/>
+    <rect x="475" y="275" width="180" height="72" rx="10"/><rect x="695" y="275" width="190" height="72" rx="10"/>
+  </g>
+  <g fill="none" stroke="#bdcbd2" stroke-width="3" marker-end="url(#arrow)">
+    <path d="M215 106h36M435 106h36M655 106h36M215 311h36M435 311h36M655 311h36"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="460" y="42" fill="#72d7c5" font-size="23" font-weight="700">TRANSMIT • conceptual blocks, not a build recipe</text>
+    <text x="125" y="101"><tspan x="125">Audio /</tspan><tspan x="125" dy="23">data source</tspan></text>
+    <text x="345" y="101"><tspan x="345">AM / FM</tspan><tspan x="345" dy="23">modulator</tspan></text>
+    <text x="565" y="101"><tspan x="565">Frequency reference,</tspan><tspan x="565" dy="23">buffer and filtering</tspan></text>
+    <text x="790" y="101"><tspan x="790">Authorized antenna</tspan><tspan x="790" dy="23">or shielded lab load</tspan></text>
+    <text x="460" y="241" fill="#f2bd61" font-size="23" font-weight="700">RECEIVE</text>
+    <text x="125" y="306"><tspan x="125">Receive</tspan><tspan x="125" dy="23">antenna</tspan></text>
+    <text x="345" y="306"><tspan x="345">Preselector / RF</tspan><tspan x="345" dy="23">stage and mixer</tspan></text>
+    <text x="565" y="306"><tspan x="565">IF or direct</tspan><tspan x="565" dy="23">conversion + filter</tspan></text>
+    <text x="790" y="306"><tspan x="790">AM / FM detector,</tspan><tspan x="790" dy="23">audio and speaker</tspan></text>
+  </g>
+  <text x="460" y="395" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Actual radios vary. A diagram does not authorize or explain on-air construction.</text>
+</svg>

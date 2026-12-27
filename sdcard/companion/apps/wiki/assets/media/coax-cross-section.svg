@@ -1,0 +1,20 @@
+<svg viewBox="0 0 620 310" role="img" aria-labelledby="coax-title coax-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="coax-title">Coaxial cable cross-section</title>
+  <desc id="coax-desc">Concentric cable layers: outer jacket, braided shield, dielectric, and center conductor.</desc>
+  <circle cx="240" cy="155" r="130" fill="#25384a" stroke="#95aabd" stroke-width="5"/>
+  <circle cx="240" cy="155" r="102" fill="none" stroke="#168e82" stroke-width="17" stroke-dasharray="5 5"/>
+  <circle cx="240" cy="155" r="77" fill="#d5e0e8" stroke="#9bb1c4" stroke-width="2"/>
+  <circle cx="240" cy="155" r="25" fill="#f0c674" stroke="#9a762b" stroke-width="3"/>
+  <line x1="365" y1="45" x2="450" y2="45" stroke="#95aabd" stroke-width="3"/>
+  <text x="460" y="51" class="label">jacket</text>
+  <line x1="340" y1="92" x2="450" y2="92" stroke="#168e82" stroke-width="3"/>
+  <text x="460" y="98" class="label">shield / braid</text>
+  <line x1="310" y1="155" x2="450" y2="155" stroke="#9bb1c4" stroke-width="3"/>
+  <text x="460" y="161" class="label">dielectric</text>
+  <line x1="262" y1="177" x2="450" y2="220" stroke="#f0c674" stroke-width="3"/>
+  <text x="460" y="228" class="label">center conductor</text>
+  <style>
+    .label { fill: #edf4fa; font: 16px system-ui, sans-serif; }
+    @media (prefers-color-scheme: light) { .label { fill: #172635; } }
+  </style>
+</svg>

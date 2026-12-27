@@ -1,0 +1,17 @@
+<section id="diagnostyka" aria-labelledby="diagnostyka-title">
+  <h2 id="diagnostyka-title">7. Troubleshooting: symptom → likely cause → safe test</h2>
+  <p>First disconnect the signal path from any transmitter. Change one thing at a time and record the sweep range, antenna position, cable, adapters, and results; otherwise it is difficult to identify the cause.</p>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th scope="col">Symptom</th><th scope="col">Possible causes</th><th scope="col">Safe test</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Resonance minimum is lower than expected</th><td>The element is electrically too long; surroundings or height shifted the tuning; the measurement plane is wrong; or the cable is affecting the result.</td><td>Check calibration at the end of the cable and repeat the measurement at the final location. For a simple dipole, shorten both arms symmetrically in small steps, remeasuring after each change.</td></tr>
+        <tr><th scope="row">Resonance minimum is higher than expected</th><td>The element is too short, its geometry differs, or the surroundings are affecting it; this does not necessarily mean it is damaged.</td><td>Verify the sweep range and calibration first. Then adjust the geometry or add length if the design allows.</td></tr>
+        <tr><th scope="row">SWR/S11 is poor across the entire range</th><td>An open or short in the cable, an unsuitable adapter, a bad connection, the wrong sweep range, or inactive/incorrect calibration.</td><td>Disconnect the antenna; inspect the connectors and compare with a short, known-good cable or a 50 Ω load. Do not directly short an instrument port unless you know the correct procedure.</td></tr>
+        <tr><th scope="row">Bandwidth with good matching is narrow</th><td>This may be normal for a narrow-band antenna, its size, height, and surroundings; a measurement error is also possible.</td><td>Record the full bandwidth and the actual operating criterion. Do not try to fix the result with a tuner alone: matching at the transmitter does not remove cable loss or automatically widen the antenna's bandwidth.</td></tr>
+        <tr><th scope="row">The result changes when the cable is moved</th><td>A damaged cable or connector, a poorly crimped shield or center conductor, common-mode current on the cable, or a change in antenna position.</td><td>With the transmitter off and disconnected, gently move only one cable section; do not pull on connectors. If the result jumps, stop and inspect or replace the cable and review the feed arrangement.</td></tr>
+        <tr><th scope="row">The result worsens after rain or is unstable</th><td>Water in a connector or cable, corrosion, a damaged jacket, or condensation.</td><td>Do not measure a wet connector. Disconnect the installation, inspect the seal and jacket, and dry, repair, or replace components according to the manufacturer's guidance. Replace a suspect cable with a known-good one.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>

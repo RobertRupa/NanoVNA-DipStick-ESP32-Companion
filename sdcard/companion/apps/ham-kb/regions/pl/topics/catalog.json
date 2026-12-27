@@ -1,0 +1,15 @@
+{
+  "topics": [
+    {
+      "id": "licensing-and-operating",
+      "title": "Polish licensing and operating references",
+      "sections": [
+        {
+          "id": "poland-licensing",
+          "title": "Polish amateur-radio permits and band conditions",
+          "path": "regions/pl/topics/licensing-and-operating/sections/poland-licensing.html"
+        }
+      ]
+    }
+  ]
+}

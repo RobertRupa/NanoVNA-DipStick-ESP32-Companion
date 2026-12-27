@@ -1,0 +1,27 @@
+<section aria-labelledby="diodes-title">
+  <h2 id="diodes-title">Diodes, rectifiers, and LEDs</h2>
+  <p>A diode conducts readily in its forward direction and blocks current in reverse within its ratings. Its current–voltage relationship is nonlinear: a forward voltage is not a fixed drop for every current, temperature, and part. Use the datasheet curve for design values.</p>
+  <div class="two-col">
+    <article class="card">
+      <h3>Polarity and protection</h3>
+      <p>The schematic symbol's bar is the cathode; many through-hole diodes mark the cathode with a stripe. A diode can provide reverse-polarity protection or steer current, but account for its forward drop, power, reverse voltage, and surge-current limits. A Zener diode is designed for reverse breakdown within specified current and power limits; it is not a general-purpose substitute for a regulated supply.</p>
+    </article>
+    <article class="card">
+      <h3>Rectification</h3>
+      <p>A bridge rectifier uses four diodes to make both halves of an AC waveform have the same output polarity. A reservoir capacitor reduces the resulting ripple, but the output is unregulated and changes with load, transformer regulation, and ripple. Each conducting bridge path has two diode drops.</p>
+      <p>Rectifier examples in this guide use only a suitably isolated, low-voltage AC source. Mains-powered circuits involve lethal shock, fire, insulation, and regulatory risks and are outside this guide's scope.</p>
+    </article>
+  </div>
+  <figure>
+    <img src="assets/media/bridge-rectifier.svg" alt="A four-diode bridge rectifier feeding a smoothing capacitor and a low-voltage DC load">
+    <figcaption>Conceptual bridge-rectifier block diagram. The capacitor reduces ripple but does not regulate the output voltage.</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/media/diode-iv.svg" alt="Illustrative diode graph showing forward current rising steeply with forward voltage">
+    <figcaption>Qualitative forward I–V curve for a silicon diode. The knee and current scale vary by device, current, and temperature; use the actual datasheet for design.</figcaption>
+  </figure>
+  <article class="card">
+    <h3>LEDs need current limiting</h3>
+    <p>An LED is a diode that emits light when forward-biased. Its forward voltage depends on color, current, and temperature. Drive it with a current-limiting resistor or a suitable constant-current driver; connecting an LED directly across a voltage source can destroy it.</p>
+  </article>
+</section>

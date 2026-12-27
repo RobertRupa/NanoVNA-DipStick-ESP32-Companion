@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="title description">
+  <title id="title">Frequency and wavelength scale</title>
+  <desc id="description">As frequency rises, wavelength falls; one wavelength is the distance between matching wave phases.</desc>
+  <rect width="760" height="280" rx="18" fill="#182630"/>
+  <path d="M55 118h650" stroke="#bdcbd2" stroke-width="2"/>
+  <path d="M65 118c48-72 96-72 144 0s96 72 144 0" fill="none" stroke="#72d7c5" stroke-width="5"/>
+  <path d="M385 118c24-72 48-72 72 0s48 72 72 0 48-72 72 0 48 72 72 0" fill="none" stroke="#f2bd61" stroke-width="5"/>
+  <path d="M65 186v13h288v-13M385 186v13h288v-13" fill="none" stroke="#bdcbd2" stroke-width="2"/>
+  <text x="210" y="225" fill="#72d7c5" font-family="sans-serif" font-size="19" text-anchor="middle">lower f • longer λ</text>
+  <text x="530" y="225" fill="#f2bd61" font-family="sans-serif" font-size="19" text-anchor="middle">higher f • shorter λ</text>
+  <text x="210" y="54" fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">one cycle</text>
+  <text x="530" y="54" fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">more cycles in same distance</text>
+</svg>

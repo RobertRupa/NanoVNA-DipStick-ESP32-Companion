@@ -1,0 +1,10 @@
+{
+  "format": "dipstick-app-v1",
+  "name": "HAM KB",
+  "version": "1.0.0",
+  "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-HAM-KB",
+  "thumbnail": "thumbnail.svg",
+  "description": "An offline amateur-radio reference covering RF theory, equipment, operating practice, and regional guidance.",
+  "requiresLogin": false,
+  "entry": "index.html"
+}

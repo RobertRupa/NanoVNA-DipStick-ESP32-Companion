@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="title description">
+  <title id="title">Repeatable vector network analyzer measurement sequence</title>
+  <desc id="description">Inspect the setup, choose a frequency span, calibrate at the test plane, connect the device under test, then save and interpret the trace.</desc>
+  <rect width="760" height="320" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="3">
+    <rect x="30" y="92" width="126" height="92" rx="12"/><rect x="180" y="92" width="126" height="92" rx="12"/>
+    <rect x="330" y="92" width="126" height="92" rx="12"/><rect x="480" y="92" width="126" height="92" rx="12"/><rect x="630" y="92" width="100" height="92" rx="12"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="16" text-anchor="middle">
+    <text x="93" y="130">Inspect</text><text x="93" y="155">connectors</text>
+    <text x="243" y="130">Set span</text><text x="243" y="155">and points</text>
+    <text x="393" y="130">Calibrate</text><text x="393" y="155">at test plane</text>
+    <text x="543" y="130">Connect</text><text x="543" y="155">DUT</text>
+    <text x="680" y="130">Save</text><text x="680" y="155">trace</text>
+  </g>
+  <g stroke="#f2bd61" stroke-width="4" marker-end="url(#arrow)"><path d="M156 138h22m126 0h22m126 0h22m126 0h22"/></g>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#f2bd61"/></marker></defs>
+  <text x="380" y="237" fill="#f2bd61" font-family="sans-serif" font-size="17" text-anchor="middle">A calibration is valid only for its configured setup and reference plane.</text>
+  <text x="380" y="277" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Never connect a transmitting radio to a VNA or analyzer input.</text>
+</svg>

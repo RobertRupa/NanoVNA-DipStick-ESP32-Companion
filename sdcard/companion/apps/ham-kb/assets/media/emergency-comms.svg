@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="title description">
+  <title id="title">Emergency communication message path</title>
+  <desc id="description">A trained amateur radio operator relays a concise, verified message between an authorized incident contact and a net control station.</desc>
+  <rect width="760" height="320" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="4">
+    <rect x="45" y="90" width="185" height="100" rx="13"/><rect x="288" y="90" width="185" height="100" rx="13"/><rect x="530" y="90" width="185" height="100" rx="13"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="137" y="132">Incident contact</text><text x="137" y="160">authorized request</text>
+    <text x="380" y="132">Trained operator</text><text x="380" y="160">verify • log • relay</text>
+    <text x="622" y="132">Net control / agency</text><text x="622" y="160">acknowledge receipt</text>
+  </g>
+  <g stroke="#f2bd61" stroke-width="4" marker-end="url(#arrow)"><path d="M230 140h52M473 140h52"/></g>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#f2bd61"/></marker></defs>
+  <text x="380" y="239" fill="#f2bd61" font-family="sans-serif" font-size="17" text-anchor="middle">Follow the partner's plan, safety direction, and applicable law.</text>
+  <text x="380" y="275" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Amateur radio is a supplementary resource, not a replacement for emergency services.</text>
+</svg>

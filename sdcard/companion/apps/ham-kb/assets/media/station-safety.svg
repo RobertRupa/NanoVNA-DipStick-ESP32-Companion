@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="title description">
+  <title id="title">Three station safety boundaries</title>
+  <desc id="description">Three panels distinguish electrical and RF safety, work-at-height hazards, and lightning or weather hazards.</desc>
+  <rect width="760" height="320" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#f2bd61" stroke-width="4">
+    <rect x="38" y="54" width="205" height="205" rx="14"/><rect x="277" y="54" width="205" height="205" rx="14"/><rect x="516" y="54" width="205" height="205" rx="14"/>
+  </g>
+  <g fill="none" stroke="#72d7c5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 88l-22 55h32l-18 46 58-67h-34l20-34"/>
+    <path d="M320 220l55-113 55 113m-89-47h68m-48-42h28"/>
+    <path d="M578 205h82m-66-14 16-34 16 34m-39-55c18-21 45-21 63 0"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="140" y="237">Power off first</text><text x="380" y="237">Secure access</text><text x="620" y="237">Weather / lightning</text>
+  </g>
+  <text x="380" y="293" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">Plan safe boundaries before energizing equipment or working outdoors.</text>
+</svg>

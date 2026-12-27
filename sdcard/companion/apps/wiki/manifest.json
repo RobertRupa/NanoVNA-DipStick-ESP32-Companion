@@ -1,0 +1,10 @@
+{
+  "format": "dipstick-app-v1",
+  "name": "Wiki",
+  "version": "1.0.0",
+  "gitUrl": "https://github.com/RobertRupa/NanoVNA-DipStick-Wiki",
+  "thumbnail": "thumbnail.svg",
+  "description": "An offline guide to NanoVNA models, DipStick firmware, measurements, and ESP32 Companion setup.",
+  "requiresLogin": false,
+  "entry": "index.html"
+}

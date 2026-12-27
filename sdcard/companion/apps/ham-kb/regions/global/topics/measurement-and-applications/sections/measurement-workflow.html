@@ -1,0 +1,22 @@
+<section id="measurement-workflow">
+  <h2>A repeatable RF measurement workflow</h2>
+  <p>A useful RF measurement starts with a question, a suitable instrument, and a known reference plane. For reflection measurements, a vector network analyzer (VNA) can display S<sub>11</sub>, return loss, or SWR across frequency. Calibration corrects systematic errors up to the calibration plane when the standards, settings, cables, and connections are appropriate. Record the span, point count, calibration, fixture, and conditions so the result can be repeated.</p>
+  <figure>
+    <img src="assets/media/vna-measurement-steps.svg" alt="VNA sequence: inspect connectors, set frequency span and points, calibrate at the test plane, connect the device under test, and save the trace">
+    <figcaption>Move the reference plane to the end of the fixture where the measurement is intended; keep connections stable after calibration.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="Return loss in decibels equals minus twenty times the base ten logarithm of the magnitude of the reflection coefficient; reflected power fraction is the reflection coefficient magnitude squared">RL<sub>dB</sub> = −20 log<sub>10</sub>|Γ| &nbsp; • &nbsp; P<sub>reflected</sub>/P<sub>incident</sub> = |Γ|<sup>2</sup></div>
+  <div class="card example">
+    <h3>Worked example: interpret a 1.5:1 SWR</h3>
+    <p>For SWR = 1.5, |Γ| = (1.5 − 1)/(1.5 + 1) = 0.20. Return loss is −20 log<sub>10</sub>(0.20) ≈ 14.0 dB, and the reflected power fraction is 0.20² = 0.04, or 4%, at that reference plane. This does not measure antenna efficiency or prove an installation is safe to transmit into.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>To compare two antenna adjustments, save a baseline sweep, change only one physical variable, repeat the calibration or verification required by the setup, and save a second sweep with the same span and point count. Never connect an active transmitter to a VNA input; follow the analyzer and accessory manuals for maximum input levels.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.keysight.com/us/en/learn/hubs/measurement-fundamentals/network-analysis.html">Keysight, Network Analysis</a> — calibration standards, reference planes, and VNA measurements.</li>
+    <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick">NanoVNA-DipStick project</a> — device-specific calibration and measurement interface documentation; check the manual for the exact hardware and firmware in use.</li>
+  </ol>
+</section>

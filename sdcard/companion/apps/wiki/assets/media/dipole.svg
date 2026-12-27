@@ -1,0 +1,31 @@
+<svg viewBox="0 0 760 260" role="img" aria-labelledby="dipole-title dipole-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="dipole-title">Half-wave dipole diagram</title>
+  <desc id="dipole-desc">Two equal quarter-wavelength arms fed at the center. RF current is greatest at the feed point and decreases to zero at the ends.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#ff9a9a"/>
+    </marker>
+  </defs>
+  <line x1="110" y1="105" x2="650" y2="105" stroke="#f0c674" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="380" cy="105" r="11" fill="#73d5c1"/>
+  <line x1="380" y1="118" x2="380" y2="194" stroke="#73d5c1" stroke-width="5" stroke-linecap="round"/>
+  <path d="M368 177 L380 194 L392 177" fill="none" stroke="#73d5c1" stroke-width="5" stroke-linecap="round"/>
+  <text x="380" y="224" text-anchor="middle" class="label">feed point</text>
+  <path d="M370 74 H180 M390 74 H580" fill="none" stroke="#ff9a9a" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <line x1="110" y1="126" x2="380" y2="126" stroke="#6e8295" stroke-width="2"/>
+  <line x1="380" y1="126" x2="650" y2="126" stroke="#6e8295" stroke-width="2"/>
+  <text x="245" y="151" text-anchor="middle" class="label">≈ λ / 4</text>
+  <text x="515" y="151" text-anchor="middle" class="label">≈ λ / 4</text>
+  <text x="380" y="35" text-anchor="middle" class="small">Current: maximum at center, decreasing toward the ends (illustrative)</text>
+  <circle cx="110" cy="105" r="8" fill="#182635" stroke="#f0c674" stroke-width="4"/>
+  <circle cx="650" cy="105" r="8" fill="#182635" stroke="#f0c674" stroke-width="4"/>
+  <style>
+    .label { fill: #edf4fa; font: 16px system-ui, sans-serif; }
+    .small { fill: #b6c6d4; font: 13px system-ui, sans-serif; }
+    @media (prefers-color-scheme: light) {
+      .label { fill: #172635; }
+      .small { fill: #405467; }
+      circle[stroke="#f0c674"] { fill: #ffffff; }
+    }
+  </style>
+</svg>

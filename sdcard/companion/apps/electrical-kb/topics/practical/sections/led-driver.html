@@ -1,0 +1,14 @@
+<section aria-labelledby="led-driver-title">
+  <h2 id="led-driver-title">Example: a current-limited LED driver</h2>
+  <p>This low-voltage example shows how Ohm's law sets a first-pass resistor value for one indicator LED. It is not a constant-current circuit, so LED current changes with supply voltage and forward voltage.</p>
+  <figure>
+    <img src="assets/media/led-driver.svg" alt="A 5 volt supply connected in series through a 220 ohm resistor and LED to ground">
+    <figcaption>Series current-limiting resistor for an indicator LED. The resistor may be placed on either side of the LED in a series loop.</figcaption>
+  </figure>
+  <article class="card">
+    <h3>Choose and check the resistor</h3>
+    <p>Assume a 5 V supply and an LED with an approximate 2 V forward drop at the desired current. At 220 Ω, I ≈ (5 V − 2 V) / 220 Ω ≈ 13.6 mA. Resistor power is P = I²R ≈ 0.041 W, so a 0.125 W or 0.25 W part has ample nominal rating in a typical open-air breadboard setup. Recalculate for the actual LED and supply tolerance, and remain below the LED's rated current.</p>
+    <p>For an LED with a 3.1 V forward drop on the same supply and resistor, the estimate becomes about 8.6 mA. This illustrates why an LED's color and datasheet matter. At higher current, with multiple LEDs, or when supply variation is significant, use a properly designed constant-current driver.</p>
+  </article>
+  <aside class="tip"><strong>Use the voltage across the resistor:</strong> subtract the LED forward voltage from the supply before applying Ohm's law. Do not calculate current as 5 V / 220 Ω when the LED is in series.</aside>
+</section>

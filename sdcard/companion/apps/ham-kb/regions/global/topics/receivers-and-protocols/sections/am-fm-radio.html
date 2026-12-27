@@ -1,0 +1,39 @@
+<section id="am-fm-radio">
+  <h2>AM/FM transmitters and receivers</h2>
+  <p>A transmitter maps audio or data onto a radio-frequency carrier; a receiver selects a signal and recovers its information. The diagram shows functional blocks, not a circuit schematic or a licensed station design. Actual implementations use different architectures, filters, synthesizers, and safety controls.</p>
+  <figure>
+    <img src="assets/media/radio-signal-chain.svg" alt="Conceptual AM/FM transmitter blocks and receiver blocks, including modulation, filtering, conversion, detection, and audio">
+    <figcaption>Conceptual paths: AM changes carrier amplitude; FM changes instantaneous carrier frequency. The receive path uses a corresponding detector.</figcaption>
+  </figure>
+  <div class="formula" role="math" aria-label="For sinusoidal amplitude modulation, the carrier is multiplied by one plus the modulation index times the audio waveform">s<sub>AM</sub>(t) = A<sub>c</sub>[1 + m x(t)] cos(2πf<sub>c</sub>t) &nbsp; • &nbsp; f<sub>FM</sub>(t) = f<sub>c</sub> + k<sub>f</sub>x(t)</div>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Block</th><th>AM behavior</th><th>FM behavior</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Transmitter signal path</th><td>Audio controls the carrier envelope; a clean linear chain and suitable filtering preserve the intended spectrum.</td><td>Audio controls instantaneous frequency around a stable carrier; deviation and filtering determine occupied spectrum.</td></tr>
+        <tr><th scope="row">Receiver front end</th><td>A tuned RF stage and selectivity reject out-of-channel energy; a superheterodyne receiver may mix the signal to an intermediate frequency.</td><td>Similar RF selection and frequency conversion; an FM limiter can reduce amplitude noise before detection.</td></tr>
+        <tr><th scope="row">Detection and output</th><td>An envelope detector recovers the audio from a conventional AM envelope, followed by audio filtering/amplification.</td><td>A discriminator or phase-locked detector converts frequency change back to audio, followed by de-emphasis and audio amplification as designed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Safe DIY learning projects</h3>
+  <ul>
+    <li><strong>Passive AM receiver:</strong> a tuned coil/capacitor, a small-signal diode detector, and a high-impedance crystal earpiece demonstrate resonance and envelope detection. A ferrite rod or short receive antenna can be used with a suitable ground/reference; keep wires away from mains and overhead power lines. Results depend on local signal strength.</li>
+    <li><strong>FM receiver:</strong> use a documented, receive-only FM tuner module or a certified receiver/SDR with a manufacturer-approved supply and antenna. Tune a local broadcast station and observe how tuning, bandwidth, and antenna orientation affect reception.</li>
+    <li><strong>Transmitter study:</strong> use the static block diagram or a software waveform simulation. Any physical RF bench experiment requires qualified supervision, screening, a suitable rated dummy load and measurement equipment, and applicable authorization; this guide does not provide a broadcast, AirBand, or PMR transmitter build or tuning recipe.</li>
+  </ul>
+  <div class="card example">
+    <h3>Worked example: a tuned receiver circuit</h3>
+    <p>An ideal LC circuit has f<sub>0</sub> = 1/(2π√LC). With L = 250 μH and C = 200 pF, f<sub>0</sub> is about 712 kHz. This is a theoretical resonance estimate; component tolerance, coil losses, stray capacitance, and nearby objects shift the real receiver’s tuning.</p>
+  </div>
+  <div class="card use-case">
+    <h3>Practical use case</h3>
+    <p>When an AM receiver is weak or distorted, first verify its tuning, antenna connection, detector polarity, and audio output at safe low voltage. For FM reception, check the selected channel, receiver mode, antenna orientation, and whether a wide/narrow filter is appropriate; do not modify a transmitter to solve a receive problem.</p>
+  </div>
+  <h3>References</h3>
+  <ol class="references">
+    <li><a href="https://www.arrl.org/files/file/General%20Class%20License%20Manual/About-FM-Silver-QST.pdf">ARRL, About FM</a> — FM modulation, deviation, and practical receiver/transmitter concepts.</li>
+    <li><a href="https://www.fcc.gov/guides/how-apply-radio-or-television-broadcast-station">FCC, Applying for a Radio or Television Broadcast Station</a> — US broadcast station authorization; low power alone does not generally make a broadcast transmitter license-exempt.</li>
+    <li><a href="https://openstax.org/books/university-physics-volume-2/pages/15-5-resonance-in-an-ac-circuit">OpenStax, University Physics Volume 2, Resonance in an AC Circuit</a> — the ideal RLC resonance relation.</li>
+  </ol>
+</section>

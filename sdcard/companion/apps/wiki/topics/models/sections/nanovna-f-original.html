@@ -1,0 +1,24 @@
+<section id="nanovna-f-original" aria-labelledby="nanovna-f-original-title">
+  <h2 id="nanovna-f-original-title">Original NanoVNA-F by BH5HNU / Deepelec</h2>
+  <p><strong>Status: experimental third-party firmware port.</strong> This original F is not the SYSJOINT NanoVNA-F V2 or V3, despite the similar names and 4.3-inch screen.</p>
+  <figure>
+    <img src="assets/media/model-nanovna-f-original.svg" alt="Original schematic identification drawing of the original NanoVNA-F, showing a large touchscreen, two SMA ports and physical controls; not a product photograph.">
+    <figcaption>Original identification diagram, not to scale. Hardware controls and enclosure details change among revisions.</figcaption>
+  </figure>
+
+  <h3>Identification and revision scope</h3>
+  <p>The original NanoVNA-F was developed by BH5HNU and sold by Deepelec before the separately designed F V2. Upstream DipStick notes address hardware 2.2, 2.3 and 3.1; certain 3.1 units whose bootloader reports v2.0.1 are explicitly not covered. The later DeepVNA 101 hardware 3.2 has a rotary knob and a distinct port, documented separately. Check the hardware label and bootloader information instead of relying on the “F” name.</p>
+  <p>Published original-F specifications describe coverage to about 1.5 GHz, a 4.3-inch 800 × 480 display, two SMA ports, 5000 mAh battery and up to 301 sweep points on some stock firmware. The current upstream DipStick build for the original F is narrower: its README reports 50 kHz–1.3 GHz. Do not confuse the instrument's stock range with the custom firmware's reported range.</p>
+
+  <h3>Measurement procedure and known limits</h3>
+  <ol>
+    <li>Read the exact hardware version and bootloader version. Save a matching Deepelec/BH5HNU stock update package and confirm its restore instructions before experimenting.</li>
+    <li>Use a supported firmware build only for the exact board. The experimental port reports checks on owner units, not a maintainer-owned reference unit; some control layouts and revisions remain unsupported.</li>
+    <li>Calibrate OPEN/SHORT/LOAD at PORT 1 with the intended cable chain. For S21, use a build that explicitly supports the port and perform its THRU step; verify with a known load/attenuator before interpreting data.</li>
+    <li>Record whether measurements are from stock or community firmware, including revision, frequency range and calibration plane.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Do not use F V2 or V3 firmware.</strong> The original F has a different RF and hardware implementation. Also avoid the listed 3.1 / bootloader v2.0.1 combination unless an upstream-compatible build is specifically documented.</aside>
+
+  <h3>Sources</h3>
+  <p>Product and stock firmware background: Deepelec, <a href="https://www.deepelec.com/files/vna101/DeepVNA_101_Quick_start_guide_Firmware_1.0.5_20221028_EN.pdf" target="_blank" rel="noopener noreferrer">DeepVNA 101 / NanoVNA-F Quick Start Guide</a>, and the original <a href="https://github.com/flyoob/NanoVNA-F" target="_blank" rel="noopener noreferrer">BH5HNU firmware source</a>. Community compatibility checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">DipStick README</a>, <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/issues/52" target="_blank" rel="noopener noreferrer">original-F port issue</a>.</p>
+</section>

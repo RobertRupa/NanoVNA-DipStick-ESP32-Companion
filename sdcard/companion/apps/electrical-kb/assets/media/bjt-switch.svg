@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img" aria-labelledby="title desc">
+  <title id="title">NPN transistor low-side switch</title>
+  <desc id="desc">A control input drives an NPN base through a resistor. The transistor switches a series resistor and LED to ground.</desc>
+  <rect width="720" height="260" rx="18" fill="#182635"/>
+  <g fill="none" stroke="#9dc8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M65 155H185M310 155H345M390 120H550M550 45V75M390 180l40 25v10m-11 0h22m-16 8h10"/>
+    <path d="M185 155h10l10-16 16 32 16-32 16 32 16-32 16 32 16-16h9"/>
+    <circle cx="350" cy="155" r="44"/>
+    <path d="M345 125v60m0-45 45-20m-45 40 45 20m-10-2 10 2-2-10"/>
+    <rect x="510" y="75" width="80" height="45"/>
+  </g>
+  <g fill="#edf4fa" font-family="system-ui, sans-serif" font-size="17">
+    <text x="26" y="136">control</text><text x="221" y="204">R<tspan baseline-shift="sub" font-size="12">B</tspan></text>
+    <text x="337" y="161">NPN</text><text x="539" y="38">+V</text>
+    <text x="522" y="104">R + LED</text><text x="424" y="246">ground</text>
+  </g>
+</svg>

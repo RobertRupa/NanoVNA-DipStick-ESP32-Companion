@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" role="img" aria-labelledby="title desc">
+  <title id="title">Companion XIAO to NanoVNA-H4 signal wiring</title>
+  <desc id="desc">Original signal-only block diagram: NanoVNA-H4 USART1 TX crosses to XIAO UART RX, XIAO UART TX crosses to H4 USART1 RX, grounds are common, and BOOT0/NRST control wires are optional.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0 0 9 4 0 8z" fill="#155f75"/>
+    </marker>
+    <marker id="optional-arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0 0 9 4 0 8z" fill="#a16c12"/>
+    </marker>
+  </defs>
+  <rect width="820" height="330" rx="18" fill="#edf3f7"/>
+  <rect x="38" y="60" width="270" height="210" rx="16" fill="#fff" stroke="#526472" stroke-width="3"/>
+  <rect x="512" y="60" width="270" height="210" rx="16" fill="#fff" stroke="#526472" stroke-width="3"/>
+  <text x="173" y="95" fill="#20313e" font-family="sans-serif" font-size="20" font-weight="700" text-anchor="middle">NanoVNA-H4</text>
+  <text x="647" y="95" fill="#20313e" font-family="sans-serif" font-size="20" font-weight="700" text-anchor="middle">XIAO ESP32</text>
+  <text x="65" y="135" fill="#20313e" font-family="sans-serif" font-size="15">USART1 TX (PA9)</text>
+  <text x="65" y="180" fill="#20313e" font-family="sans-serif" font-size="15">USART1 RX (PA10)</text>
+  <text x="65" y="225" fill="#a16c12" font-family="sans-serif" font-size="14">BOOT0 / NRST (optional)</text>
+  <text x="535" y="135" fill="#20313e" font-family="sans-serif" font-size="15">UART RX (board D pad)</text>
+  <text x="535" y="180" fill="#20313e" font-family="sans-serif" font-size="15">UART TX (board D pad)</text>
+  <text x="535" y="225" fill="#20313e" font-family="sans-serif" font-size="15">GND</text>
+  <path d="M308 128 C380 95 440 95 512 128" fill="none" stroke="#155f75" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M512 171 C440 205 380 205 308 171" fill="none" stroke="#155f75" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M308 219 C380 251 440 251 512 219" fill="none" stroke="#a16c12" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#optional-arrow)"/>
+  <path d="M308 250 H512" fill="none" stroke="#526472" stroke-width="3"/>
+  <text x="410" y="77" fill="#155f75" font-family="sans-serif" font-size="13" text-anchor="middle">TX → RX</text>
+  <text x="410" y="202" fill="#155f75" font-family="sans-serif" font-size="13" text-anchor="middle">TX → RX</text>
+  <text x="410" y="242" fill="#8a5c0e" font-family="sans-serif" font-size="12" text-anchor="middle">if enabled in firmware</text>
+  <text x="410" y="306" fill="#526472" font-family="sans-serif" font-size="13" text-anchor="middle">Signal wiring only — verify each board's pad/GPIO map and power path separately; never apply 5 V to a GPIO.</text>
+</svg>

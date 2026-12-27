@@ -1,0 +1,25 @@
+<section aria-labelledby="circuit-basics-title">
+  <h2 id="circuit-basics-title">Voltage, current, and circuit paths</h2>
+  <p>A circuit is a closed path that lets charge move through components. A voltage source establishes an electrical potential difference; current flows only when there is a complete path. An open switch interrupts that path, while a short circuit creates an unintended low-resistance path that can cause excessive current and overheating.</p>
+  <div class="two-col">
+    <article class="card">
+      <h3>Three quantities to keep distinct</h3>
+      <ul>
+        <li><strong>Voltage (V)</strong> is potential difference between two points, measured in volts. Voltage is always a difference; a meter reading needs two probes.</li>
+        <li><strong>Current (I)</strong> is the rate of charge flow, measured in amperes. Conventional current is shown from positive to negative, opposite to electron drift in a metal conductor.</li>
+        <li><strong>Resistance (R)</strong> describes opposition to current, measured in ohms (Ω). Real components also have power, temperature, and voltage limits.</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>Series and parallel paths</h3>
+      <p>In a series path, the same current passes through every component and the voltage drops add. In a parallel network, each branch has the same voltage and the branch currents add at a junction. A disconnected branch does not carry current; a shorted branch can bypass other components.</p>
+      <span class="formula">Series resistors: R<sub>eq</sub> = R₁ + R₂ + …</span>
+      <span class="formula">Two parallel resistors: R<sub>eq</sub> = (R₁ × R₂) / (R₁ + R₂)</span>
+    </article>
+  </div>
+  <figure>
+    <img src="assets/media/electrical-basics.svg" alt="A simple closed DC circuit with a source, switch, resistor, and conventional current arrow">
+    <figcaption>A simple series circuit: the switch controls the complete current path. The current is the same at every point in this single loop.</figcaption>
+  </figure>
+  <aside class="tip"><strong>Good habit:</strong> draw the complete return path before wiring a circuit. Label the source voltage, ground reference, and expected current so a missing connection or short is easier to spot.</aside>
+</section>

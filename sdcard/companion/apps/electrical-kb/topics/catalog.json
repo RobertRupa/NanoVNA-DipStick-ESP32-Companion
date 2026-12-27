@@ -1,0 +1,83 @@
+{
+  "topics": [
+    {
+      "id": "circuit-fundamentals",
+      "title": "Circuit fundamentals",
+      "sections": [
+        {
+          "id": "circuit-basics",
+          "title": "Voltage, current, and circuit paths",
+          "path": "topics/fundamentals/sections/circuit-basics.html"
+        },
+        {
+          "id": "ohms-law",
+          "title": "Ohm's law, power, and Kirchhoff's laws",
+          "path": "topics/fundamentals/sections/ohms-law.html"
+        }
+      ]
+    },
+    {
+      "id": "passive-components",
+      "title": "Passive components",
+      "sections": [
+        {
+          "id": "resistors",
+          "title": "Resistors and practical ratings",
+          "path": "topics/passive/sections/resistors.html"
+        },
+        {
+          "id": "resistor-decoders",
+          "title": "Resistor color and SMD code decoders",
+          "path": "topics/passive/sections/resistor-decoders.html"
+        },
+        {
+          "id": "capacitors-inductors",
+          "title": "Capacitors and inductors",
+          "path": "topics/passive/sections/capacitors-inductors.html"
+        }
+      ]
+    },
+    {
+      "id": "semiconductors",
+      "title": "Diodes and transistors",
+      "sections": [
+        {
+          "id": "diodes",
+          "title": "Diodes, rectifiers, and LEDs",
+          "path": "topics/semiconductors/sections/diodes.html"
+        },
+        {
+          "id": "bjt-transistors",
+          "title": "BJT transistor operation and switching",
+          "path": "topics/semiconductors/sections/bjt.html"
+        },
+        {
+          "id": "mosfet-transistors",
+          "title": "MOSFET operation and switching",
+          "path": "topics/semiconductors/sections/mosfet.html"
+        }
+      ]
+    },
+    {
+      "id": "practical-electronics",
+      "title": "Practical circuits, measurements, and safety",
+      "sections": [
+        {
+          "id": "led-driver",
+          "title": "Example: a current-limited LED driver",
+          "path": "topics/practical/sections/led-driver.html"
+        },
+        {
+          "id": "rectifier-supply",
+          "title": "Example: an isolated low-voltage DC supply",
+          "path": "topics/practical/sections/rectifier-supply.html"
+        },
+        {
+          "id": "measurement-safety",
+          "title": "Bench measurements and electrical safety",
+          "path": "topics/practical/sections/measurement-safety.html"
+        }
+      ]
+    }
+  ]
+}

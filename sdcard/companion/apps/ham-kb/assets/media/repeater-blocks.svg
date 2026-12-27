@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title description">
+  <title id="title">Conceptual amateur repeater signal path</title>
+  <desc id="description">A user station transmits to a repeater input; the receiver and controller enable a separate transmitter on a coordinated output through a duplexer and antenna.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0v6l9-3z" fill="#bdcbd2"/></marker></defs>
+  <rect width="960" height="420" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="3">
+    <rect x="30" y="160" width="150" height="92" rx="12"/>
+    <rect x="220" y="160" width="150" height="92" rx="12"/>
+    <rect x="410" y="160" width="150" height="92" rx="12"/>
+    <rect x="600" y="160" width="150" height="92" rx="12"/>
+    <rect x="800" y="160" width="130" height="92" rx="12"/>
+  </g>
+  <g stroke="#bdcbd2" stroke-width="4" fill="none" marker-end="url(#arrow)">
+    <path d="M180 190h35M370 190h35M560 190h35M750 190h45"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" text-anchor="middle">
+    <text x="105" y="188" font-size="19" font-weight="700">User radio</text><text x="105" y="221" font-size="16">TX on input</text>
+    <text x="295" y="188" font-size="18" font-weight="700">Repeater RX</text><text x="295" y="221" font-size="15">access / signal check</text>
+    <text x="485" y="188" font-size="19" font-weight="700">Controller</text><text x="485" y="221" font-size="15">ID / timing / control</text>
+    <text x="675" y="188" font-size="18" font-weight="700">Repeater TX</text><text x="675" y="221" font-size="15">output channel</text>
+    <text x="865" y="188" font-size="17" font-weight="700">Duplexer</text><text x="865" y="221" font-size="14">engineered isolation</text>
+  </g>
+  <g fill="none" stroke="#87b7f0" stroke-width="4">
+    <path d="M865 160V130M835 130h60m-50-12h40m-30-12h20"/>
+    <path d="M865 100C700 18 250 18 105 150" stroke-dasharray="9 7" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="#87b7f0" font-family="sans-serif" font-size="16" text-anchor="middle"><text x="865" y="74">Shared antenna</text><text x="470" y="300">Repeater output coverage to user receivers</text></g>
+  <text x="480" y="355" fill="#f2bd61" font-family="sans-serif" font-size="17" font-weight="700" text-anchor="middle">Conceptual only • coordinated amateur service • no service frequency implied</text>
+  <text x="480" y="390" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">No construction diagram, duplexer settings, or frequency pair.</text>
+</svg>

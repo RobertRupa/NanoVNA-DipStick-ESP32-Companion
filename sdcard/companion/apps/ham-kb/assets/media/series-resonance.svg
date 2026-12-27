@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="title description">
+  <title id="title">Series RLC resonance response</title>
+  <desc id="description">The current response of a series resonant circuit peaks near its resonant frequency.</desc>
+  <rect width="760" height="300" rx="18" fill="#182630"/>
+  <path d="M90 235V50M90 235h600" fill="none" stroke="#bdcbd2" stroke-width="3"/>
+  <path d="M120 220c75-5 112-30 154-82 38-47 75-78 133-82 57 4 95 35 132 82 43 52 79 77 154 82" fill="none" stroke="#72d7c5" stroke-width="6"/>
+  <path d="M407 64v171" stroke="#f2bd61" stroke-width="3" stroke-dasharray="8 7"/>
+  <text x="407" y="48" fill="#f2bd61" font-family="sans-serif" font-size="18" text-anchor="middle">f₀</text>
+  <text x="395" y="276" fill="#bdcbd2" font-family="sans-serif" font-size="18" text-anchor="middle">Frequency →</text>
+  <text x="40" y="145" fill="#bdcbd2" font-family="sans-serif" font-size="16" transform="rotate(-90 40 145)" text-anchor="middle">Current (schematic)</text>
+</svg>

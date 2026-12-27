@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="title description">
+  <title id="title">HAM KB regional pack selection</title>
+  <desc id="description">A local global reference pack and optional regional packs are read from the same application folder.</desc>
+  <rect width="720" height="300" rx="18" fill="#182630"/>
+  <g fill="none" stroke="#72d7c5" stroke-width="5">
+    <path d="M360 100v53M360 153H145v50m215-50h215v50"/>
+    <rect x="240" y="40" width="240" height="62" rx="12"/>
+    <rect x="55" y="203" width="180" height="62" rx="12"/>
+    <rect x="270" y="203" width="180" height="62" rx="12"/>
+    <rect x="485" y="203" width="180" height="62" rx="12"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="23" font-weight="700" text-anchor="middle">
+    <text x="360" y="80">HAM KB app</text>
+    <text x="145" y="244">global</text>
+    <text x="360" y="244">eu</text>
+    <text x="575" y="244">pl</text>
+  </g>
+  <text x="360" y="286" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">The selector shows only packs listed in the app's local region index.</text>
+</svg>

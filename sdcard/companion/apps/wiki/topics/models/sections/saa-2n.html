@@ -1,0 +1,24 @@
+<section id="saa-2n" aria-labelledby="saa-2n-title">
+  <h2 id="saa-2n-title">SAA-2N — NanoVNA V2_2-derived hardware</h2>
+  <p><strong>Status:</strong> distinct V2_2 architecture; the DipStick code is a community port, not the standard H/H4 firmware. Confirm the exact vendor and model because a NanoVNA V2 design and an H-family NanoVNA are different instruments.</p>
+  <figure>
+    <img src="assets/media/model-saa-2n.svg" alt="Original schematic outline of an SAA-2N-style analyzer with a touchscreen and two larger N-type connectors; not a product photograph.">
+    <figcaption>Original conceptual illustration based on model descriptions. Connector type and hardware label must be checked on the actual unit.</figcaption>
+  </figure>
+
+  <h3>Identification and specification cautions</h3>
+  <p>The Zeenko-branded SAA-2N is commonly labeled <code>V2_2</code> and 50 kHz–3 GHz, with N-type RF connectors rather than the SMA connectors common on pocket NanoVNAs. Vendor materials describe a 4-inch touchscreen, two-port S11/S21 operation and a 201-point on-device sweep. The underlying NanoVNA V2_2 architecture is distinct from the original NanoVNA-H design. Products sold under similar V2 names may not replicate the open design faithfully, so the exact label and seller's manual govern their limits.</p>
+  <p>The upstream DipStick repository contains ukbodypilot's V2_2/SAA-2N port. Its status is community-maintained and must not be represented as the main officially tested H4 firmware. Check the port's own release and notes before installation.</p>
+
+  <h3>Measurement procedure and handling</h3>
+  <ol>
+    <li>Use a calibration kit and cables with the correct N-type gender and impedance. Avoid loose or mismatched adapters; calibrate at the end of the chain that will connect to the DUT.</li>
+    <li>At startup and after changing frequency range, verify calibration status explicitly. The V2_2 documentation describes behavior that may require recalling or repeating calibration rather than assuming it remains valid.</li>
+    <li>For S11, perform OPEN/SHORT/LOAD; for S21, complete the required THRU calibration. Confirm with a known 50-ohm load or through connection before measuring the DUT.</li>
+    <li>Use only the firmware and update procedure published for the exact SAA-2N/V2_2 unit; H/H4 or F V2/V3 files are not compatible.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Port limits vary by implementation.</strong> Consult the exact manufacturer/seller manual before applying RF or DC. Never connect a transmitter or powered amplifier to a VNA measurement port.</aside>
+
+  <h3>Sources</h3>
+  <p>Architecture and usage background: <a href="https://nanorfe.com/nanovna-v2-user-manual.html" target="_blank" rel="noopener noreferrer">OwOComm/NanoRFE NanoVNA V2 manual</a> (the V2_2 design lineage; it does not claim that OwOComm manufactures SAA-2N products). SAA-2N product-specific details: <a href="https://www2.randl.com/index.php?main_page=product_info&products_id=75242" target="_blank" rel="noopener noreferrer">R&amp;L Electronics SAA-2N listing</a> and the exact device label/manual. Port status checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/tree/main/NANOVNA_V2" target="_blank" rel="noopener noreferrer">DipStick V2_2 port</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md" target="_blank" rel="noopener noreferrer">FAQ</a>.</p>
+</section>

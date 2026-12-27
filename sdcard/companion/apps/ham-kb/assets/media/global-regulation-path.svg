@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="title description">
+  <title id="title">Regulatory framework for amateur radio</title>
+  <desc id="description">International agreements inform national administration rules, while a station's own authorization and local conditions determine its permitted operation.</desc>
+  <rect width="760" height="330" rx="18" fill="#182630"/>
+  <g fill="#223541" stroke="#72d7c5" stroke-width="4">
+    <rect x="55" y="72" width="185" height="90" rx="12"/><rect x="288" y="72" width="185" height="90" rx="12"/><rect x="520" y="72" width="185" height="90" rx="12"/>
+  </g>
+  <g fill="#f5f7f8" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="147" y="110">ITU</text><text x="147" y="138">international framework</text>
+    <text x="380" y="110">Regional references</text><text x="380" y="138">where adopted</text>
+    <text x="612" y="110">National authority</text><text x="612" y="138">permit and conditions</text>
+  </g>
+  <g stroke="#f2bd61" stroke-width="4" marker-end="url(#arrow)"><path d="M240 117h42M473 117h42"/></g>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#f2bd61"/></marker></defs>
+  <path d="M120 226h520" stroke="#bdcbd2" stroke-width="3"/>
+  <text x="380" y="223" fill="#f2bd61" font-family="sans-serif" font-size="18" text-anchor="middle">Confirm station privileges before transmitting</text>
+  <text x="380" y="277" fill="#bdcbd2" font-family="sans-serif" font-size="15" text-anchor="middle">General guidance is not itself a licence or operating authorization.</text>
+</svg>

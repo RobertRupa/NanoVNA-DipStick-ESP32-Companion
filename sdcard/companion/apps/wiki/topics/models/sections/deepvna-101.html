@@ -1,0 +1,24 @@
+<section id="deepvna-101" aria-labelledby="deepvna-101-title">
+  <h2 id="deepvna-101-title">Deepelec DeepVNA 101 — hardware 3.2</h2>
+  <p><strong>Status: experimental, model-specific community port.</strong> The newest listed release checked 27 December 2026 is V0.5 test 6 for DeepVNA 101 hardware 3.2 only. It is not interchangeable with the original NanoVNA-F build or SYSJOINT F V2/V3, despite their shared design history.</p>
+  <figure>
+    <img src="assets/media/model-deepvna-101.svg" alt="Original schematic identification drawing of the DeepVNA 101 hardware 3.2, distinguishing its rotary control from the original three-key NanoVNA-F; not a photograph.">
+    <figcaption>Original identification illustration based on published controls and feature descriptions, not an internal schematic.</figcaption>
+  </figure>
+
+  <h3>Hardware and firmware distinction</h3>
+  <p>DeepVNA 101 HW3.2 is the rotary-control variant of the BH5HNU/Deepelec family. Its stock documentation describes nominal coverage of 10 kHz–1.5 GHz, a 4.3-inch 800 × 480 display, a 5000 mAh battery and up to 301 sweep points. The rotary control and RTC distinguish it from three-key HW3.1 units. Upstream DipStick has a dedicated HW3.2 port with its own RF driver; it is separate from the original-F implementation, even though both share design lineage.</p>
+  <p>The upstream project records owner-run tests and the dedicated V0.5 test series, while warning that its maintainers do not own this analyzer. Test 6 contains fixes to the knob and Filter Check; control handling, battery reading and RF behavior remain hardware-specific and should not be treated as fully validated for every production batch.</p>
+
+  <h3>Measurement workflow</h3>
+  <ol>
+    <li>Confirm the rear label says DeepVNA 101 and the About/boot information identifies hardware 3.2. Save all stock update files for that exact revision; Deepelec's restore instructions may require more than one file.</li>
+    <li>For S11, calibrate with OPEN, SHORT and LOAD across the intended span at PORT 1. Check a known load before attaching an antenna.</li>
+    <li>For S21, complete the firmware's THRU calibration and verify against a known through path or attenuator. Higher-frequency harmonic bands may be weaker/noisier; the upstream notes specifically call out this limitation.</li>
+    <li>Test the knob direction and touch calibration after an update, then compare repeat measurements against stock or a trusted reference before relying on results.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Do not install an image for a different F-family product.</strong> A shared name, display or software menu does not make firmware or recovery packages interchangeable.</aside>
+
+  <h3>Sources</h3>
+  <p>Stock product description and recovery files: <a href="https://www.deepelec.com/files/vna101/DeepVNA_101_Quick_start_guide_Firmware_1.0.5_20221028_EN.pdf" target="_blank" rel="noopener noreferrer">Deepelec Quick Start Guide</a>. Port scope and testing checked 27 December 2026 in the upstream <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/NANOVNA_F_V2/README-DeepVNA.md" target="_blank" rel="noopener noreferrer">DeepVNA 101 port notes</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">project README</a>.</p>
+</section>

@@ -1,0 +1,28 @@
+<section id="nanovna-h4" aria-labelledby="nanovna-h4-title">
+  <h2 id="nanovna-h4-title">NanoVNA-H4 — 4-inch Hugen design</h2>
+  <p><strong>Status:</strong> the main, established target for the upstream DipStick project. A similar name or enclosure is not proof that a clone has the same display, clock parts, flash layout or calibration behavior.</p>
+  <figure>
+    <img src="assets/media/model-nanovna-h4.svg" alt="Original schematic outline of the NanoVNA-H4 with a large touchscreen, two SMA ports and an SD card slot; not a product photograph.">
+    <figcaption>Original identification illustration, not to scale. It shows common exterior features only; individual H4 revisions can differ.</figcaption>
+  </figure>
+
+  <h3>Identification, revisions and specifications</h3>
+  <p>The H4 is the larger Hugen design, commonly identified by its 4-inch (about 3.95-inch active) TFT touchscreen, two SMA ports and SD-card slot. The upstream firmware uses the STM32F303 <code>F303</code> target; it is a separate firmware branch from the STM32F072 NanoVNA-H. Published Hugen hardware notes identify H4 rev4.4 with the ZeeTK NE602A replacement mixer, while clock-generator options include Si5351, MS5351 and ZeeTK/SJWCH5351. Check the full hardware suffix before building or flashing.</p>
+  <ul>
+    <li>Typical published sweep range is 50 kHz–1.5 GHz, but high-band response and calibration quality vary with board revision and clock hardware.</li>
+    <li>The stock-family dynamic-range figures commonly quoted are about 70 dB below 300 MHz, 60 dB from 300–900 MHz, and 40 dB from 900 MHz–1.5 GHz; these are not guaranteed for every clone or test setup.</li>
+    <li>DipStick H4 limits its sweep to 201 points and its Multi-band Scan to 51 points per band. These are firmware-workflow limits, not the analyzer's universal stock-firmware limits.</li>
+  </ul>
+
+  <h3>Measurement workflow</h3>
+  <ol>
+    <li>Confirm that the device identifies as H4, and record its board/clock suffix. Keep the matching stock firmware and calibration recovery information before installing alternate firmware.</li>
+    <li>For S11, connect OPEN, SHORT and LOAD at the end of the exact cable/adapter chain used for the antenna, calibrate across the selected span, and verify a known 50-ohm load near the center and edges.</li>
+    <li>For S21/PORT 2, complete the one-port standards and the prompted THRU connection between PORT 1 and PORT 2. An OSL calibration alone is insufficient.</li>
+    <li>Use the model-specific H4 image or installer. From DipStick 2.0 onward the H4 distribution preserves factory calibration in a two-part package; follow its current release instructions rather than flashing a raw file of the wrong format.</li>
+  </ol>
+  <aside class="safety" role="note"><strong>Hardware caution:</strong> the upstream project warns that some special H4 builds erase factory calibration and are only for explicitly named hardware. The upstream H4 README also records a calibration-retention issue on a unit reporting 128 KiB flash; check the current notice before updating such a unit.</aside>
+
+  <h3>Sources</h3>
+  <p>Checked 27 December 2026. Hardware targets and clock options: <a href="https://github.com/hugen79/NanoVNA-H" target="_blank" rel="noopener noreferrer">Hugen NanoVNA-H repository</a> and <a href="https://github.com/hugen79/NanoVNA-H/releases" target="_blank" rel="noopener noreferrer">release notes</a>. DipStick features, installation cautions and model status: <a href="https://github.com/HamRadioDude/NanoVNA-DipStick" target="_blank" rel="noopener noreferrer">upstream README</a> and <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases/latest" target="_blank" rel="noopener noreferrer">latest release notes</a>. H4 schematics are linked from the Hugen repository; this wiki's illustration is original and is not copied from those schematics.</p>
+</section>
