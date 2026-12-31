@@ -11,6 +11,14 @@ Use the firmware built for the exact chip variant on your board: `esp32c3`,
 `esp32c5`, `esp32c6`, or `esp32s3`. The `.bin` file is the ESP32 coprocessor firmware;
 it does not update the NanoVNA-H4 firmware.
 
+### Web flasher release selection
+
+Open the [Web Flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/) in Chrome or Edge over HTTPS. The USB installer lists published stable GitHub Releases with factory firmware and selects the newest one by default. Choose an older release before connecting if you need to downgrade. A shareable URL can include `?release=v0.4.0`.
+
+Each release is matched to its actual attached factory images; an ESP32 target without an image in that release cannot be flashed with a different chip image. The ESP Web Tools installer detects the chip family after connecting. If GitHub's API is unavailable, the page falls back to the bundled manifest, which uses the latest stable release URLs; selection of a specific older release is then unavailable.
+
+The USB web flasher requires a compatible browser, Web Serial, and a USB data cable. The offline standalone release ZIP uses local firmware and does not require the GitHub release selector.
+
 ### First install or recovery over USB
 
 With ESP-IDF 6.1.1 activated, from this directory configure and build for the
