@@ -123,6 +123,8 @@ sdcard_archive_name="nanovna-dipstick-sdcard-$release_id.zip"
 python3 - "$stage_dir" "$repo_dir/webflasher" "$release_ref" "$archive_name" <<'PY'
 import hashlib
 import json
+from datetime import datetime, timezone
+import subprocess
 import shutil
 import sys
 import zipfile
@@ -177,10 +179,22 @@ for filename in expected.values():
 package_manifest_path = package_dir / "manifest.json"
 package_manifest = json.loads(package_manifest_path.read_text(encoding="utf-8"))
 package_manifest["version"] = release_version
+package_manifest["release_url"] = f"https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/tag/{release_version}"
 for build in package_manifest["builds"]:
     for part in build["parts"]:
         part["path"] = f"firmware/{expected[build['chipFamily']]}"
 package_manifest_path.write_text(json.dumps(package_manifest, indent=2) + "\n", encoding="utf-8")
+
+catalog = {
+    "build": {
+        "ref": release_version,
+        "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    },
+    "bundled": True,
+    "releases": [{"tag": release_version, "manifest": "manifest.json"}],
+}
+(package_dir / "releases.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 
 archive_path = stage_dir / archive_name
 with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -196,6 +210,7 @@ with zipfile.ZipFile(archive_path) as archive:
         "webflasher/index.html",
         "webflasher/style.css",
         "webflasher/manifest.json",
+        "webflasher/releases.json",
         *(f"webflasher/firmware/{filename}" for filename in expected.values()),
     }
     if not required.issubset(names) or not any(name.startswith("webflasher/assets/") for name in names):

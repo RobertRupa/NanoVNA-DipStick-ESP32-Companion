@@ -1,0 +1,55 @@
+name: Deploy WebFlasher
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'webflasher/**'
+      - 'tools/build_webflasher.py'
+      - 'tools/test_build_webflasher.py'
+      - 'tools/test_webflasher.js'
+      - '.github/workflows/webflasher.yml'
+  workflow_dispatch:
+  release:
+    types: [published]
+  workflow_run:
+    workflows: ['Build and publish NanoVNA DipStick Companion firmware']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webflasher-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy-pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Test release catalog generator
+        run: |
+          python3 -m unittest discover -s tools -p test_build_webflasher.py
+          node tools/test_webflasher.js
+      - name: Build same-origin WebFlasher catalog and firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/build_webflasher.py --repo "$GITHUB_REPOSITORY" --output _site --ref main --commit "$(git rev-parse HEAD)"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deploy-pages

@@ -45,25 +45,3 @@ jobs:
             release-assets/${{ github.ref_name }}/nanovna-dipstick-webflasher-${{ github.ref_name }}.zip
             release-assets/${{ github.ref_name }}/nanovna-dipstick-sdcard-${{ github.ref_name }}.zip
 
-  deploy-webflasher:
-    name: Deploy web flasher site
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy-pages.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/configure-pages@v6
-      - name: Upload web flasher site
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: webflasher
-      - name: Deploy web flasher to GitHub Pages
-        id: deploy-pages
-        uses: actions/deploy-pages@v5

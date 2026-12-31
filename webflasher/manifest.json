@@ -1,16 +1,15 @@
 {
   "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
   "name": "NanoVNA DipStick ESP32 Companion",
-  "version": "0.0.0",
+  "version": "unbuilt",
   "summary": "ESP32 Wi-Fi coprocessor firmware for NanoVNA-H4",
-  "release_url": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/latest",
   "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "parts": [
         {
-          "path": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/latest/download/dipstick-xiao-esp32c3-factory.bin",
+          "path": "firmware/dipstick-xiao-esp32c3-factory.bin",
           "offset": 0
         }
       ]
@@ -19,7 +18,7 @@
       "chipFamily": "ESP32-C5",
       "parts": [
         {
-          "path": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/latest/download/dipstick-xiao-esp32c5-factory.bin",
+          "path": "firmware/dipstick-xiao-esp32c5-factory.bin",
           "offset": 0
         }
       ]
@@ -28,7 +27,7 @@
       "chipFamily": "ESP32-C6",
       "parts": [
         {
-          "path": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/latest/download/dipstick-xiao-esp32c6-factory.bin",
+          "path": "firmware/dipstick-xiao-esp32c6-factory.bin",
           "offset": 0
         }
       ]
@@ -37,7 +36,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases/latest/download/dipstick-xiao-esp32s3-factory.bin",
+          "path": "firmware/dipstick-xiao-esp32s3-factory.bin",
           "offset": 0
         }
       ]
