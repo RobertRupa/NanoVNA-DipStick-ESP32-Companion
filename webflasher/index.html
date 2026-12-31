@@ -25,7 +25,7 @@
           <p id="releaseStatus" class="small" role="status" aria-live="polite">Checking available releases…</p>
         </div>
         <esp-web-install-button id="usbInstaller" manifest="./manifest.json">
-          <button slot="activate">Connect and install firmware</button>
+          <button slot="activate" id="usbActivate" disabled>Connect and install firmware</button>
           <span slot="unsupported">Web Serial is not supported by this browser. Open this page in Chrome or Edge.</span>
           <span slot="not-allowed">The installer requires a secure HTTPS connection.</span>
         </esp-web-install-button>
@@ -158,6 +158,7 @@
     const releaseSelect = document.getElementById('releaseSelect');
     const releaseStatus = document.getElementById('releaseStatus');
     const usbInstaller = document.getElementById('usbInstaller');
+    const usbActivate = document.getElementById('usbActivate');
     const factoryImages = {
       'ESP32-C3': 'dipstick-xiao-esp32c3-factory.bin',
       'ESP32-C5': 'dipstick-xiao-esp32c5-factory.bin',
@@ -168,7 +169,8 @@
 
     function setInstallerManifest(manifestUrl) {
       // Changing this property makes ESP Web Tools use the selected release.
-      usbInstaller.manifest = manifestUrl;
+      usbInstaller.setAttribute('manifest', manifestUrl);
+      usbActivate.disabled = false;
     }
 
     function selectRelease(release) {
@@ -210,6 +212,21 @@
 
     async function loadReleases() {
       try {
+        // A release ZIP contains its own manifest and local factory images.
+        // Keep that version selected even when GitHub is reachable.
+        const localResponse = await fetch(bundledManifestUrl, {cache: 'no-store'});
+        if (!localResponse.ok) throw new Error('Installer manifest HTTP ' + localResponse.status);
+        const local = await localResponse.json();
+        if (local.builds?.length && local.builds.every(build =>
+          build.parts?.length && build.parts.every(part => part.path.startsWith('firmware/')))) {
+          releaseSelect.replaceChildren();
+          const option = document.createElement('option');
+          option.textContent = local.version + ' (bundled firmware)';
+          releaseSelect.appendChild(option);
+          releaseStatus.textContent = local.version + ' selected. Using local factory images.';
+          setInstallerManifest(bundledManifestUrl);
+          return;
+        }
         const response = await fetch(
           'https://api.github.com/repos/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases?per_page=100',
           {headers: {'Accept': 'application/vnd.github+json'}, cache: 'no-store'}
