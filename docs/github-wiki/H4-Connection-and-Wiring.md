@@ -20,6 +20,13 @@ boards powered throughout the update. If programming fails after erase begins,
 the STM32 stays in its ROM bootloader so the image can be retried. `/api/v1/ota`
 continues to update only the ESP32.
 
+The STM32 Flasher uses the native STM32F303 system-memory ROM bootloader.
+It does not depend on the installed NanoVNA application firmware or DTAPI.
+Stock and compatible custom NanoVNA-H4 firmware should therefore both work,
+provided the USART, BOOT0 and NRST connections, power, and bootloader access
+are available. Application-specific functions may still require compatible
+NanoVNA firmware.
+
 A DfuSe file containing multiple address-ordered segments is one complete
 update: select the `.dfu` once rather than uploading its segment `.bin` files
 separately. Gaps between DfuSe segments remain untouched. A raw `.bin` is
