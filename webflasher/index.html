@@ -220,7 +220,7 @@
           Array.isArray(release.assets) &&
           release.assets.some(asset => asset.state === 'uploaded' &&
             Object.values(factoryImages).includes(asset.name))
-        );
+        ).sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
         if (!releases.length) throw new Error('No releases with factory firmware were found.');
 
         releaseSelect.replaceChildren();
