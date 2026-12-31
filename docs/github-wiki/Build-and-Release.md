@@ -5,8 +5,8 @@
 Pushing a `v*` tag starts the GitHub Actions release workflow. It runs
 `tools/firmware_release.sh` with ESP-IDF 6.1.1, attaches four merged factory
 images (XIAO ESP32-C3, C5, C6, and S3), a standalone web flasher ZIP, and a ZIP
-of the `sdcard/` contents to the GitHub release, then deploys the web flasher to
-[GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
+of the `sdcard/` contents to the GitHub release. The separate WebFlasher workflow
+then deploys to [GitHub Pages](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/).
 The factory images include the bootloader, partition table, and application;
 they are for USB installation or recovery, not OTA. OTA requires the matching
 raw application image. The self-hosted Actions runner must be version 2.327.1
@@ -118,7 +118,7 @@ gh release upload "$TAG" \
 Verify the published release with `gh release view "$TAG"` and confirm all
 six assets are present; a successful local build alone does not mean
 publication succeeded. A manually created release does not trigger the
-tag-push Pages deployment.
+tag-push firmware build. Published releases, successful tag release builds, changes to WebFlasher files on main, and manual WebFlasher workflow dispatches update the Pages site. The deployment downloads and verifies published factory images, then generates same-origin manifests and a version catalog with the WebFlasher build commit and timestamp.
 
 The ESP-IDF 6.1.1 application builds for ESP32-C3, ESP32-C5, ESP32-C6, and ESP32-S3. A
 separate NanoVNA-H4 firmware build enables its USART1 shell as the UART

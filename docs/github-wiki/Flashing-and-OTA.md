@@ -15,9 +15,9 @@ it does not update the NanoVNA-H4 firmware.
 
 Open the [Web Flasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/) in Chrome or Edge over HTTPS. The USB installer lists published stable GitHub Releases with factory firmware and selects the newest one by default. Choose an older release before connecting if you need to downgrade. A shareable URL can include `?release=v0.4.0`.
 
-Each release is matched to its actual attached factory images; an ESP32 target without an image in that release cannot be flashed with a different chip image. The ESP Web Tools installer detects the chip family after connecting. If GitHub's API is unavailable, the page falls back to the bundled manifest, which uses the latest stable release URLs; selection of a specific older release is then unavailable.
+Each release is matched to its actual attached factory images; an ESP32 target without an image in that release cannot be flashed with a different chip image. The ESP Web Tools installer detects the chip family after connecting. The published site serves a generated release catalog, manifests, and factory images from the same origin. It displays the WebFlasher build ref, commit and build time separately from the selected firmware. If the catalog or requested manifest is unavailable, USB installation stays disabled; no unknown or different version is installed.
 
-The USB web flasher requires a compatible browser, Web Serial, and a USB data cable. The offline standalone release ZIP uses local firmware and does not require the GitHub release selector.
+The USB web flasher requires a compatible browser, Web Serial, and a USB data cable. The standalone release ZIP includes a one-version catalog and local firmware. Serve the extracted directory over localhost (or HTTPS); ESP Web Tools still requires its external script.
 
 ### First install or recovery over USB
 
