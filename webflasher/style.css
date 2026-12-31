@@ -87,3 +87,13 @@ footer { padding-block: 1rem 2rem; color: var(--muted); font-size: .9rem; }
   .hero { padding-block: 1rem; }
   th, td { min-width: 9rem; }
 }
+/* Static project landing page: readable without JavaScript. */
+.project-page {
+  --bg: #000; --panel: #1a1a1a; --text: #e8e8e8;
+  --strong: #fff; --muted: #aaa; --para: #cfcfcf;
+  --border: #5a5a5a; --rule: #262626; --accent: #ffd000;
+  --accent-text: #ffd000; --on-accent: #000;
+}
+.site-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-block: .75rem; }
+.project-action { display: inline-block; padding: .8rem 1.1rem; border-radius: .4rem; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.project-photo { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); }

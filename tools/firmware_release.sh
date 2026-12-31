@@ -164,7 +164,7 @@ for build in builds:
 package_dir = stage_dir / "webflasher"
 firmware_dir = package_dir / "firmware"
 firmware_dir.mkdir(parents=True)
-for filename in ("index.html", "style.css", "manifest.json"):
+for filename in ("index.html", "project.html", "style.css", "manifest.json"):
     source = source_dir / filename
     if not source.is_file():
         raise SystemExit(f"Missing web flasher file: {source}")
@@ -208,6 +208,7 @@ with zipfile.ZipFile(archive_path) as archive:
     names = set(archive.namelist())
     required = {
         "webflasher/index.html",
+        "webflasher/project.html",
         "webflasher/style.css",
         "webflasher/manifest.json",
         "webflasher/releases.json",

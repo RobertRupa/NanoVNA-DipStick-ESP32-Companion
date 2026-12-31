@@ -4,13 +4,16 @@ on:
   push:
     tags:
       - 'v*'
+    branches: [main]
+    paths:
+      - 'release-version.txt'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: esp32-release-${{ github.ref }}
+  group: esp32-release
   cancel-in-progress: false
 
 jobs:
@@ -21,6 +24,29 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Resolve explicit release version
+        id: version
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+          else
+            version=$(cat release-version.txt)
+          fi
+          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected a stable vMAJOR.MINOR.PATCH release version' >&2
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/$version"; then
+            [[ $(git rev-list -n 1 "$version") == "$GITHUB_SHA" ]] || { echo "Tag $version points to another commit" >&2; exit 1; }
+          else
+            git tag "$version" "$GITHUB_SHA"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build and validate all release assets
         uses: espressif/esp-idf-ci-action@v1
         with:
@@ -28,20 +54,22 @@ jobs:
           target: esp32c3
           path: .
           command: >-
-            bash tools/firmware_release.sh release-assets/${{ github.ref_name }}
+            bash tools/firmware_release.sh
       - name: Publish tag release with firmware, web flasher, and SD-card assets
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
-          name: NanoVNA DipStick Companion ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: NanoVNA DipStick Companion ${{ steps.version.outputs.version }}
           generate_release_notes: true
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
-            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32c3-factory.bin
-            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32c5-factory.bin
-            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32c6-factory.bin
-            release-assets/${{ github.ref_name }}/dipstick-xiao-esp32s3-factory.bin
-            release-assets/${{ github.ref_name }}/nanovna-dipstick-webflasher-${{ github.ref_name }}.zip
-            release-assets/${{ github.ref_name }}/nanovna-dipstick-sdcard-${{ github.ref_name }}.zip
+            release-assets/${{ steps.version.outputs.version }}/dipstick-xiao-esp32c3-factory.bin
+            release-assets/${{ steps.version.outputs.version }}/dipstick-xiao-esp32c5-factory.bin
+            release-assets/${{ steps.version.outputs.version }}/dipstick-xiao-esp32c6-factory.bin
+            release-assets/${{ steps.version.outputs.version }}/dipstick-xiao-esp32s3-factory.bin
+            release-assets/${{ steps.version.outputs.version }}/nanovna-dipstick-webflasher-${{ steps.version.outputs.version }}.zip
+            release-assets/${{ steps.version.outputs.version }}/nanovna-dipstick-sdcard-${{ steps.version.outputs.version }}.zip
 
