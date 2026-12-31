@@ -168,7 +168,8 @@
     const bundledManifestUrl = new URL('./manifest.json', document.baseURI).href;
 
     function clearReleaseManifest() {
-      if (releaseManifestUrl) URL.revokeObjectURL(releaseManifestUrl);
+      // Keep old Blob URLs alive until the page closes: the installer can still
+      // be reading a manifest when a release change is requested.
       releaseManifestUrl = null;
     }
 
@@ -185,7 +186,10 @@
         return;
       }
 
-      const assets = new Map(release.assets.map(asset => [asset.name, asset.browser_download_url]));
+      const assets = new Map(release.assets.filter(asset =>
+        asset.state === 'uploaded' &&
+        /^https:\/\/github\.com\/RobertRupa\/NanoVNA-DipStick-ESP32-Companion\/releases\/download\//.test(asset.browser_download_url || '')
+      ).map(asset => [asset.name, asset.browser_download_url]));
       const builds = Object.entries(factoryImages)
         .filter(([, filename]) => assets.has(filename))
         .map(([chipFamily, filename]) => ({
@@ -220,7 +224,8 @@
         const releases = (await response.json()).filter(release =>
           !release.draft && !release.prerelease &&
           Array.isArray(release.assets) &&
-          release.assets.some(asset => Object.values(factoryImages).includes(asset.name))
+          release.assets.some(asset => asset.state === 'uploaded' &&
+            Object.values(factoryImages).includes(asset.name))
         );
         if (!releases.length) throw new Error('No releases with factory firmware were found.');
 
