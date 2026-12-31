@@ -1,4 +1,8 @@
-# NanoVNA DipStick Companion
+# NanoVNA DipStick ESP32 Companion — Wi-Fi for NanoVNA-H4
+
+Open-source ESP32 Wi-Fi coprocessor firmware for the NanoVNA-H4 vector network analyzer (VNA), with an authenticated WebGUI, REST API, UART bridge, OTA updates and offline RF tools. Supports Seeed XIAO ESP32-C3, ESP32-C5, ESP32-C6 and ESP32-S3.
+
+**[Project website](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/project.html) · [USB firmware WebFlasher](https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/) · [Download firmware releases](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases) · [Documentation](https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki)**
 
 ## Current capabilities
 

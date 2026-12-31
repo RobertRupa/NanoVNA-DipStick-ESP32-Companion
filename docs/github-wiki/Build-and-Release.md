@@ -2,7 +2,7 @@
 
 ## Release builds
 
-Pushing a `v*` tag starts the GitHub Actions release workflow. It runs
+Pushing a stable `vMAJOR.MINOR.PATCH` tag, or changing the explicit `release-version.txt` release request on `main`, starts the GitHub Actions release workflow. Choose a new version that has not been published; the workflow refuses to retarget an existing tag. For a version-file request, it builds the exact triggering commit with the requested local tag, then creates the remote release only after the validated build. Ordinary source changes on `main` do not publish firmware. It runs
 `tools/firmware_release.sh` with ESP-IDF 6.1.1, attaches four merged factory
 images (XIAO ESP32-C3, C5, C6, and S3), a standalone web flasher ZIP, and a ZIP
 of the `sdcard/` contents to the GitHub release. The separate WebFlasher workflow

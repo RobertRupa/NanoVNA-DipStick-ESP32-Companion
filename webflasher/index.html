@@ -3,8 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Install NanoVNA DipStick Companion firmware on XIAO ESP32-C3, C5, C6, and S3 boards from your browser.">
-  <title>NanoVNA DipStick Companion — ESP32 Flasher</title>
+  <title>NanoVNA DipStick ESP32 WebFlasher | USB Firmware Installer</title>
+  <meta name="description" content="Install or downgrade NanoVNA DipStick Companion firmware on Seeed XIAO ESP32-C3, C5, C6 or S3 via USB Web Serial. Includes Wi-Fi OTA updates.">
+  <link rel="canonical" href="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NanoVNA DipStick ESP32 Companion">
+  <meta property="og:title" content="NanoVNA DipStick ESP32 WebFlasher | USB Firmware Installer">
+  <meta property="og:description" content="Install or downgrade NanoVNA DipStick Companion firmware on Seeed XIAO ESP32-C3, C5, C6 or S3 via USB Web Serial. Includes Wi-Fi OTA updates.">
+  <meta property="og:url" content="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/">
+  <meta property="og:image" content="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/assets/nanovna-xiao-wiring-front.png">
+  <meta property="og:image:width" content="1281">
+  <meta property="og:image:height" content="961">
+  <meta property="og:image:alt" content="NanoVNA-H4 connected to a Seeed XIAO ESP32 board">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NanoVNA DipStick ESP32 WebFlasher | USB Firmware Installer">
+  <meta name="twitter:description" content="Install or downgrade NanoVNA DipStick Companion firmware on Seeed XIAO ESP32-C3, C5, C6 or S3 via USB Web Serial. Includes Wi-Fi OTA updates.">
+  <meta name="twitter:image" content="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/assets/nanovna-xiao-wiring-front.png">
+  <meta name="twitter:image:alt" content="NanoVNA-H4 connected to a Seeed XIAO ESP32 board">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "NanoVNA DipStick ESP32 Companion WebFlasher",
+  "url": "https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/",
+  "description": "Install or downgrade NanoVNA DipStick Companion firmware on Seeed XIAO ESP32-C3, C5, C6 or S3 via USB Web Serial. Includes Wi-Fi OTA updates.",
+  "image": "https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/assets/nanovna-xiao-wiring-front.png",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "browserRequirements": "Chrome or Edge with Web Serial support; secure context for USB installation",
+  "isAccessibleForFree": true,
+  "about": {
+    "@type": "SoftwareSourceCode",
+    "name": "NanoVNA DipStick ESP32 Companion",
+    "url": "https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/project.html",
+    "codeRepository": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion"
+  }
+}
+  </script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
@@ -13,9 +49,10 @@
     <div class="wrap hero-content">
       <div class="hero-copy">
         <p class="eyebrow">NanoVNA DipStick Companion · XIAO ESP32-C3 / C5 / C6 / S3</p>
-        <h1>NanoVNA DipStick Companion Firmware Flasher</h1>
+        <h1>NanoVNA DipStick ESP32 WebFlasher</h1>
+        <nav class="site-nav" aria-label="Project navigation"><a href="project.html">About the project</a><a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">Firmware releases</a><a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki">Documentation</a></nav>
         <p id="flasherBuild" class="small">WebFlasher build: loading…</p>
-        <p class="lead">Flash the Wi-Fi coprocessor to a Seeed XIAO board without installing ESP-IDF. The installer detects the chip and selects the matching image.</p>
+        <p class="lead">Install or downgrade the NanoVNA-H4 Wi-Fi coprocessor firmware on a Seeed XIAO ESP32-C3, C5, C6 or S3 over USB without installing ESP-IDF. The installer detects the chip and selects the matching factory image.</p>
         <p class="small">Firmware images are provided for all four targets. Verify board-specific wiring before connecting the XIAO to the NanoVNA-H4.</p>
         <p class="notice"><strong>USB installation requires:</strong> a computer running an up-to-date Chrome or Edge, an HTTPS connection, and a USB data cable. Web Serial is available only in supported browsers.</p>
         <div class="release-picker">

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NanoVNA DipStick ESP32 Companion | Wi-Fi for NanoVNA-H4</title>
+  <meta name="description" content="Open-source ESP32 Wi-Fi coprocessor firmware for NanoVNA-H4 with WebGUI, REST API, UART bridge, OTA updates and offline RF tools.">
+  <link rel="canonical" href="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/project.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NanoVNA DipStick ESP32 Companion">
+  <meta property="og:title" content="NanoVNA DipStick ESP32 Companion | Wi-Fi for NanoVNA-H4">
+  <meta property="og:description" content="Open-source ESP32 Wi-Fi coprocessor firmware for NanoVNA-H4 with WebGUI, REST API, UART bridge, OTA updates and offline RF tools.">
+  <meta property="og:url" content="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/project.html">
+  <meta property="og:image" content="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/assets/nanovna-xiao-wiring-front.png">
+  <meta property="og:image:width" content="1281">
+  <meta property="og:image:height" content="961">
+  <meta property="og:image:alt" content="NanoVNA-H4 connected to a Seeed XIAO ESP32 board">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NanoVNA DipStick ESP32 Companion | Wi-Fi for NanoVNA-H4">
+  <meta name="twitter:description" content="Open-source ESP32 Wi-Fi coprocessor firmware for NanoVNA-H4 with WebGUI, REST API, UART bridge, OTA updates and offline RF tools.">
+  <meta name="twitter:image" content="https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/assets/nanovna-xiao-wiring-front.png">
+  <meta name="twitter:image:alt" content="NanoVNA-H4 connected to a Seeed XIAO ESP32 board">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "name": "NanoVNA DipStick ESP32 Companion",
+  "image": "https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/assets/nanovna-xiao-wiring-front.png",
+  "description": "Open-source ESP32 Wi-Fi coprocessor firmware for NanoVNA-H4 with WebGUI, REST API, UART bridge, OTA updates and offline RF tools.",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "codeRepository": "https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion",
+  "@type": "SoftwareSourceCode",
+  "url": "https://robertrupa.github.io/NanoVNA-DipStick-ESP32-Companion/project.html",
+  "programmingLanguage": [
+    "C",
+    "JavaScript",
+    "Python"
+  ],
+  "author": {
+    "@type": "Person",
+    "name": "Robert Rupa",
+    "url": "https://github.com/RobertRupa"
+  }
+}
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="project-page">
+  <header class="hero">
+    <div class="wrap">
+      <nav class="site-nav" aria-label="Project navigation">
+        <a href="./">USB WebFlasher</a>
+        <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">Source code</a>
+        <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki">Documentation</a>
+        <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">Downloads</a>
+      </nav>
+      <h1>NanoVNA DipStick ESP32 Companion</h1>
+      <p class="lead">Open-source Wi-Fi coprocessor firmware for the NanoVNA-H4 vector network analyzer.</p>
+      <p>Add an authenticated browser-based WebGUI, REST API and a UART connection to a compatible NanoVNA-H4. The analyzer continues to perform the RF measurements; the ESP32 provides connectivity and tools.</p>
+      <p><a class="project-action" href="./">Open USB WebFlasher</a></p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section>
+      <h2>Supported Seeed XIAO ESP32 boards</h2>
+      <p>Factory firmware is published for XIAO ESP32-C3, ESP32-C5, ESP32-C6 and ESP32-S3. Check the <a href="./#wiring-title">NanoVNA-H4 wiring and board pinout</a> before installation. ESP32-S3 control wiring has not been hardware-tested in this project.</p>
+      <figure><img class="project-photo" src="assets/nanovna-xiao-wiring-front.png" width="1281" height="961" alt="NanoVNA-H4 analyzer wired to a Seeed XIAO ESP32 module"><figcaption>NanoVNA-H4 with a XIAO ESP32 Companion module.</figcaption></figure>
+    </section>
+    <section>
+      <h2>Wi-Fi, remote control and RF tools</h2>
+      <ul>
+        <li>Authenticated web interface and REST API for compatible analyzer firmware.</li>
+        <li>UART bridge to the NanoVNA-H4 and optional DTAPI/1 functionality.</li>
+        <li>SD-card file management and offline RF, electronics and amateur radio reference applications.</li>
+        <li>DipDesk measurement tools and Touchstone S1P/CSV export when the required firmware and SD app are installed.</li>
+        <li>USB installation and recovery, plus authenticated Wi-Fi OTA updates for the ESP32.</li>
+      </ul>
+      <p>Capabilities depend on the NanoVNA-H4 firmware and installed SD-card assets. The ESP32 firmware does not replace the NanoVNA STM32 firmware.</p>
+    </section>
+    <section>
+      <h2>Download and install firmware</h2>
+      <p>Use the <a href="./">browser-based ESP32 USB firmware installer</a> in Chrome or Edge with Web Serial support, or download the factory images and standalone installer from <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases">GitHub Releases</a>. The installer selects the matching chip image for the selected release.</p>
+      <p>For local development, follow the <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Build-and-Release">ESP-IDF build and release guide</a>. The project is distributed under the GNU GPL v3 license; see the <a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion">repository</a> for source code and license details.</p>
+    </section>
+    <section>
+      <h2>Documentation and support</h2>
+      <ul>
+        <li><a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Flashing-and-OTA">Firmware installation and OTA updates</a></li>
+        <li><a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/wiki/Project-Documentation">Project documentation and compatibility</a></li>
+        <li><a href="https://github.com/RobertRupa/NanoVNA-DipStick-ESP32-Companion/issues">Report bugs or request features</a></li>
+        <li><a href="https://github.com/HamRadioDude/NanoVNA-DipStick">Upstream NanoVNA DipStick firmware</a></li>
+      </ul>
+    </section>
+  </main>
+  <footer class="wrap"><p>NanoVNA DipStick ESP32 Companion · Maintained by <a href="https://github.com/RobertRupa">Robert Rupa</a>.</p></footer>
+</body>
+</html>

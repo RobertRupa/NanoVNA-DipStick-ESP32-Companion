@@ -8,6 +8,7 @@ on:
       - 'tools/build_webflasher.py'
       - 'tools/test_build_webflasher.py'
       - 'tools/test_webflasher.js'
+      - 'tools/test_webflasher_seo.py'
       - '.github/workflows/webflasher.yml'
   workflow_dispatch:
   release:
@@ -42,6 +43,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tools -p test_build_webflasher.py
           node tools/test_webflasher.js
+          python3 -m unittest discover -s tools -p test_webflasher_seo.py
       - name: Build same-origin WebFlasher catalog and firmware
         env:
           GH_TOKEN: ${{ github.token }}
