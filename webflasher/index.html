@@ -164,13 +164,7 @@
       'ESP32-C6': 'dipstick-xiao-esp32c6-factory.bin',
       'ESP32-S3': 'dipstick-xiao-esp32s3-factory.bin'
     };
-    let releaseManifestUrl = null;
     const bundledManifestUrl = new URL('./manifest.json', document.baseURI).href;
-
-    function clearReleaseManifest() {
-      if (releaseManifestUrl) URL.revokeObjectURL(releaseManifestUrl);
-      releaseManifestUrl = null;
-    }
 
     function setInstallerManifest(manifestUrl) {
       // Changing this property makes ESP Web Tools use the selected release.
@@ -206,10 +200,10 @@
       };
       // Keep older Blob URLs valid until navigation, because an installer
       // may still be reading one when the selection changes.
-      releaseManifestUrl = URL.createObjectURL(new Blob(
+      const manifestUrl = URL.createObjectURL(new Blob(
         [JSON.stringify(manifest)], {type: 'application/json'}
       ));
-      setInstallerManifest(releaseManifestUrl);
+      setInstallerManifest(manifestUrl);
       const supported = builds.map(build => build.chipFamily.replace('ESP32-', '')).join(', ');
       releaseStatus.textContent = release.tag_name + ' selected. Compatible chips: ' + supported + '.';
     }
