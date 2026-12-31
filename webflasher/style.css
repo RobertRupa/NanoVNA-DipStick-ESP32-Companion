@@ -52,6 +52,10 @@ h1 { max-width: 20ch; margin: .25rem 0 1rem; font-size: clamp(2.2rem, 6vw, 4rem)
 esp-web-install-button { display: block; margin: 1.5rem 0 .5rem; --esp-tools-button-color: var(--accent); --esp-tools-button-text-color: var(--on-accent); --esp-tools-button-border-radius: 8px; }
 esp-web-install-button button { padding: .9rem 1.25rem; border: 1px solid var(--accent); border-radius: 8px; color: var(--on-accent); background: var(--accent); font: inherit; font-weight: 750; cursor: pointer; }
 .small { color: var(--muted); font-size: .92rem; }
+.release-picker { display: grid; gap: .35rem; max-width: 24rem; margin-top: 1.25rem; }
+.release-picker label { font-weight: 700; }
+.release-picker select { width: 100%; }
+.release-picker p { margin: .15rem 0 0; }
 
 main { padding-block: 1.5rem 3rem; }
 section { margin-block: 2.5rem; }
