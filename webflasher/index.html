@@ -168,8 +168,7 @@
     const bundledManifestUrl = new URL('./manifest.json', document.baseURI).href;
 
     function clearReleaseManifest() {
-      // Keep old Blob URLs alive until the page closes: the installer can still
-      // be reading a manifest when a release change is requested.
+      if (releaseManifestUrl) URL.revokeObjectURL(releaseManifestUrl);
       releaseManifestUrl = null;
     }
 
@@ -179,7 +178,6 @@
     }
 
     function selectRelease(release) {
-      clearReleaseManifest();
       if (!release) {
         setInstallerManifest(bundledManifestUrl);
         releaseStatus.textContent = 'Release unavailable. Using the bundled installer manifest.';
@@ -206,6 +204,8 @@
         new_install_prompt_erase: true,
         builds
       };
+      // Keep older Blob URLs valid until navigation, because an installer
+      // may still be reading one when the selection changes.
       releaseManifestUrl = URL.createObjectURL(new Blob(
         [JSON.stringify(manifest)], {type: 'application/json'}
       ));
