@@ -17,12 +17,19 @@
         <p class="lead">Flash the Wi-Fi coprocessor to a Seeed XIAO board without installing ESP-IDF. The installer detects the chip and selects the matching image.</p>
         <p class="small">Firmware images are provided for all four targets. Verify board-specific wiring before connecting the XIAO to the NanoVNA-H4.</p>
         <p class="notice"><strong>USB installation requires:</strong> a computer running an up-to-date Chrome or Edge, an HTTPS connection, and a USB data cable. Web Serial is available only in supported browsers.</p>
-        <esp-web-install-button manifest="./manifest.json">
+        <div class="release-picker">
+          <label for="releaseSelect">Firmware release</label>
+          <select id="releaseSelect" aria-describedby="releaseStatus" disabled>
+            <option>Loading GitHub releases…</option>
+          </select>
+          <p id="releaseStatus" class="small" role="status" aria-live="polite">Checking available releases…</p>
+        </div>
+        <esp-web-install-button id="usbInstaller" manifest="./manifest.json">
           <button slot="activate">Connect and install firmware</button>
           <span slot="unsupported">Web Serial is not supported by this browser. Open this page in Chrome or Edge.</span>
           <span slot="not-allowed">The installer requires a secure HTTPS connection.</span>
         </esp-web-install-button>
-        <p class="small">Select the XIAO serial port and confirm the installation. Do not disconnect USB while flashing.</p>
+        <p class="small">Choose a release first, then select the XIAO serial port and confirm installation. The installer detects the chip family automatically. Do not disconnect USB while flashing.</p>
       </div>
       <div class="theme-control">
         <label for="themeSelect">Color theme</label>
@@ -146,6 +153,109 @@
     }
     applyTheme(localStorage.getItem('dipstick-theme') || themes[0].name);
     document.getElementById('themeSelect').addEventListener('change', event => applyTheme(event.target.value));
+
+
+    const releaseSelect = document.getElementById('releaseSelect');
+    const releaseStatus = document.getElementById('releaseStatus');
+    const usbInstaller = document.getElementById('usbInstaller');
+    const factoryImages = {
+      'ESP32-C3': 'dipstick-xiao-esp32c3-factory.bin',
+      'ESP32-C5': 'dipstick-xiao-esp32c5-factory.bin',
+      'ESP32-C6': 'dipstick-xiao-esp32c6-factory.bin',
+      'ESP32-S3': 'dipstick-xiao-esp32s3-factory.bin'
+    };
+    let releaseManifestUrl = null;
+    const bundledManifestUrl = new URL('./manifest.json', document.baseURI).href;
+
+    function clearReleaseManifest() {
+      if (releaseManifestUrl) URL.revokeObjectURL(releaseManifestUrl);
+      releaseManifestUrl = null;
+    }
+
+    function setInstallerManifest(manifestUrl) {
+      // Changing this property makes ESP Web Tools use the selected release.
+      usbInstaller.manifest = manifestUrl;
+    }
+
+    function selectRelease(release) {
+      clearReleaseManifest();
+      if (!release) {
+        setInstallerManifest(bundledManifestUrl);
+        releaseStatus.textContent = 'Release unavailable. Using the bundled installer manifest.';
+        return;
+      }
+
+      const assets = new Map(release.assets.map(asset => [asset.name, asset.browser_download_url]));
+      const builds = Object.entries(factoryImages)
+        .filter(([, filename]) => assets.has(filename))
+        .map(([chipFamily, filename]) => ({
+          chipFamily,
+          parts: [{path: assets.get(filename), offset: 0}]
+        }));
+      if (!builds.length) throw new Error('The selected release has no compatible factory images.');
+
+      const manifest = {
+        name: 'NanoVNA DipStick ESP32 Companion ' + release.tag_name,
+        version: release.tag_name.replace(/^v/, ''),
+        summary: 'ESP32 Wi-Fi coprocessor firmware for NanoVNA-H4',
+        release_url: release.html_url,
+        new_install_prompt_erase: true,
+        builds
+      };
+      releaseManifestUrl = URL.createObjectURL(new Blob(
+        [JSON.stringify(manifest)], {type: 'application/json'}
+      ));
+      setInstallerManifest(releaseManifestUrl);
+      const supported = builds.map(build => build.chipFamily.replace('ESP32-', '')).join(', ');
+      releaseStatus.textContent = release.tag_name + ' selected. Compatible chips: ' + supported + '.';
+    }
+
+    async function loadReleases() {
+      try {
+        const response = await fetch(
+          'https://api.github.com/repos/RobertRupa/NanoVNA-DipStick-ESP32-Companion/releases?per_page=100',
+          {headers: {'Accept': 'application/vnd.github+json'}, cache: 'no-store'}
+        );
+        if (!response.ok) throw new Error('GitHub API returned HTTP ' + response.status);
+        const releases = (await response.json()).filter(release =>
+          !release.draft && !release.prerelease &&
+          Array.isArray(release.assets) &&
+          release.assets.some(asset => Object.values(factoryImages).includes(asset.name))
+        );
+        if (!releases.length) throw new Error('No releases with factory firmware were found.');
+
+        releaseSelect.replaceChildren();
+        for (const release of releases) {
+          const option = document.createElement('option');
+          option.value = release.tag_name;
+          option.textContent = release.tag_name +
+            (release === releases[0] ? ' (latest published)' : '');
+          releaseSelect.appendChild(option);
+        }
+        const requestedTag = new URL(location.href).searchParams.get('release');
+        if (requestedTag && releases.some(release => release.tag_name === requestedTag))
+          releaseSelect.value = requestedTag;
+
+        selectRelease(releases.find(release => release.tag_name === releaseSelect.value));
+        releaseSelect.disabled = false;
+        releaseSelect.addEventListener('change', () => {
+          try {
+            selectRelease(releases.find(release => release.tag_name === releaseSelect.value));
+          } catch (error) {
+            selectRelease(null);
+            releaseStatus.textContent = 'Unable to use release: ' + error.message;
+          }
+        });
+      } catch (error) {
+        releaseSelect.replaceChildren();
+        const option = document.createElement('option');
+        option.textContent = 'Bundled manifest (fallback)';
+        releaseSelect.appendChild(option);
+        releaseStatus.textContent = 'Could not load releases (' + error.message + '). Using the bundled installer manifest.';
+        setInstallerManifest(bundledManifestUrl);
+      }
+    }
+    loadReleases();
 
     const otaForm = document.getElementById('otaForm');
     const otaStatus = document.getElementById('otaStatus');
